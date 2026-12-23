@@ -222,6 +222,7 @@ function vanaveda_ajax_cart_drawer_action() {
 	wp_send_json_success(
 		array(
 			'fragments' => vanaveda_cart_drawer_fragments(),
+			'cartCount' => $cart->get_cart_contents_count(),
 			'coupon_ok' => $coupon_ok,
 			'message'   => $message,
 		)

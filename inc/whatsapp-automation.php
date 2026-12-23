@@ -156,7 +156,7 @@ function vanaveda_send_whatsapp_message( $raw_phone, $source = 'welcome_popup', 
  */
 function vanaveda_ajax_wa_welcome() {
 	$nonce = isset( $_POST['nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['nonce'] ) ) : '';
-	if ( ! wp_verify_nonce( $nonce, 'vanaveda_nonce' ) ) {
+	if ( ! wp_verify_nonce( $nonce, 'vanaveda_ajax_nonce' ) ) {
 		wp_send_json_error( array( 'message' => __( 'Security check failed. Please refresh and try again.', 'vanaveda' ) ), 403 );
 	}
 
@@ -215,7 +215,7 @@ add_action( 'woocommerce_checkout_order_processed', 'vanaveda_wa_on_checkout_ord
  */
 function vanaveda_ajax_ai_quick_order() {
 	$nonce = isset( $_POST['nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['nonce'] ) ) : '';
-	if ( ! wp_verify_nonce( $nonce, 'vanaveda_nonce' ) ) {
+	if ( ! wp_verify_nonce( $nonce, 'vanaveda_ajax_nonce' ) ) {
 		wp_send_json_error( array( 'message' => __( 'Security check failed. Please refresh.', 'vanaveda' ) ), 403 );
 	}
 	if ( ! function_exists( 'wc_create_order' ) || ! function_exists( 'wc_get_product' ) ) {

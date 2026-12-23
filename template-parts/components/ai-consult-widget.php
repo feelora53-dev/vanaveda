@@ -630,9 +630,17 @@ $ai_config = array(
 				btn.disabled = false;
 				if (res && res.success && res.data) {
 					btn.textContent = 'Added ✓';
+					if (typeof res.data.cartCount !== 'undefined') {
+						document.querySelectorAll('.vv-cart-badge').forEach(function(b) {
+							b.textContent = String(res.data.cartCount);
+							b.hidden = Number(res.data.cartCount) <= 0;
+						});
+					}
 					if (window.VVCartDrawer && typeof window.VVCartDrawer.open === 'function') {
 						if (res.data.fragments && typeof window.VVCartDrawer.applyFragments === 'function') {
 							window.VVCartDrawer.applyFragments(res.data.fragments);
+						} else if (typeof window.VVCartDrawer.refresh === 'function') {
+							window.VVCartDrawer.refresh();
 						}
 						window.VVCartDrawer.open();
 					}

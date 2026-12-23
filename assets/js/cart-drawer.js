@@ -267,6 +267,7 @@
   window.VVCartDrawer = {
     open: open,
     close: close,
-    refresh: refresh
+    refresh: refresh,
+    applyFragments: applyFragments
   };
 })();
