@@ -123,8 +123,4 @@ $brand_terms = taxonomy_exists( 'product_brand' ) ? get_terms( array( 'taxonomy'
 			</label>
 		<?php endforeach; ?>
 	</fieldset>
-
-	<button type="submit" class="w-full min-h-[44px] px-4 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-secondary transition-colors">
-		<?php esc_html_e( 'Apply Filters', 'vanaveda' ); ?>
-	</button>
 </form>
