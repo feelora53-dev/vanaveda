@@ -1588,7 +1588,11 @@ html {
     top: 5.75rem;
     max-height: calc(100vh - 6.75rem);
     overflow-y: auto;
-    scrollbar-width: thin;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .vv-filter-sticky::-webkit-scrollbar {
+    display: none;
   }
 }
 
