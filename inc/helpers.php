@@ -694,27 +694,28 @@ function vanaveda_get_product_gallery_slides( $product ) {
 	$title  = $product->get_name();
 	$slides = array();
 
-	// 1. Clean Studio Packshot
-	$main_url = vanaveda_product_image_url( $product, 'vanaveda-hero' );
-	if ( $main_url ) {
-		$slides[] = array(
-			'type'      => 'image',
-			'fit'       => 'contain',
-			'url'       => $main_url,
-			'thumb_url' => $main_url,
-			'alt'       => $title,
-		);
-	}
-
-	// 2. Botanical Coaster Presentation
 	$hover_url = vanaveda_product_hover_url( $product );
-	if ( $hover_url && $hover_url !== $main_url ) {
+	$main_url  = vanaveda_product_image_url( $product, 'vanaveda-hero' );
+
+	// 1. Primary Showcase Image (matches Home, Shop, Offers & AI Chat card image)
+	if ( $hover_url ) {
 		$slides[] = array(
 			'type'      => 'image',
 			'fit'       => 'cover',
 			'url'       => $hover_url,
 			'thumb_url' => $hover_url,
-			'alt'       => $title . ' — ' . __( 'Botanical Showcase', 'vanaveda' ),
+			'alt'       => $title,
+		);
+	}
+
+	// 2. Clean Studio Packshot
+	if ( $main_url && $main_url !== $hover_url ) {
+		$slides[] = array(
+			'type'      => 'image',
+			'fit'       => 'contain',
+			'url'       => $main_url,
+			'thumb_url' => $main_url,
+			'alt'       => $title . ' — ' . __( 'Packshot', 'vanaveda' ),
 		);
 	}
 
