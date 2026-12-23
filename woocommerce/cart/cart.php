@@ -80,7 +80,10 @@ $progress      = min( 100, ( $cart_subtotal / $threshold ) * 100 );
 								}
 								$product_permalink = apply_filters( 'woocommerce_cart_item_permalink', $_product->is_visible() ? $_product->get_permalink( $cart_item ) : '', $cart_item, $cart_item_key );
 								$product_name      = apply_filters( 'woocommerce_cart_item_name', $_product->get_name(), $cart_item, $cart_item_key );
-								$thumbnail         = apply_filters( 'woocommerce_cart_item_thumbnail', $_product->get_image( 'woocommerce_thumbnail' ), $cart_item, $cart_item_key );
+								$vv_img_url        = function_exists( 'vanaveda_product_image_url' ) ? vanaveda_product_image_url( $_product, 'woocommerce_thumbnail' ) : '';
+								$thumbnail         = $vv_img_url
+									? '<img src="' . esc_url( $vv_img_url ) . '" alt="' . esc_attr( $_product->get_name() ) . '" class="w-20 h-20 object-cover rounded" loading="lazy">'
+									: apply_filters( 'woocommerce_cart_item_thumbnail', $_product->get_image( 'woocommerce_thumbnail' ), $cart_item, $cart_item_key );
 								$regular_unit      = (float) $_product->get_regular_price();
 								$active_unit       = (float) $_product->get_price();
 								$line_total        = WC()->cart->get_product_subtotal( $_product, $cart_item['quantity'] );
