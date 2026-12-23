@@ -5264,3 +5264,64 @@ body.single-product .vv-ai-widget {
 .vv-ai-book-submit:hover:not(:disabled) {
   background: #22441E;
 }
+
+.vv-ai-preview-list {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #FAF8F3;
+  border: 1px solid #DCE3D7;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.vv-ai-preview-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vv-ai-preview-row span {
+  color: #5A6B57;
+}
+
+.vv-ai-preview-row strong {
+  color: #1E2E1D;
+  text-align: right;
+}
+
+.vv-ai-btn-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 9px;
+}
+
+.vv-ai-book-edit {
+  height: 34px;
+  border: 1px solid #2D5A27;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #22441E;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vv-ai-book-edit:hover:not(:disabled) {
+  background: #EDF4EA;
+}
+
+.vv-ai-book-restart {
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #5A6B57;
+  font-size: 11.5px;
+  text-decoration: underline;
+  cursor: pointer;
+  align-self: center;
+}

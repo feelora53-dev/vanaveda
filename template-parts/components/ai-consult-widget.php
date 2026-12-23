@@ -211,11 +211,11 @@ $ai_config = array(
 		msgs.scrollTop = msgs.scrollHeight;
 	}
 
-	function showBookFormStep() {
+	function showBookFormStep(prefillName, prefillPhone) {
 		var wrap = document.createElement('div');
 		wrap.className = 'vv-ai-msg is-bot';
 		var p = document.createElement('p');
-		p.textContent = 'Last step! Apna Naam aur 10-digit WhatsApp / Mobile number bharein — booking abhi confirm ho jayegi:';
+		p.textContent = 'Last step! Apna Naam aur 10-digit WhatsApp / Mobile number bharein:';
 		wrap.appendChild(p);
 
 		var bf = document.createElement('form');
@@ -227,6 +227,7 @@ $ai_config = array(
 		nIn.inputMode = 'text';
 		nIn.placeholder = 'Full Name (alphabets only) *';
 		nIn.className = 'vv-ai-book-input';
+		if (prefillName) nIn.value = prefillName;
 		nIn.addEventListener('input', function() {
 			var v = this.value.replace(/[^A-Za-z\s.]/g, '');
 			if (v !== this.value) this.value = v;
@@ -238,6 +239,7 @@ $ai_config = array(
 		pIn.maxLength = 10;
 		pIn.placeholder = '10-digit WhatsApp / Mobile *';
 		pIn.className = 'vv-ai-book-input tabular-nums';
+		if (prefillPhone) pIn.value = prefillPhone;
 		pIn.addEventListener('input', function() {
 			var d = this.value.replace(/\D/g, '').slice(0, 10);
 			if (d !== this.value) this.value = d;
@@ -250,7 +252,7 @@ $ai_config = array(
 		var sub = document.createElement('button');
 		sub.type = 'submit';
 		sub.className = 'vv-ai-book-submit';
-		sub.textContent = 'Confirm Free Booking →';
+		sub.textContent = 'Review Details →';
 
 		bf.appendChild(nIn);
 		bf.appendChild(pIn);
@@ -272,52 +274,134 @@ $ai_config = array(
 				errP.hidden = false;
 				return;
 			}
-			sub.disabled = true;
-			sub.textContent = 'Booking...';
-			var gCfg = window.vanavedaConfig || {};
-			var fd = new FormData();
-			fd.append('action', 'vanaveda_book_appointment');
-			fd.append('nonce', gCfg.nonce || '');
-			fd.append('patient_name', nm);
-			fd.append('patient_phone', ph);
-			fd.append('specialty', (bookState && bookState.concern) || 'General Wellness');
-			fd.append('consult_mode', (bookState && bookState.mode) || 'Video Call');
-			fd.append('preferred_date', (bookState && bookState.date) || fmtDateISO(0));
-			fd.append('preferred_time', (bookState && bookState.time) || '10:00 AM');
-			fd.append('concern_notes', 'Booked via Namo AI Vaidya Chat');
-
-			fetch(gCfg.ajaxUrl || '/wp-admin/admin-ajax.php', { method: 'POST', body: fd, credentials: 'same-origin' })
-				.then(function(r) { return r.json(); })
-				.then(function(res) {
-					if (res && res.success) {
-						bf.remove();
-						var ref = (res.data && res.data.referenceId) ? res.data.referenceId : 'CONFIRMED';
-						appendMsg(
-							'Booking Confirmed! Ref: ' + ref + ' — ' + nm + ' (' + bookState.concern + ' · ' + bookState.mode + ' · ' + bookState.slotLabel + '). Hamari Vaidya team aapse connect karegi!',
-							'bot',
-							'View Consult Page', cfg.consultUrl,
-							'Explore Products', cfg.shopUrl, ''
-						);
-						bookState = null;
-					} else {
-						sub.disabled = false;
-						sub.textContent = 'Confirm Free Booking →';
-						errP.textContent = (res && res.data && res.data.message) ? res.data.message : 'Booking failed. Please try again.';
-						errP.hidden = false;
-					}
-				})
-				.catch(function() {
-					sub.disabled = false;
-					sub.textContent = 'Confirm Free Booking →';
-					errP.textContent = 'Network error. Please try again.';
-					errP.hidden = false;
-				});
+			bookState.name = nm;
+			bookState.phone = ph;
+			wrap.remove();
+			showBookingPreview();
 		});
 
 		wrap.appendChild(bf);
 		msgs.appendChild(wrap);
 		msgs.scrollTop = msgs.scrollHeight;
 		setTimeout(function() { nIn.focus(); }, 60);
+	}
+
+	function showBookingPreview() {
+		var wrap = document.createElement('div');
+		wrap.className = 'vv-ai-msg is-bot';
+		var p = document.createElement('p');
+		p.textContent = 'Kripya apni details check karein — kya ye sab sahi hai?';
+		wrap.appendChild(p);
+
+		var box = document.createElement('div');
+		box.className = 'vv-ai-preview-list';
+		var rows = [
+			['Name', bookState.name],
+			['Mobile', '+91 ' + bookState.phone],
+			['Concern', bookState.concern],
+			['Mode', bookState.mode],
+			['Slot', bookState.slotLabel]
+		];
+		rows.forEach(function(r) {
+			var row = document.createElement('div');
+			row.className = 'vv-ai-preview-row';
+			var k = document.createElement('span');
+			k.textContent = r[0] + ':';
+			var v = document.createElement('strong');
+			v.textContent = r[1];
+			row.appendChild(k);
+			row.appendChild(v);
+			box.appendChild(row);
+		});
+		wrap.appendChild(box);
+
+		var errP = document.createElement('p');
+		errP.className = 'vv-ai-book-err';
+		errP.hidden = true;
+		wrap.appendChild(errP);
+
+		var btnRow = document.createElement('div');
+		btnRow.className = 'vv-ai-btn-row';
+
+		var confirmBtn = document.createElement('button');
+		confirmBtn.type = 'button';
+		confirmBtn.className = 'vv-ai-book-submit';
+		confirmBtn.textContent = 'Confirm Booking ✓';
+
+		var editBtn = document.createElement('button');
+		editBtn.type = 'button';
+		editBtn.className = 'vv-ai-book-edit';
+		editBtn.textContent = 'Edit Number / Details';
+
+		var restartBtn = document.createElement('button');
+		restartBtn.type = 'button';
+		restartBtn.className = 'vv-ai-book-restart';
+		restartBtn.textContent = 'Change Concern / Slot';
+
+		btnRow.appendChild(confirmBtn);
+		btnRow.appendChild(editBtn);
+		wrap.appendChild(btnRow);
+		wrap.appendChild(restartBtn);
+
+		editBtn.addEventListener('click', function() {
+			wrap.remove();
+			showBookFormStep(bookState.name, bookState.phone);
+		});
+
+		restartBtn.addEventListener('click', function() {
+			wrap.remove();
+			startBookingFlow();
+		});
+
+		confirmBtn.addEventListener('click', function() {
+			confirmBtn.disabled = true;
+			editBtn.disabled = true;
+			confirmBtn.textContent = 'Confirming...';
+			errP.hidden = true;
+			var gCfg = window.vanavedaConfig || {};
+			var fd = new FormData();
+			fd.append('action', 'vanaveda_book_appointment');
+			fd.append('nonce', gCfg.nonce || '');
+			fd.append('patient_name', bookState.name);
+			fd.append('patient_phone', bookState.phone);
+			fd.append('specialty', bookState.concern || 'General Wellness');
+			fd.append('consult_mode', bookState.mode || 'Video Call');
+			fd.append('preferred_date', bookState.date || fmtDateISO(0));
+			fd.append('preferred_time', bookState.time || '10:00 AM');
+			fd.append('concern_notes', 'Booked via Namo AI Vaidya Chat');
+
+			fetch(gCfg.ajaxUrl || '/wp-admin/admin-ajax.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+				.then(function(r) { return r.json(); })
+				.then(function(res) {
+					if (res && res.success) {
+						wrap.remove();
+						var ref = (res.data && res.data.referenceId) ? res.data.referenceId : 'CONFIRMED';
+						appendMsg(
+							'Booking Confirmed! Ref: ' + ref + ' — ' + bookState.name + ' (+91 ' + bookState.phone + ' · ' + bookState.concern + ' · ' + bookState.mode + ' · ' + bookState.slotLabel + '). Hamari Vaidya team aapse connect karegi!',
+							'bot',
+							'View Consult Page', cfg.consultUrl,
+							'Book Another Slot', '__start_booking__', ''
+						);
+						bookState = null;
+					} else {
+						confirmBtn.disabled = false;
+						editBtn.disabled = false;
+						confirmBtn.textContent = 'Confirm Booking ✓';
+						errP.textContent = (res && res.data && res.data.message) ? res.data.message : 'Booking failed. Please edit details and retry.';
+						errP.hidden = false;
+					}
+				})
+				.catch(function() {
+					confirmBtn.disabled = false;
+					editBtn.disabled = false;
+					confirmBtn.textContent = 'Confirm Booking ✓';
+					errP.textContent = 'Network error. Please try again.';
+					errP.hidden = false;
+				});
+		});
+
+		msgs.appendChild(wrap);
+		msgs.scrollTop = msgs.scrollHeight;
 	}
 
 	function startBookingFlow(presetConcern) {
