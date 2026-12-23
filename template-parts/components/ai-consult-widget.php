@@ -42,8 +42,14 @@ $get_prod_card = static function ( $slug, $fallback_title, $fallback_img, $fallb
 					$card['price']  = vanaveda_format_inr( $raw_p );
 					$card['canBuy'] = $prod->is_in_stock() && $prod->is_type( 'simple' );
 				}
-				if ( function_exists( 'vanaveda_product_image_url' ) ) {
-					$u = vanaveda_product_image_url( $prod, 'woocommerce_thumbnail' );
+				if ( function_exists( 'vanaveda_product_hover_url' ) ) {
+					$u = vanaveda_product_hover_url( $prod );
+					if ( $u ) {
+						$card['img'] = $u;
+					}
+				}
+				if ( $card['img'] === $img_base . $fallback_img && function_exists( 'vanaveda_product_image_url' ) ) {
+					$u = vanaveda_product_image_url( $prod, 'medium_large' );
 					if ( $u ) {
 						$card['img'] = $u;
 					}
@@ -70,19 +76,19 @@ $ai_config = array(
 	'comboUrl'    => esc_url( $cat_url( 'combos' ) ),
 	'products'   => array(
 		'pain'   => array(
-			$get_prod_card( 'zero-pain-oil', 'Zero Pain Oil', 'products/zero-pain-oil.webp', $cat_url( 'pain-relief' ) ),
-			$get_prod_card( 'zero-pain-capsule', 'Zero Pain Capsule', 'products/zero-pain-capsule.webp', $cat_url( 'pain-relief' ) ),
+			$get_prod_card( 'zero-pain-oil', 'Zero Pain Oil', 'hover/zero-pain-oil.webp', $cat_url( 'pain-relief' ) ),
+			$get_prod_card( 'zero-pain-capsule', 'Zero Pain Capsule', 'hover/zero-pain-capsule.webp', $cat_url( 'pain-relief' ) ),
 		),
 		'digest' => array(
-			$get_prod_card( 'kabjkaatu-churn', 'Kabjkaatu Churn', 'products/kabjkaatu-churn.webp', $cat_url( 'digestive-wellness' ) ),
+			$get_prod_card( 'kabjkaatu-churn', 'Kabjkaatu Churn', 'hover/kabjkaatu-churn.webp', $cat_url( 'digestive-wellness' ) ),
 		),
 		'women'  => array(
-			$get_prod_card( 'she-feel-capsule', 'She-Feel Capsule', 'products/she-feel-capsule.webp', $cat_url( 'womens-wellness' ) ),
-			$get_prod_card( 'she-feel-combo-ointment-oil', 'She-Feel Combo (Ointment & Oil)', 'products/she-feel-combo.webp', $cat_url( 'womens-wellness' ) ),
+			$get_prod_card( 'she-feel-capsule', 'She-Feel Capsule', 'hover/she-feel-capsule.webp', $cat_url( 'womens-wellness' ) ),
+			$get_prod_card( 'she-feel-combo-ointment-oil', 'She-Feel Combo (Ointment & Oil)', 'hover/she-feel-combo-ointment-oil.webp', $cat_url( 'womens-wellness' ) ),
 		),
 		'combo'  => array(
-			$get_prod_card( 'balina-capsule', 'Balina Capsule', 'products/balina-capsule.webp', $shop_url ),
-			$get_prod_card( 'complete-pain-care-combo', 'Pain Care Combo Kit', 'combos/combo-zero-pain-complete-care.webp', $cat_url( 'combos' ) ),
+			$get_prod_card( 'balina-capsule', 'Balina Capsule', 'hover/balina-capsule.webp', $shop_url ),
+			$get_prod_card( 'complete-pain-care-combo', 'Pain Care Combo Kit', 'hover/combo-zero-pain-complete-care.webp', $cat_url( 'combos' ) ),
 		),
 	),
 );
