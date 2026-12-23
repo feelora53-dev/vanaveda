@@ -163,23 +163,6 @@ $saved_addresses = vanaveda_get_saved_addresses();
 							</div>
 						</div>
 					</section>
-
-					<!-- 3. Delivery Method (when available) -->
-					<?php if ( WC()->cart->needs_shipping() && WC()->cart->show_shipping() ) : ?>
-						<section aria-labelledby="delivery-method-heading" class="vv-checkout-card">
-							<div class="vv-checkout-card-head">
-								<span class="vv-checkout-step">3</span>
-								<div class="vv-checkout-card-title-wrap">
-									<span class="vv-checkout-card-eyebrow"><?php esc_html_e( 'Shipping', 'vanaveda' ); ?></span>
-									<h2 id="delivery-method-heading" class="vv-checkout-card-title"><?php esc_html_e( 'Delivery Method', 'vanaveda' ); ?></h2>
-								</div>
-							</div>
-							<div class="woocommerce-shipping-totals shipping vv-checkout-shipping">
-								<?php wc_cart_totals_shipping_html(); ?>
-							</div>
-						</section>
-					<?php endif; ?>
-
 				</div>
 
 				<!-- Right Column: Sticky Order Summary (Krishna style card) -->
