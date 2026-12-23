@@ -25,7 +25,7 @@ $brand_terms = taxonomy_exists( 'product_brand' ) ? get_terms( array( 'taxonomy'
 		<input type="hidden" name="post_type" value="product">
 	<?php endif; ?>
 
-	<div class="flex items-center justify-between border-b border-outline-variant pb-3">
+	<div class="sticky top-0 z-10 bg-surface flex items-center justify-between border-b border-outline-variant pt-1 pb-3 -mt-1">
 		<h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface"><?php esc_html_e( 'Filters', 'vanaveda' ); ?></h2>
 		<a href="<?php echo esc_url( $action_url ); ?>" data-vv-filter-clear data-design-text-token="label-sm" class="font-label text-label-sm text-primary hover:underline"><?php esc_html_e( 'Clear All', 'vanaveda' ); ?></a>
 	</div>
