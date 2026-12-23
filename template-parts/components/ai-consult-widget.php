@@ -656,6 +656,12 @@ $ai_config = array(
 	}
 
 	function startQuickOrder(item) {
+		if (!cfg.isLoggedIn) {
+			startAuthFlow(function() {
+				startQuickOrder(item);
+			});
+			return;
+		}
 		var wrap = document.createElement('div');
 		wrap.className = 'vv-ai-msg is-bot';
 		var p = document.createElement('p');
@@ -793,8 +799,12 @@ $ai_config = array(
 		setTimeout(function() { nIn.focus(); }, 60);
 	}
 
-	function startAuthFlow() {
+	function startAuthFlow(onDone) {
 		if (cfg.isLoggedIn) {
+			if (typeof onDone === 'function') {
+				onDone();
+				return;
+			}
 			appendMsg(
 				'Namaste ' + (cfg.userName || 'Friend') + '! Aap pehle se logged in hain. Apne orders ya profile dekhne ke liye neeche click karein:',
 				'bot',
@@ -806,7 +816,9 @@ $ai_config = array(
 		var wrap = document.createElement('div');
 		wrap.className = 'vv-ai-msg is-bot';
 		var p = document.createElement('p');
-		p.textContent = 'Login / Register (OTP): Apna Email ya 10-digit Mobile number daalein:';
+		p.textContent = (typeof onDone === 'function')
+			? 'Order place karne se pehle quick OTP Login / Register karein (Email ya 10-digit Mobile):'
+			: 'Login / Register (OTP): Apna Email ya 10-digit Mobile number daalein:';
 		wrap.appendChild(p);
 
 		var af = document.createElement('form');
@@ -899,7 +911,12 @@ $ai_config = array(
 						if (res && res.success) {
 							cfg.isLoggedIn = true;
 							wrap.remove();
-							appendMsg('Login / Registration Successful! Aap ab apne orders track aur manage kar sakte hain.', 'bot', 'My Account →', cfg.accountUrl, 'Explore Products', cfg.shopUrl, '');
+							if (typeof onDone === 'function') {
+								appendMsg('Login / Register ho gaya! Ab neeche delivery details bharein:', 'bot', '', '', '', '', '');
+								onDone();
+							} else {
+								appendMsg('Login / Registration Successful! Aap ab apne orders track aur manage kar sakte hain.', 'bot', 'My Account →', cfg.accountUrl, 'Explore Products', cfg.shopUrl, '');
+							}
 						} else {
 							sendBtn.disabled = false;
 							sendBtn.textContent = 'Verify & Login ✓';
