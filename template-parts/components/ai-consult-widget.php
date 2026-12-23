@@ -176,6 +176,213 @@ $ai_config = array(
 		}
 	}
 
+	var bookState = null;
+
+	function fmtDateISO(offsetDays) {
+		var d = new Date(Date.now() + offsetDays * 86400000);
+		var m = String(d.getMonth() + 1).padStart(2, '0');
+		var day = String(d.getDate()).padStart(2, '0');
+		return d.getFullYear() + '-' + m + '-' + day;
+	}
+
+	function appendBookPrompt(text, pills, onPick) {
+		var wrap = document.createElement('div');
+		wrap.className = 'vv-ai-msg is-bot';
+		var p = document.createElement('p');
+		p.textContent = text;
+		wrap.appendChild(p);
+		if (pills && pills.length) {
+			var box = document.createElement('div');
+			box.className = 'vv-ai-book-pills';
+			pills.forEach(function(item) {
+				var btn = document.createElement('button');
+				btn.type = 'button';
+				btn.className = 'vv-ai-book-pill';
+				btn.textContent = item.label || item;
+				btn.addEventListener('click', function() {
+					box.querySelectorAll('button').forEach(function(b) { b.disabled = true; });
+					onPick(item);
+				});
+				box.appendChild(btn);
+			});
+			wrap.appendChild(box);
+		}
+		msgs.appendChild(wrap);
+		msgs.scrollTop = msgs.scrollHeight;
+	}
+
+	function showBookFormStep() {
+		var wrap = document.createElement('div');
+		wrap.className = 'vv-ai-msg is-bot';
+		var p = document.createElement('p');
+		p.textContent = 'Last step! Apna Naam aur 10-digit WhatsApp / Mobile number bharein — booking abhi confirm ho jayegi:';
+		wrap.appendChild(p);
+
+		var bf = document.createElement('form');
+		bf.className = 'vv-ai-book-form';
+		bf.noValidate = true;
+
+		var nIn = document.createElement('input');
+		nIn.type = 'text';
+		nIn.inputMode = 'text';
+		nIn.placeholder = 'Full Name (alphabets only) *';
+		nIn.className = 'vv-ai-book-input';
+		nIn.addEventListener('input', function() {
+			var v = this.value.replace(/[^A-Za-z\s.]/g, '');
+			if (v !== this.value) this.value = v;
+		});
+
+		var pIn = document.createElement('input');
+		pIn.type = 'tel';
+		pIn.inputMode = 'numeric';
+		pIn.maxLength = 10;
+		pIn.placeholder = '10-digit WhatsApp / Mobile *';
+		pIn.className = 'vv-ai-book-input tabular-nums';
+		pIn.addEventListener('input', function() {
+			var d = this.value.replace(/\D/g, '').slice(0, 10);
+			if (d !== this.value) this.value = d;
+		});
+
+		var errP = document.createElement('p');
+		errP.className = 'vv-ai-book-err';
+		errP.hidden = true;
+
+		var sub = document.createElement('button');
+		sub.type = 'submit';
+		sub.className = 'vv-ai-book-submit';
+		sub.textContent = 'Confirm Free Booking →';
+
+		bf.appendChild(nIn);
+		bf.appendChild(pIn);
+		bf.appendChild(errP);
+		bf.appendChild(sub);
+
+		bf.addEventListener('submit', function(ev) {
+			ev.preventDefault();
+			var nm = (nIn.value || '').trim();
+			var ph = (pIn.value || '').replace(/\D/g, '');
+			errP.hidden = true;
+			if (!nm || !/^[A-Za-z\s.]{2,}$/.test(nm)) {
+				errP.textContent = 'Please enter a valid name (alphabets only).';
+				errP.hidden = false;
+				return;
+			}
+			if (ph.length !== 10) {
+				errP.textContent = 'Please enter a valid 10-digit mobile number.';
+				errP.hidden = false;
+				return;
+			}
+			sub.disabled = true;
+			sub.textContent = 'Booking...';
+			var gCfg = window.vanavedaConfig || {};
+			var fd = new FormData();
+			fd.append('action', 'vanaveda_book_appointment');
+			fd.append('nonce', gCfg.nonce || '');
+			fd.append('patient_name', nm);
+			fd.append('patient_phone', ph);
+			fd.append('specialty', (bookState && bookState.concern) || 'General Wellness');
+			fd.append('consult_mode', (bookState && bookState.mode) || 'Video Call');
+			fd.append('preferred_date', (bookState && bookState.date) || fmtDateISO(0));
+			fd.append('preferred_time', (bookState && bookState.time) || '10:00 AM');
+			fd.append('concern_notes', 'Booked via Namo AI Vaidya Chat');
+
+			fetch(gCfg.ajaxUrl || '/wp-admin/admin-ajax.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+				.then(function(r) { return r.json(); })
+				.then(function(res) {
+					if (res && res.success) {
+						bf.remove();
+						var ref = (res.data && res.data.referenceId) ? res.data.referenceId : 'CONFIRMED';
+						appendMsg(
+							'Booking Confirmed! Ref: ' + ref + ' — ' + nm + ' (' + bookState.concern + ' · ' + bookState.mode + ' · ' + bookState.slotLabel + '). Hamari Vaidya team aapse connect karegi!',
+							'bot',
+							'View Consult Page', cfg.consultUrl,
+							'Explore Products', cfg.shopUrl, ''
+						);
+						bookState = null;
+					} else {
+						sub.disabled = false;
+						sub.textContent = 'Confirm Free Booking →';
+						errP.textContent = (res && res.data && res.data.message) ? res.data.message : 'Booking failed. Please try again.';
+						errP.hidden = false;
+					}
+				})
+				.catch(function() {
+					sub.disabled = false;
+					sub.textContent = 'Confirm Free Booking →';
+					errP.textContent = 'Network error. Please try again.';
+					errP.hidden = false;
+				});
+		});
+
+		wrap.appendChild(bf);
+		msgs.appendChild(wrap);
+		msgs.scrollTop = msgs.scrollHeight;
+		setTimeout(function() { nIn.focus(); }, 60);
+	}
+
+	function startBookingFlow(presetConcern) {
+		bookState = {
+			step: presetConcern ? 'mode' : 'concern',
+			concern: presetConcern || '',
+			mode: '',
+			date: '',
+			time: '',
+			slotLabel: ''
+		};
+		if (!presetConcern) {
+			appendBookPrompt(
+				'Zaroor! Main aapki Free Vaidya Consultation abhi book kar deta hoon. Kis health concern ke liye consult karna hai?',
+				['Pain Relief', 'Digestive Wellness', 'Women’s Wellness', 'General Wellness'],
+				function(pick) {
+					var val = pick.label || pick;
+					appendMsg(val, 'user');
+					bookState.concern = val;
+					askBookingMode();
+				}
+			);
+		} else {
+			askBookingMode();
+		}
+	}
+
+	function askBookingMode() {
+		bookState.step = 'mode';
+		appendBookPrompt(
+			'Great (' + bookState.concern + ')! Aap kis mode se Vaidya se baat karna chahenge?',
+			['Video Call', 'Phone Call', 'WhatsApp Chat'],
+			function(pick) {
+				var val = pick.label || pick;
+				appendMsg(val, 'user');
+				bookState.mode = val;
+				askBookingSlot();
+			}
+		);
+	}
+
+	function askBookingSlot() {
+		bookState.step = 'slot';
+		var today = fmtDateISO(0);
+		var tomorrow = fmtDateISO(1);
+		appendBookPrompt(
+			'Kaunsa date & time slot aapke liye convenient rahega?',
+			[
+				{ label: 'Today · 10:00 AM', date: today, time: '10:00 AM' },
+				{ label: 'Today · 01:00 PM', date: today, time: '01:00 PM' },
+				{ label: 'Today · 04:30 PM', date: today, time: '04:30 PM' },
+				{ label: 'Tomorrow · 10:00 AM', date: tomorrow, time: '10:00 AM' },
+				{ label: 'Tomorrow · 03:00 PM', date: tomorrow, time: '03:00 PM' }
+			],
+			function(pick) {
+				appendMsg(pick.label, 'user');
+				bookState.date = pick.date;
+				bookState.time = pick.time;
+				bookState.slotLabel = pick.label;
+				bookState.step = 'details';
+				showBookFormStep();
+			}
+		);
+	}
+
 	function appendMsg(text, who, linkLabel, linkUrl, secLabel, secUrl, prodKey) {
 		var wrap = document.createElement('div');
 		wrap.className = 'vv-ai-msg ' + (who === 'user' ? 'is-user' : 'is-bot');
@@ -228,10 +435,15 @@ $ai_config = array(
 			a1.textContent = linkLabel;
 			actions.appendChild(a1);
 			if (secLabel && secUrl) {
-				var a2 = document.createElement('a');
-				a2.href = secUrl;
+				var a2 = document.createElement('button');
+				a2.type = 'button';
 				a2.className = 'vv-ai-action-btn';
 				a2.textContent = secLabel;
+				if (secUrl === '__start_booking__') {
+					a2.addEventListener('click', function() { startBookingFlow(); });
+				} else {
+					a2.addEventListener('click', function() { window.location.href = secUrl; });
+				}
 				actions.appendChild(a2);
 			}
 			wrap.appendChild(actions);
@@ -246,28 +458,28 @@ $ai_config = array(
 			return [
 				'Joint ya muscle pain ke liye halka gunguna Zero Pain Oil din me 2 baar gently massage karein aur gehre aaram ke liye Zero Pain Capsule routine follow karein:',
 				'Shop Pain Care →', cfg.painUrl || cfg.shopUrl,
-				'Free Vaidya Consult', cfg.consultUrl, 'pain'
+				'Book Free Vaidya', '__start_booking__', 'pain'
 			];
 		}
 		if (/(gas|acid|constipat|kabj|pet|digest|bloating|stomach|churn)/.test(s)) {
 			return [
 				'Digestion, gas aur subah ki regularity ke liye raat ko sone se pehle Kabjkaatu Churn gungune paani ke saath lena best rehta hai:',
 				'Shop Digestive Care →', cfg.digestUrl || cfg.shopUrl,
-				'Free Vaidya Consult', cfg.consultUrl, 'digest'
+				'Book Free Vaidya', '__start_booking__', 'digest'
 			];
 		}
 		if (/(women|period|cycle|hormon|pcos|she-feel|lady|mahila)/.test(s)) {
 			return [
 				'Women’s wellness aur cycle balance ke liye She-Feel Capsule & Ointment/Oil routine natural herbal support deta hai:',
 				'Shop Women’s Care →', cfg.womenUrl || cfg.shopUrl,
-				'Free Vaidya Consult', cfg.consultUrl, 'women'
+				'Book Free Vaidya', '__start_booking__', 'women'
 			];
 		}
 		if (/(combo|kit|immun|energy|vitality|weak|balina|awaji|offer|save)/.test(s)) {
 			return [
 				'Inside-out results aur 20–25% savings ke liye humare curated Ayurvedic Combo Kits sabse best hain:',
 				'Explore Combo Kits →', cfg.comboUrl || cfg.shopUrl,
-				'View All Products', cfg.shopUrl, 'combo'
+				'Book Free Vaidya', '__start_booking__', 'combo'
 			];
 		}
 		if (/(track|order|delivery|ship|cod|status)/.test(s)) {
@@ -277,27 +489,34 @@ $ai_config = array(
 				'Shop Now', cfg.shopUrl, ''
 			];
 		}
-		if (/(consult|vaidya|doctor|call|book|appointment)/.test(s)) {
-			return [
-				'Aap humare qualified B.A.M.S. Ayurvedic Vaidyas se bilkul FREE 15-minute Video, Phone, ya WhatsApp consultation book kar sakte hain.',
-				'Book Free Vaidya Slot →', cfg.consultUrl,
-				'', '', ''
-			];
-		}
-		return [
-			'Aapki concern samajhkar best Ayurvedic formulation aur dosage batane ke liye humare certified Vaidyas 1-on-1 free guidance dete hain. Aap products bhi explore kar sakte hain.',
-			'Book Free Consultation →', cfg.consultUrl,
-			'Explore Products', cfg.shopUrl, ''
-		];
+		return null;
 	}
 
 	function handleQuery(text) {
 		var clean = (text || '').trim();
 		if (!clean) return;
 		appendMsg(clean, 'user');
+		if (bookState && bookState.step === 'concern') {
+			bookState.concern = clean;
+			setTimeout(askBookingMode, 180);
+			return;
+		}
+		if (/(consult|vaidya|doctor|call|book|appointment)/.test(clean.toLowerCase())) {
+			setTimeout(function() { startBookingFlow(); }, 180);
+			return;
+		}
 		setTimeout(function() {
 			var res = replyFor(clean);
-			appendMsg(res[0], 'bot', res[1], res[2], res[3], res[4], res[5]);
+			if (res) {
+				appendMsg(res[0], 'bot', res[1], res[2], res[3], res[4], res[5]);
+			} else {
+				appendMsg(
+					'Aapki concern samajhkar best Ayurvedic formulation aur dosage batane ke liye main abhi aapki Free Vaidya Consultation book kar sakta hoon:',
+					'bot',
+					'Explore Products', cfg.shopUrl,
+					'Book Free Vaidya →', '__start_booking__', ''
+				);
+			}
 		}, 220);
 	}
 

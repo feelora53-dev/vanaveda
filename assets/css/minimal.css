@@ -5190,3 +5190,77 @@ body.single-product .vv-ai-widget {
   font-weight: 600;
   cursor: pointer;
 }
+
+/* AI Vaidya In-Chat Booking Flow */
+.vv-ai-book-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.vv-ai-book-pill {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid #2D5A27;
+  background: #FFFFFF;
+  color: #22441E;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.vv-ai-book-pill:hover:not(:disabled) {
+  background: #2D5A27;
+  color: #FFFFFF;
+}
+
+.vv-ai-book-pill:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.vv-ai-book-form {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 9px;
+}
+
+.vv-ai-book-input {
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid #C8D6C2;
+  font-size: 12.5px;
+  color: #1E2E1D;
+  background: #FFFFFF;
+  outline: none;
+}
+
+.vv-ai-book-input:focus {
+  border-color: #2D5A27;
+}
+
+.vv-ai-book-err {
+  margin: 0;
+  font-size: 11.5px;
+  color: #DC2626;
+}
+
+.vv-ai-book-submit {
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: #2D5A27;
+  color: #FFFFFF;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vv-ai-book-submit:hover:not(:disabled) {
+  background: #22441E;
+}
