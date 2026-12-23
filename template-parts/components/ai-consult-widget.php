@@ -22,21 +22,25 @@ $cat_url = static function ( $slug ) use ( $shop_url ) {
 
 $get_prod_card = static function ( $slug, $fallback_title, $fallback_img, $fallback_url ) use ( $img_base ) {
 	$card = array(
-		'title' => $fallback_title,
-		'price' => '',
-		'img'   => $img_base . $fallback_img,
-		'url'   => $fallback_url,
+		'id'     => 0,
+		'title'  => $fallback_title,
+		'price'  => '',
+		'canBuy' => false,
+		'img'    => $img_base . $fallback_img,
+		'url'    => $fallback_url,
 	);
 	if ( function_exists( 'wc_get_product' ) ) {
 		$pobj = get_page_by_path( $slug, OBJECT, 'product' );
 		if ( $pobj ) {
 			$prod = wc_get_product( $pobj->ID );
 			if ( $prod ) {
+				$card['id']    = $prod->get_id();
 				$card['title'] = $prod->get_name();
 				$card['url']   = get_permalink( $prod->get_id() );
 				$raw_p         = $prod->get_price();
 				if ( '' !== $raw_p && null !== $raw_p && (float) $raw_p > 0 && function_exists( 'vanaveda_format_inr' ) ) {
-					$card['price'] = vanaveda_format_inr( $raw_p );
+					$card['price']  = vanaveda_format_inr( $raw_p );
+					$card['canBuy'] = $prod->is_in_stock() && $prod->is_type( 'simple' );
 				}
 				if ( function_exists( 'vanaveda_product_image_url' ) ) {
 					$u = vanaveda_product_image_url( $prod, 'woocommerce_thumbnail' );
@@ -50,14 +54,19 @@ $get_prod_card = static function ( $slug, $fallback_title, $fallback_img, $fallb
 	return $card;
 };
 
+$cur_user  = wp_get_current_user();
 $ai_config = array(
-	'consultUrl' => esc_url( $consult_url ),
-	'shopUrl'    => esc_url( $shop_url ),
-	'trackUrl'   => esc_url( $track_url ),
-	'painUrl'    => esc_url( $cat_url( 'pain-relief' ) ),
-	'digestUrl'  => esc_url( $cat_url( 'digestive-wellness' ) ),
-	'womenUrl'   => esc_url( $cat_url( 'womens-wellness' ) ),
-	'comboUrl'   => esc_url( $cat_url( 'combos' ) ),
+	'consultUrl'  => esc_url( $consult_url ),
+	'shopUrl'     => esc_url( $shop_url ),
+	'trackUrl'    => esc_url( $track_url ),
+	'accountUrl'  => esc_url( function_exists( 'vanaveda_account_url' ) ? vanaveda_account_url() : home_url( '/my-account/' ) ),
+	'addToCartUrl'=> esc_url( home_url( '/?wc-ajax=add_to_cart' ) ),
+	'isLoggedIn'  => is_user_logged_in(),
+	'userName'    => is_user_logged_in() ? ( $cur_user->display_name ?: $cur_user->user_login ) : '',
+	'painUrl'     => esc_url( $cat_url( 'pain-relief' ) ),
+	'digestUrl'   => esc_url( $cat_url( 'digestive-wellness' ) ),
+	'womenUrl'    => esc_url( $cat_url( 'womens-wellness' ) ),
+	'comboUrl'    => esc_url( $cat_url( 'combos' ) ),
 	'products'   => array(
 		'pain'   => array(
 			$get_prod_card( 'zero-pain-oil', 'Zero Pain Oil', 'products/zero-pain-oil.webp', $cat_url( 'pain-relief' ) ),
@@ -104,9 +113,12 @@ $ai_config = array(
 					<p class="vv-ai-status"><?php esc_html_e( 'Online · Instant Ayurvedic Guidance', 'vanaveda' ); ?></p>
 				</div>
 			</div>
-			<button type="button" id="vv-ai-close" class="vv-ai-close" aria-label="<?php esc_attr_e( 'Close AI Vaidya chat', 'vanaveda' ); ?>">
-				<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-			</button>
+			<div class="flex items-center gap-1.5">
+				<button type="button" id="vv-ai-clear" class="vv-ai-clear-btn" title="<?php esc_attr_e( 'Clear chat history', 'vanaveda' ); ?>"><?php esc_html_e( 'Clear', 'vanaveda' ); ?></button>
+				<button type="button" id="vv-ai-close" class="vv-ai-close" aria-label="<?php esc_attr_e( 'Close AI Vaidya chat', 'vanaveda' ); ?>">
+					<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+				</button>
+			</div>
 		</header>
 
 		<div id="vv-ai-messages" class="vv-ai-messages" aria-live="polite">
@@ -133,6 +145,9 @@ $ai_config = array(
 				<button type="button" class="vv-ai-chip" data-ai-prompt="Book Free Vaidya Consultation">
 					<img src="<?php echo esc_url( $img_base . 'vaidya-male.jpg' ); ?>" alt="" class="vv-ai-chip-img" width="22" height="22">
 					<span><?php esc_html_e( 'Book Free Vaidya Call', 'vanaveda' ); ?></span>
+				</button>
+				<button type="button" class="vv-ai-chip vv-ai-chip-auth" data-ai-auth>
+					<span><?php echo is_user_logged_in() ? esc_html__( 'My Account / Orders', 'vanaveda' ) : esc_html__( 'Login / Register (OTP)', 'vanaveda' ); ?></span>
 				</button>
 			</div>
 		</div>
@@ -467,7 +482,10 @@ $ai_config = array(
 		);
 	}
 
-	function appendMsg(text, who, linkLabel, linkUrl, secLabel, secUrl, prodKey) {
+	function appendMsg(text, who, linkLabel, linkUrl, secLabel, secUrl, prodKey, skipSave) {
+		if (!skipSave) {
+			saveHistoryItem({ text: text, who: who, linkLabel: linkLabel || '', linkUrl: linkUrl || '', secLabel: secLabel || '', secUrl: secUrl || '', prodKey: prodKey || '' });
+		}
 		var wrap = document.createElement('div');
 		wrap.className = 'vv-ai-msg ' + (who === 'user' ? 'is-user' : 'is-bot');
 		var p = document.createElement('p');
@@ -478,6 +496,9 @@ $ai_config = array(
 			var list = document.createElement('div');
 			list.className = 'vv-ai-prod-list';
 			prods.forEach(function(item) {
+				var cardWrap = document.createElement('div');
+				cardWrap.className = 'vv-ai-prod-card-wrap';
+
 				var card = document.createElement('a');
 				card.href = item.url || cfg.shopUrl || '#';
 				card.className = 'vv-ai-prod-card';
@@ -506,7 +527,34 @@ $ai_config = array(
 				go.className = 'vv-ai-prod-go';
 				go.textContent = 'View →';
 				card.appendChild(go);
-				list.appendChild(card);
+				cardWrap.appendChild(card);
+
+				if (item.id && item.canBuy) {
+					var pActs = document.createElement('div');
+					pActs.className = 'vv-ai-prod-actions';
+
+					var addBtn = document.createElement('button');
+					addBtn.type = 'button';
+					addBtn.className = 'vv-ai-pbtn';
+					addBtn.textContent = '+ Add to Cart';
+					addBtn.addEventListener('click', function() {
+						addToCartFromChat(item, addBtn);
+					});
+
+					var buyBtn = document.createElement('button');
+					buyBtn.type = 'button';
+					buyBtn.className = 'vv-ai-pbtn is-buy';
+					buyBtn.textContent = 'Quick Order (COD)';
+					buyBtn.addEventListener('click', function() {
+						startQuickOrder(item);
+					});
+
+					pActs.appendChild(addBtn);
+					pActs.appendChild(buyBtn);
+					cardWrap.appendChild(pActs);
+				}
+
+				list.appendChild(cardWrap);
 			});
 			wrap.appendChild(list);
 		}
@@ -534,6 +582,331 @@ $ai_config = array(
 		}
 		msgs.appendChild(wrap);
 		msgs.scrollTop = msgs.scrollHeight;
+	}
+
+	var HIST_KEY = 'vv_ai_history_v1';
+	function saveHistoryItem(entry) {
+		try {
+			var list = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
+			if (!Array.isArray(list)) list = [];
+			list.push(entry);
+			if (list.length > 30) list = list.slice(-30);
+			localStorage.setItem(HIST_KEY, JSON.stringify(list));
+			document.cookie = 'vv_ai_active=1; path=/; max-age=2592000; SameSite=Lax';
+		} catch (e) {}
+	}
+	function restoreHistory() {
+		try {
+			var list = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
+			if (!Array.isArray(list) || !list.length) return;
+			list.forEach(function(m) {
+				appendMsg(m.text, m.who, m.linkLabel, m.linkUrl, m.secLabel, m.secUrl, m.prodKey, true);
+			});
+		} catch (e) {}
+	}
+	function clearHistory() {
+		try {
+			localStorage.removeItem(HIST_KEY);
+			document.cookie = 'vv_ai_active=; path=/; max-age=0; SameSite=Lax';
+		} catch (e) {}
+		msgs.querySelectorAll('.vv-ai-msg:not(:first-child)').forEach(function(n) { n.remove(); });
+		bookState = null;
+	}
+
+	function addToCartFromChat(item, btn) {
+		btn.disabled = true;
+		btn.textContent = 'Adding...';
+		var fd = new FormData();
+		fd.append('product_id', item.id);
+		fd.append('quantity', '1');
+		fetch(cfg.addToCartUrl || '/?wc-ajax=add_to_cart', { method: 'POST', body: fd, credentials: 'same-origin' })
+			.then(function(r) { return r.json(); })
+			.then(function(res) {
+				btn.disabled = false;
+				if (res && !res.error) {
+					btn.textContent = 'Added ✓';
+					if (window.VVCartDrawer && typeof window.VVCartDrawer.open === 'function') {
+						if (res.fragments && typeof window.VVCartDrawer.applyFragments === 'function') {
+							window.VVCartDrawer.applyFragments(res.fragments);
+						}
+						window.VVCartDrawer.open();
+					}
+					appendMsg(item.title + ' cart me add ho gaya hai!', 'bot', 'Open Cart / Checkout →', cfg.shopUrl, '', '', '');
+				} else {
+					btn.textContent = '+ Add to Cart';
+				}
+			})
+			.catch(function() {
+				btn.disabled = false;
+				btn.textContent = '+ Add to Cart';
+			});
+	}
+
+	function startQuickOrder(item) {
+		var wrap = document.createElement('div');
+		wrap.className = 'vv-ai-msg is-bot';
+		var p = document.createElement('p');
+		p.textContent = 'Quick Order (COD): ' + item.title + (item.price ? ' (' + item.price + ')' : '') + ' — Delivery details bharein:';
+		wrap.appendChild(p);
+
+		var qf = document.createElement('form');
+		qf.className = 'vv-ai-book-form';
+		qf.noValidate = true;
+
+		var qtyIn = document.createElement('select');
+		qtyIn.className = 'vv-ai-book-input';
+		[1, 2, 3, 4, 5].forEach(function(n) {
+			var opt = document.createElement('option');
+			opt.value = String(n);
+			opt.textContent = 'Qty: ' + n;
+			qtyIn.appendChild(opt);
+		});
+
+		var nIn = document.createElement('input');
+		nIn.type = 'text';
+		nIn.placeholder = 'Full Name (alphabets only) *';
+		nIn.className = 'vv-ai-book-input';
+		if (cfg.userName) nIn.value = cfg.userName;
+		nIn.addEventListener('input', function() {
+			var v = this.value.replace(/[^A-Za-z\s.]/g, '');
+			if (v !== this.value) this.value = v;
+		});
+
+		var pIn = document.createElement('input');
+		pIn.type = 'tel';
+		pIn.inputMode = 'numeric';
+		pIn.maxLength = 10;
+		pIn.placeholder = '10-digit Mobile *';
+		pIn.className = 'vv-ai-book-input tabular-nums';
+		pIn.addEventListener('input', function() {
+			var d = this.value.replace(/\D/g, '').slice(0, 10);
+			if (d !== this.value) this.value = d;
+		});
+
+		var aIn = document.createElement('input');
+		aIn.type = 'text';
+		aIn.placeholder = 'Full Delivery Address (House, Street, City) *';
+		aIn.className = 'vv-ai-book-input';
+
+		var pinIn = document.createElement('input');
+		pinIn.type = 'tel';
+		pinIn.inputMode = 'numeric';
+		pinIn.maxLength = 6;
+		pinIn.placeholder = '6-digit PIN Code *';
+		pinIn.className = 'vv-ai-book-input tabular-nums';
+		pinIn.addEventListener('input', function() {
+			var d = this.value.replace(/\D/g, '').slice(0, 6);
+			if (d !== this.value) this.value = d;
+		});
+
+		var errP = document.createElement('p');
+		errP.className = 'vv-ai-book-err';
+		errP.hidden = true;
+
+		var sub = document.createElement('button');
+		sub.type = 'submit';
+		sub.className = 'vv-ai-book-submit';
+		sub.textContent = 'Confirm COD Order →';
+
+		qf.appendChild(qtyIn);
+		qf.appendChild(nIn);
+		qf.appendChild(pIn);
+		qf.appendChild(aIn);
+		qf.appendChild(pinIn);
+		qf.appendChild(errP);
+		qf.appendChild(sub);
+
+		qf.addEventListener('submit', function(ev) {
+			ev.preventDefault();
+			var nm = (nIn.value || '').trim();
+			var ph = (pIn.value || '').replace(/\D/g, '');
+			var ad = (aIn.value || '').trim();
+			var pn = (pinIn.value || '').replace(/\D/g, '');
+			errP.hidden = true;
+			if (!nm || !/^[A-Za-z\s.]{2,}$/.test(nm)) {
+				errP.textContent = 'Please enter a valid name.'; errP.hidden = false; return;
+			}
+			if (ph.length !== 10) {
+				errP.textContent = 'Please enter a valid 10-digit mobile number.'; errP.hidden = false; return;
+			}
+			if (ad.length < 6) {
+				errP.textContent = 'Please enter your delivery address.'; errP.hidden = false; return;
+			}
+			if (pn.length !== 6) {
+				errP.textContent = 'Please enter a valid 6-digit PIN code.'; errP.hidden = false; return;
+			}
+			sub.disabled = true;
+			sub.textContent = 'Placing Order...';
+			var gCfg = window.vanavedaConfig || {};
+			var fd = new FormData();
+			fd.append('action', 'vanaveda_ai_quick_order');
+			fd.append('nonce', gCfg.nonce || '');
+			fd.append('product_id', item.id);
+			fd.append('qty', qtyIn.value || '1');
+			fd.append('name', nm);
+			fd.append('phone', ph);
+			fd.append('address', ad);
+			fd.append('pincode', pn);
+
+			fetch(gCfg.ajaxUrl || '/wp-admin/admin-ajax.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+				.then(function(r) { return r.json(); })
+				.then(function(res) {
+					if (res && res.success) {
+						wrap.remove();
+						appendMsg(
+							res.data.message || ('Order #' + res.data.orderNumber + ' Confirmed!'),
+							'bot',
+							'View Order Details →', res.data.thankYouUrl || cfg.accountUrl,
+							'Track Order', cfg.trackUrl, ''
+						);
+					} else {
+						sub.disabled = false;
+						sub.textContent = 'Confirm COD Order →';
+						errP.textContent = (res && res.data && res.data.message) ? res.data.message : 'Order failed. Please try again.';
+						errP.hidden = false;
+					}
+				})
+				.catch(function() {
+					sub.disabled = false;
+					sub.textContent = 'Confirm COD Order →';
+					errP.textContent = 'Network error. Please try again.';
+					errP.hidden = false;
+				});
+		});
+
+		wrap.appendChild(qf);
+		msgs.appendChild(wrap);
+		msgs.scrollTop = msgs.scrollHeight;
+		setTimeout(function() { nIn.focus(); }, 60);
+	}
+
+	function startAuthFlow() {
+		if (cfg.isLoggedIn) {
+			appendMsg(
+				'Namaste ' + (cfg.userName || 'Friend') + '! Aap pehle se logged in hain. Apne orders ya profile dekhne ke liye neeche click karein:',
+				'bot',
+				'My Account / Orders →', cfg.accountUrl,
+				'Track Order', cfg.trackUrl, ''
+			);
+			return;
+		}
+		var wrap = document.createElement('div');
+		wrap.className = 'vv-ai-msg is-bot';
+		var p = document.createElement('p');
+		p.textContent = 'Login / Register (OTP): Apna Email ya 10-digit Mobile number daalein:';
+		wrap.appendChild(p);
+
+		var af = document.createElement('form');
+		af.className = 'vv-ai-book-form';
+		af.noValidate = true;
+
+		var idIn = document.createElement('input');
+		idIn.type = 'text';
+		idIn.placeholder = 'Email (Gmail) or 10-digit Mobile *';
+		idIn.className = 'vv-ai-book-input';
+
+		var otpIn = document.createElement('input');
+		otpIn.type = 'tel';
+		otpIn.inputMode = 'numeric';
+		otpIn.maxLength = 6;
+		otpIn.placeholder = 'Enter 6-digit OTP *';
+		otpIn.className = 'vv-ai-book-input tabular-nums';
+		otpIn.hidden = true;
+
+		var errP = document.createElement('p');
+		errP.className = 'vv-ai-book-err';
+		errP.hidden = true;
+
+		var sendBtn = document.createElement('button');
+		sendBtn.type = 'submit';
+		sendBtn.className = 'vv-ai-book-submit';
+		sendBtn.textContent = 'Send OTP →';
+
+		af.appendChild(idIn);
+		af.appendChild(otpIn);
+		af.appendChild(errP);
+		af.appendChild(sendBtn);
+
+		var otpSent = false;
+		af.addEventListener('submit', function(ev) {
+			ev.preventDefault();
+			var gCfg = window.vanavedaConfig || {};
+			var ident = (idIn.value || '').trim();
+			errP.hidden = true;
+			if (!ident) {
+				errP.textContent = 'Please enter Email or 10-digit Mobile.'; errP.hidden = false; return;
+			}
+			if (!otpSent) {
+				sendBtn.disabled = true;
+				sendBtn.textContent = 'Sending OTP...';
+				var fd = new FormData();
+				fd.append('action', 'vanaveda_send_otp');
+				fd.append('nonce', gCfg.nonce || '');
+				fd.append('identifier', ident);
+				fd.append('context', 'login');
+				fetch(gCfg.ajaxUrl || '/wp-admin/admin-ajax.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+					.then(function(r) { return r.json(); })
+					.then(function(res) {
+						sendBtn.disabled = false;
+						if (res && res.success) {
+							otpSent = true;
+							idIn.readOnly = true;
+							otpIn.hidden = false;
+							sendBtn.textContent = 'Verify & Login ✓';
+							p.textContent = (res.data && res.data.message) ? res.data.message : 'OTP sent! Enter 6-digit code below:';
+							setTimeout(function() { otpIn.focus(); }, 60);
+						} else {
+							sendBtn.textContent = 'Send OTP →';
+							errP.textContent = (res && res.data && res.data.message) ? res.data.message : 'Could not send OTP.';
+							errP.hidden = false;
+						}
+					})
+					.catch(function() {
+						sendBtn.disabled = false;
+						sendBtn.textContent = 'Send OTP →';
+						errP.textContent = 'Network error. Try again.';
+						errP.hidden = false;
+					});
+			} else {
+				var code = (otpIn.value || '').replace(/\D/g, '');
+				if (code.length < 4) {
+					errP.textContent = 'Please enter the 6-digit OTP.'; errP.hidden = false; return;
+				}
+				sendBtn.disabled = true;
+				sendBtn.textContent = 'Verifying...';
+				var fd2 = new FormData();
+				fd2.append('action', 'vanaveda_verify_otp');
+				fd2.append('nonce', gCfg.nonce || '');
+				fd2.append('identifier', ident);
+				fd2.append('code', code);
+				fd2.append('context', 'login');
+				fetch(gCfg.ajaxUrl || '/wp-admin/admin-ajax.php', { method: 'POST', body: fd2, credentials: 'same-origin' })
+					.then(function(r) { return r.json(); })
+					.then(function(res) {
+						if (res && res.success) {
+							cfg.isLoggedIn = true;
+							wrap.remove();
+							appendMsg('Login / Registration Successful! Aap ab apne orders track aur manage kar sakte hain.', 'bot', 'My Account →', cfg.accountUrl, 'Explore Products', cfg.shopUrl, '');
+						} else {
+							sendBtn.disabled = false;
+							sendBtn.textContent = 'Verify & Login ✓';
+							errP.textContent = (res && res.data && res.data.message) ? res.data.message : 'Invalid OTP. Please check and retry.';
+							errP.hidden = false;
+						}
+					})
+					.catch(function() {
+						sendBtn.disabled = false;
+						sendBtn.textContent = 'Verify & Login ✓';
+						errP.textContent = 'Network error. Try again.';
+						errP.hidden = false;
+					});
+			}
+		});
+
+		wrap.appendChild(af);
+		msgs.appendChild(wrap);
+		msgs.scrollTop = msgs.scrollHeight;
+		setTimeout(function() { idIn.focus(); }, 60);
 	}
 
 	function replyFor(q) {
@@ -589,6 +962,10 @@ $ai_config = array(
 			setTimeout(function() { startBookingFlow(); }, 180);
 			return;
 		}
+		if (/(login|register|signup|sign in|account)/.test(clean.toLowerCase())) {
+			setTimeout(startAuthFlow, 180);
+			return;
+		}
 		setTimeout(function() {
 			var res = replyFor(clean);
 			if (res) {
@@ -606,6 +983,8 @@ $ai_config = array(
 
 	fab.addEventListener('click', function() { togglePanel(); });
 	closeBtn.addEventListener('click', function() { togglePanel(false); });
+	var clearBtn = document.getElementById('vv-ai-clear');
+	if (clearBtn) clearBtn.addEventListener('click', clearHistory);
 	document.addEventListener('keydown', function(e) {
 		if (e.key === 'Escape' && !panel.hasAttribute('hidden')) togglePanel(false);
 	});
@@ -614,6 +993,12 @@ $ai_config = array(
 			handleQuery(chip.getAttribute('data-ai-prompt'));
 		});
 	});
+	root.querySelectorAll('[data-ai-auth]').forEach(function(chip) {
+		chip.addEventListener('click', function() {
+			startAuthFlow();
+		});
+	});
+	restoreHistory();
 	form.addEventListener('submit', function(e) {
 		e.preventDefault();
 		var val = input.value;

@@ -209,3 +209,88 @@ function vanaveda_wa_on_checkout_order( $order_id ) {
 	}
 }
 add_action( 'woocommerce_checkout_order_processed', 'vanaveda_wa_on_checkout_order', 20, 1 );
+
+/**
+ * AJAX handler for Direct Quick Order (COD) inside Namo AI Vaidya Chat.
+ */
+function vanaveda_ajax_ai_quick_order() {
+	$nonce = isset( $_POST['nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['nonce'] ) ) : '';
+	if ( ! wp_verify_nonce( $nonce, 'vanaveda_nonce' ) ) {
+		wp_send_json_error( array( 'message' => __( 'Security check failed. Please refresh.', 'vanaveda' ) ), 403 );
+	}
+	if ( ! function_exists( 'wc_create_order' ) || ! function_exists( 'wc_get_product' ) ) {
+		wp_send_json_error( array( 'message' => __( 'Store checkout is unavailable.', 'vanaveda' ) ), 500 );
+	}
+
+	$pid     = isset( $_POST['product_id'] ) ? absint( $_POST['product_id'] ) : 0;
+	$qty     = isset( $_POST['qty'] ) ? max( 1, min( 10, absint( $_POST['qty'] ) ) ) : 1;
+	$name    = isset( $_POST['name'] ) ? sanitize_text_field( wp_unslash( $_POST['name'] ) ) : '';
+	$phone   = isset( $_POST['phone'] ) ? vanaveda_wa_normalize_phone( sanitize_text_field( wp_unslash( $_POST['phone'] ) ) ) : '';
+	$address = isset( $_POST['address'] ) ? sanitize_text_field( wp_unslash( $_POST['address'] ) ) : '';
+	$pincode = isset( $_POST['pincode'] ) ? preg_replace( '/\D+/', '', sanitize_text_field( wp_unslash( $_POST['pincode'] ) ) ) : '';
+
+	$product = $pid ? wc_get_product( $pid ) : null;
+	if ( ! $product || ! $product->is_purchasable() || '' === (string) $product->get_price() ) {
+		wp_send_json_error( array( 'message' => __( 'Selected product cannot be ordered right now.', 'vanaveda' ) ), 400 );
+	}
+	if ( '' === $name || '' === $phone || '' === $address || 6 !== strlen( $pincode ) ) {
+		wp_send_json_error( array( 'message' => __( 'Please enter valid Name, 10-digit Mobile, Address, and 6-digit PIN code.', 'vanaveda' ) ), 400 );
+	}
+
+	$parts = preg_split( '/\s+/', $name, 2 );
+	$first = $parts[0] ?? $name;
+	$last  = $parts[1] ?? '';
+
+	$order = wc_create_order(
+		array(
+			'customer_id' => get_current_user_id(),
+		)
+	);
+	if ( is_wp_error( $order ) ) {
+		wp_send_json_error( array( 'message' => $order->get_error_message() ), 500 );
+	}
+
+	$order->add_product( $product, $qty );
+	$addr_data = array(
+		'first_name' => $first,
+		'last_name'  => $last,
+		'address_1'  => $address,
+		'postcode'   => $pincode,
+		'country'    => 'IN',
+		'phone'      => $phone,
+		'email'      => is_user_logged_in() ? wp_get_current_user()->user_email : '',
+	);
+	$order->set_address( $addr_data, 'billing' );
+	$order->set_address( $addr_data, 'shipping' );
+	$order->set_payment_method( 'cod' );
+	$order->set_payment_method_title( __( 'Cash on Delivery', 'vanaveda' ) );
+	$order->add_order_note( __( 'Quick Order placed via Namo AI Vaidya Chat.', 'vanaveda' ) );
+	$order->calculate_totals();
+	$order->update_status( 'processing', __( 'AI Chat Quick COD Order.', 'vanaveda' ) );
+
+	vanaveda_send_whatsapp_message(
+		$phone,
+		'checkout',
+		array(
+			'order_id' => $order->get_order_number(),
+			'name'     => $first,
+		)
+	);
+
+	wp_send_json_success(
+		array(
+			'orderId'     => $order->get_id(),
+			'orderNumber' => $order->get_order_number(),
+			'total'       => html_entity_decode( wp_strip_all_tags( $order->get_formatted_order_total() ), ENT_QUOTES, 'UTF-8' ),
+			'thankYouUrl' => $order->get_checkout_order_received_url(),
+			'message'     => sprintf(
+				/* translators: 1: order number, 2: total */
+				__( 'Order #%1$s Confirmed (COD · %2$s)! We are preparing your Ayurvedic pack for dispatch.', 'vanaveda' ),
+				$order->get_order_number(),
+				html_entity_decode( wp_strip_all_tags( $order->get_formatted_order_total() ), ENT_QUOTES, 'UTF-8' )
+			),
+		)
+	);
+}
+add_action( 'wp_ajax_vanaveda_ai_quick_order', 'vanaveda_ajax_ai_quick_order' );
+add_action( 'wp_ajax_nopriv_vanaveda_ai_quick_order', 'vanaveda_ajax_ai_quick_order' );

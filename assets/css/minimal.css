@@ -4834,7 +4834,7 @@ body.single-product .vv-ai-widget {
   line-height: 1.25;
 }
 
-.vv-ai-chip:last-child {
+.vv-ai-chip:nth-child(5) {
   grid-column: span 2;
   flex-direction: row;
   align-items: center;
@@ -4842,13 +4842,13 @@ body.single-product .vv-ai-widget {
   gap: 10px;
 }
 
-.vv-ai-chip:last-child .vv-ai-chip-img {
+.vv-ai-chip:nth-child(5) .vv-ai-chip-img {
   width: 46px;
   height: 46px;
   border-radius: 9999px;
 }
 
-.vv-ai-chip:last-child > span {
+.vv-ai-chip:nth-child(5) > span {
   padding: 0;
   font-size: 13px;
 }
@@ -5333,4 +5333,65 @@ body.single-product .vv-ai-widget {
 select.vv-min-input {
   padding-right: 2.5rem !important;
   background-position: right 0.85rem center !important;
+}
+
+.vv-ai-clear-btn {
+  padding: 4px 9px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vv-ai-clear-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.vv-ai-chip-auth {
+  grid-column: span 2;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 8px 10px !important;
+  background: #F4F8F2;
+  border-style: dashed;
+}
+
+.vv-ai-prod-card-wrap {
+  border-radius: 10px;
+  border: 1px solid #DCE3D7;
+  background: #FAF8F3;
+  overflow: hidden;
+}
+
+.vv-ai-prod-card-wrap .vv-ai-prod-card {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.vv-ai-prod-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0 8px 8px;
+}
+
+.vv-ai-pbtn {
+  height: 30px;
+  border-radius: 7px;
+  border: 1px solid #2D5A27;
+  background: #FFFFFF;
+  color: #22441E;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.vv-ai-pbtn.is-buy {
+  background: #2D5A27;
+  color: #FFFFFF;
 }
