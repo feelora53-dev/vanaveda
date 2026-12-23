@@ -1,0 +1,381 @@
+<?php
+/**
+ * WooCommerce Hooks, Cart Fragments, Recently Viewed, Checkout Validation & Order Lookup.
+ *
+ * @package VanaVeda
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Sync header cart badges via WooCommerce AJAX Cart Fragments.
+ */
+add_filter( 'woocommerce_add_to_cart_fragments', 'vanaveda_cart_count_fragments' );
+function vanaveda_cart_count_fragments( $fragments ) {
+	$count = ( function_exists( 'WC' ) && WC()->cart ) ? WC()->cart->get_cart_contents_count() : 0;
+	$fragments['#cart-count'] = '<span id="cart-count" class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-terracotta text-white font-label text-[10px] font-semibold flex items-center justify-center tabular-nums">' . esc_html( $count ) . '</span>';
+	$fragments['#mobile-cart-count'] = '<span id="mobile-cart-count" class="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-terracotta text-white font-label text-[10px] font-semibold flex items-center justify-center tabular-nums">' . esc_html( $count ) . '</span>';
+	return $fragments;
+}
+
+/**
+ * Track recently viewed products in a cookie (compatible with WooCommerce standard cookie).
+ */
+add_action( 'template_redirect', 'vanaveda_track_recently_viewed', 20 );
+function vanaveda_track_recently_viewed() {
+	if ( ! function_exists( 'is_singular' ) || ! is_singular( 'product' ) ) {
+		return;
+	}
+	global $post;
+	$viewed = ! empty( $_COOKIE['woocommerce_recently_viewed'] )
+		? array_filter( array_map( 'absint', explode( '|', sanitize_text_field( wp_unslash( $_COOKIE['woocommerce_recently_viewed'] ) ) ) ) )
+		: array();
+	$viewed = array_diff( $viewed, array( $post->ID ) );
+	$viewed[] = $post->ID;
+	if ( count( $viewed ) > 8 ) {
+		$viewed = array_slice( $viewed, -8 );
+	}
+	if ( function_exists( 'wc_setcookie' ) ) {
+		wc_setcookie( 'woocommerce_recently_viewed', implode( '|', $viewed ) );
+	}
+}
+
+function vanaveda_get_recently_viewed_ids( $limit = 4 ) {
+	if ( empty( $_COOKIE['woocommerce_recently_viewed'] ) ) {
+		return array();
+	}
+	$ids = array_filter( array_map( 'absint', explode( '|', sanitize_text_field( wp_unslash( $_COOKIE['woocommerce_recently_viewed'] ) ) ) ) );
+	return array_slice( array_reverse( $ids ), 0, $limit );
+}
+
+/**
+ * Apply catalog filters (brand, concern, ingredient, price, rating, availability, formulation) to WC product queries.
+ */
+add_action( 'woocommerce_product_query', 'vanaveda_apply_catalog_query_filters' );
+function vanaveda_apply_catalog_query_filters( $q ) {
+	if ( is_admin() ) {
+		return;
+	}
+
+	$tax_query = (array) $q->get( 'tax_query' );
+
+	if ( ! empty( $_GET['vv_brand'] ) ) {
+		$brands = array_map( 'sanitize_title', (array) wp_unslash( $_GET['vv_brand'] ) );
+		$tax_query[] = array(
+			'taxonomy' => 'product_brand',
+			'field'    => 'slug',
+			'terms'    => $brands,
+		);
+	}
+	if ( ! empty( $_GET['vv_cat'] ) ) {
+		$cats = array_map( 'sanitize_title', (array) wp_unslash( $_GET['vv_cat'] ) );
+		$tax_query[] = array(
+			'taxonomy' => 'product_cat',
+			'field'    => 'slug',
+			'terms'    => $cats,
+		);
+	}
+	if ( ! empty( $_GET['vv_concern'] ) ) {
+		$concerns = array_map( 'sanitize_title', (array) wp_unslash( $_GET['vv_concern'] ) );
+		$tax_query[] = array(
+			'taxonomy' => 'product_concern',
+			'field'    => 'slug',
+			'terms'    => $concerns,
+		);
+	}
+	if ( ! empty( $_GET['vv_form'] ) ) {
+		$forms = array_map( 'sanitize_title', (array) wp_unslash( $_GET['vv_form'] ) );
+		if ( taxonomy_exists( 'pa_formulation-type' ) ) {
+			$tax_query[] = array(
+				'taxonomy' => 'pa_formulation-type',
+				'field'    => 'slug',
+				'terms'    => $forms,
+			);
+		}
+	}
+
+	if ( count( $tax_query ) > 1 ) {
+		$tax_query['relation'] = 'AND';
+	}
+	$q->set( 'tax_query', $tax_query );
+
+	$meta_query = (array) $q->get( 'meta_query' );
+	if ( ! empty( $_GET['vv_price'] ) ) {
+		$range = sanitize_key( wp_unslash( $_GET['vv_price'] ) );
+		$bounds = array(
+			'under-300' => array( 0, 300 ),
+			'300-600'   => array( 300, 600 ),
+			'600-1000'  => array( 600, 1000 ),
+			'over-1000' => array( 1000, 999999 ),
+		);
+		if ( isset( $bounds[ $range ] ) ) {
+			$meta_query[] = array(
+				'key'     => '_price',
+				'value'   => $bounds[ $range ],
+				'compare' => 'BETWEEN',
+				'type'    => 'NUMERIC',
+			);
+		}
+	}
+
+	if ( ! empty( $_GET['vv_instock'] ) ) {
+		$meta_query[] = array(
+			'key'   => '_stock_status',
+			'value' => 'instock',
+		);
+	}
+
+	if ( ! empty( $_GET['vv_rating'] ) ) {
+		$min_rating = (float) sanitize_text_field( wp_unslash( $_GET['vv_rating'] ) );
+		if ( $min_rating > 0 ) {
+			$meta_query[] = array(
+				'key'     => '_wc_average_rating',
+				'value'   => $min_rating,
+				'compare' => '>=',
+				'type'    => 'DECIMAL(3,2)',
+			);
+		}
+	}
+
+	if ( ! empty( $meta_query ) ) {
+		$q->set( 'meta_query', $meta_query );
+	}
+}
+
+/**
+ * Save and manage multiple customer addresses (Home / Work / Other).
+ */
+function vanaveda_get_saved_addresses( $user_id = 0 ) {
+	$uid = $user_id ? absint( $user_id ) : get_current_user_id();
+	if ( ! $uid ) {
+		return array();
+	}
+	$saved = get_user_meta( $uid, '_vv_saved_addresses', true );
+	if ( is_array( $saved ) && ! empty( $saved ) ) {
+		return $saved;
+	}
+	// Fallback to WooCommerce billing address if set.
+	$addr1 = get_user_meta( $uid, 'billing_address_1', true );
+	if ( $addr1 ) {
+		return array(
+			array(
+				'id'       => 'primary',
+				'label'    => __( 'Home', 'vanaveda' ),
+				'name'     => trim( get_user_meta( $uid, 'billing_first_name', true ) . ' ' . get_user_meta( $uid, 'billing_last_name', true ) ),
+				'phone'    => get_user_meta( $uid, 'billing_phone', true ),
+				'address'  => $addr1,
+				'city'     => get_user_meta( $uid, 'billing_city', true ),
+				'state'    => get_user_meta( $uid, 'billing_state', true ),
+				'postcode' => get_user_meta( $uid, 'billing_postcode', true ),
+				'default'  => true,
+			),
+		);
+	}
+	return array();
+}
+
+/**
+ * Save extra address or delete address from My Account -> Saved Addresses.
+ */
+add_action( 'template_redirect', 'vanaveda_handle_address_book_actions' );
+function vanaveda_handle_address_book_actions() {
+	if ( ! is_user_logged_in() || empty( $_POST['vv_address_action'] ) ) {
+		return;
+	}
+	if ( ! isset( $_POST['vv_address_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['vv_address_nonce'] ) ), 'vanaveda_address_book' ) ) {
+		if ( function_exists( 'wc_add_notice' ) ) {
+			wc_add_notice( __( 'Security check failed.', 'vanaveda' ), 'error' );
+		}
+		return;
+	}
+	$uid       = get_current_user_id();
+	$action    = sanitize_key( wp_unslash( $_POST['vv_address_action'] ) );
+	$addresses = vanaveda_get_saved_addresses( $uid );
+
+	if ( 'add' === $action ) {
+		$new_addr = array(
+			'id'       => uniqid( 'addr_' ),
+			'label'    => sanitize_text_field( wp_unslash( $_POST['addr_label'] ?? 'Home' ) ),
+			'name'     => sanitize_text_field( wp_unslash( $_POST['addr_name'] ?? '' ) ),
+			'phone'    => sanitize_text_field( wp_unslash( $_POST['addr_phone'] ?? '' ) ),
+			'address'  => sanitize_text_field( wp_unslash( $_POST['addr_street'] ?? '' ) ),
+			'city'     => sanitize_text_field( wp_unslash( $_POST['addr_city'] ?? '' ) ),
+			'state'    => sanitize_text_field( wp_unslash( $_POST['addr_state'] ?? '' ) ),
+			'postcode' => preg_replace( '/[^0-9]/', '', wp_unslash( $_POST['addr_postcode'] ?? '' ) ),
+			'default'  => ! empty( $_POST['addr_default'] ),
+		);
+		if ( ! empty( $new_addr['default'] ) ) {
+			foreach ( $addresses as &$a ) {
+				$a['default'] = false;
+			}
+			unset( $a );
+		}
+		$addresses[] = $new_addr;
+		update_user_meta( $uid, '_vv_saved_addresses', $addresses );
+		if ( function_exists( 'wc_add_notice' ) ) {
+			wc_add_notice( __( 'Address saved to your address book.', 'vanaveda' ), 'success' );
+		}
+	} elseif ( 'delete' === $action && ! empty( $_POST['addr_id'] ) ) {
+		$del_id    = sanitize_text_field( wp_unslash( $_POST['addr_id'] ) );
+		$addresses = array_values( array_filter( $addresses, fn( $a ) => ( $a['id'] ?? '' ) !== $del_id ) );
+		update_user_meta( $uid, '_vv_saved_addresses', $addresses );
+		if ( function_exists( 'wc_add_notice' ) ) {
+			wc_add_notice( __( 'Address removed.', 'vanaveda' ), 'success' );
+		}
+	}
+}
+
+/**
+ * Contact form AJAX handler (with WP Nonce & sanitization).
+ */
+add_action( 'wp_ajax_vanaveda_contact_submit', 'vanaveda_ajax_contact_submit' );
+add_action( 'wp_ajax_nopriv_vanaveda_contact_submit', 'vanaveda_ajax_contact_submit' );
+function vanaveda_ajax_contact_submit() {
+	check_ajax_referer( 'vanaveda_ajax_nonce', 'nonce' );
+
+	$name    = sanitize_text_field( wp_unslash( $_POST['name'] ?? '' ) );
+	$email   = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
+	$phone   = sanitize_text_field( wp_unslash( $_POST['phone'] ?? '' ) );
+	$topic   = sanitize_text_field( wp_unslash( $_POST['topic'] ?? 'General' ) );
+	$message = sanitize_textarea_field( wp_unslash( $_POST['message'] ?? '' ) );
+
+	if ( empty( $name ) || ! is_email( $email ) || strlen( $message ) < 5 ) {
+		wp_send_json_error( array( 'message' => __( 'Please fill in your name, a valid email, and your message.', 'vanaveda' ) ), 400 );
+	}
+
+	$admin_email = sanitize_email( vanaveda_setting( 'support_email', get_option( 'admin_email' ) ) );
+	$sent = wp_mail(
+		$admin_email,
+		sprintf( '[%1$s Contact] %2$s — %3$s', vanaveda_get_brand_name(), $topic, $name ),
+		sprintf( "Name: %s\nEmail: %s\nPhone: %s\nTopic: %s\n\nMessage:\n%s", $name, $email, $phone, $topic, $message ),
+		array( 'Reply-To: ' . $name . ' <' . $email . '>' )
+	);
+
+	wp_send_json_success(
+		array(
+			'sent'    => $sent,
+			'message' => __( 'Thank you. Our support desk has received your message and will respond shortly.', 'vanaveda' ),
+		)
+	);
+}
+
+/**
+ * Newsletter subscribe AJAX handler (stores subscriber safely or fires hook).
+ */
+add_action( 'wp_ajax_vanaveda_newsletter_subscribe', 'vanaveda_ajax_newsletter_subscribe' );
+add_action( 'wp_ajax_nopriv_vanaveda_newsletter_subscribe', 'vanaveda_ajax_newsletter_subscribe' );
+function vanaveda_ajax_newsletter_subscribe() {
+	check_ajax_referer( 'vanaveda_ajax_nonce', 'nonce' );
+	$email = sanitize_email( wp_unslash( $_POST['email'] ?? '' ) );
+	if ( ! is_email( $email ) ) {
+		wp_send_json_error( array( 'message' => __( 'Please enter a valid email address.', 'vanaveda' ) ), 400 );
+	}
+	do_action( 'vanaveda_newsletter_subscribed', $email );
+	wp_send_json_success( array( 'message' => sprintf( __( 'Thank you for subscribing to %s updates.', 'vanaveda' ), vanaveda_get_brand_name() ) ) );
+}
+
+/**
+ * Redirect directly to Checkout when "Buy Now" is clicked on a product page.
+ */
+add_filter( 'woocommerce_add_to_cart_redirect', 'vanaveda_buy_now_redirect' );
+function vanaveda_buy_now_redirect( $url ) {
+	if ( ! empty( $_REQUEST['vv_buy_now'] ) && function_exists( 'wc_get_checkout_url' ) ) {
+		return wc_get_checkout_url();
+	}
+	return $url;
+}
+
+/**
+ * Add Courier & AWB Tracking meta box to WooCommerce Orders (HPOS & classic compatible).
+ */
+add_action( 'add_meta_boxes', 'vanaveda_add_order_tracking_meta_box' );
+function vanaveda_add_order_tracking_meta_box() {
+	if ( ! function_exists( 'wc_get_order' ) ) {
+		return;
+	}
+	$screens = array( 'shop_order' );
+	if ( function_exists( 'wc_get_page_screen_id' ) ) {
+		$hpos_screen = wc_get_page_screen_id( 'shop-order' );
+		if ( $hpos_screen && ! in_array( $hpos_screen, $screens, true ) ) {
+			$screens[] = $hpos_screen;
+		}
+	}
+	add_meta_box(
+		'vv-order-tracking',
+		__( 'Courier & Shipment Tracking', 'vanaveda' ),
+		'vanaveda_render_order_tracking_meta_box',
+		$screens,
+		'side',
+		'high'
+	);
+}
+
+/**
+ * Render Courier Partner and AWB Tracking Number fields on WP Admin Order screen.
+ */
+function vanaveda_render_order_tracking_meta_box( $post_or_order ) {
+	$order = ( $post_or_order instanceof WC_Order )
+		? $post_or_order
+		: ( ( is_object( $post_or_order ) && isset( $post_or_order->ID ) ) ? wc_get_order( $post_or_order->ID ) : false );
+
+	if ( ! $order ) {
+		return;
+	}
+
+	wp_nonce_field( 'vanaveda_save_order_tracking', 'vv_order_tracking_nonce' );
+	$courier     = (string) $order->get_meta( '_vv_courier_name' );
+	$tracking    = (string) $order->get_meta( '_vv_tracking_number' );
+	$couriers    = array( 'Delhivery', 'Blue Dart', 'DTDC', 'Shiprocket', 'India Post', 'Xpressbees', 'Ecom Express' );
+	?>
+	<p style="margin:0 0 8px;">
+		<label for="vv_courier_name" style="display:block;font-weight:600;margin-bottom:4px;"><?php esc_html_e( 'Courier Partner', 'vanaveda' ); ?></label>
+		<input type="text" id="vv_courier_name" name="vv_courier_name" list="vv_courier_list" value="<?php echo esc_attr( $courier ); ?>" placeholder="<?php esc_attr_e( 'e.g. Delhivery / Blue Dart', 'vanaveda' ); ?>" style="width:100%;">
+		<datalist id="vv_courier_list">
+			<?php foreach ( $couriers as $c ) : ?>
+				<option value="<?php echo esc_attr( $c ); ?>"></option>
+			<?php endforeach; ?>
+		</datalist>
+	</p>
+	<p style="margin:0 0 6px;">
+		<label for="vv_tracking_number" style="display:block;font-weight:600;margin-bottom:4px;"><?php esc_html_e( 'AWB / Tracking Number', 'vanaveda' ); ?></label>
+		<input type="text" id="vv_tracking_number" name="vv_tracking_number" value="<?php echo esc_attr( $tracking ); ?>" placeholder="<?php esc_attr_e( 'e.g. DL123456789IN', 'vanaveda' ); ?>" style="width:100%;">
+	</p>
+	<p class="description" style="margin:0;"><?php esc_html_e( 'Shown live on Track Order & customer My Account order view.', 'vanaveda' ); ?></p>
+	<?php
+}
+
+/**
+ * Save Courier Partner & AWB Tracking Number on WooCommerce Order update.
+ */
+add_action( 'woocommerce_process_shop_order_meta', 'vanaveda_save_order_tracking_meta_box', 20 );
+function vanaveda_save_order_tracking_meta_box( $order_id ) {
+	if ( ! isset( $_POST['vv_order_tracking_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['vv_order_tracking_nonce'] ) ), 'vanaveda_save_order_tracking' ) ) {
+		return;
+	}
+	if ( ! current_user_can( 'edit_shop_orders' ) && ! current_user_can( 'manage_woocommerce' ) ) {
+		return;
+	}
+	$order = function_exists( 'wc_get_order' ) ? wc_get_order( $order_id ) : false;
+	if ( ! $order ) {
+		return;
+	}
+
+	$courier      = isset( $_POST['vv_courier_name'] ) ? sanitize_text_field( wp_unslash( $_POST['vv_courier_name'] ) ) : '';
+	$tracking     = isset( $_POST['vv_tracking_number'] ) ? sanitize_text_field( wp_unslash( $_POST['vv_tracking_number'] ) ) : '';
+	$prev_awb     = (string) $order->get_meta( '_vv_tracking_number' );
+
+	$order->update_meta_data( '_vv_courier_name', $courier );
+	$order->update_meta_data( '_vv_tracking_number', $tracking );
+	if ( '' !== $tracking && $tracking !== $prev_awb ) {
+		$order->add_order_note(
+			sprintf(
+				/* translators: 1: courier name, 2: tracking number */
+				__( 'Tracking updated: %1$s (%2$s).', 'vanaveda' ),
+				$courier ? $courier : __( 'Standard Carrier', 'vanaveda' ),
+				$tracking
+			)
+		);
+	}
+	$order->save();
+}
+

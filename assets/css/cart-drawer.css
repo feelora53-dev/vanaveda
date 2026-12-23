@@ -1,0 +1,850 @@
+/* ==========================================================================
+   VanaVeda — Side Shopping Bag (cart drawer, Krishna Ayurved inspired)
+   ========================================================================== */
+
+html.vv-cd-lock {
+  overflow: hidden !important;
+}
+
+html.vv-cd-lock body {
+  padding-right: var(--vv-cd-sbw, 0px);
+}
+
+.vv-cd {
+  position: fixed;
+  inset: 0;
+  z-index: 99990;
+  display: flex;
+  justify-content: flex-end;
+  font-family: "Inter", sans-serif;
+}
+
+.vv-cd[hidden] {
+  display: none !important;
+}
+
+.vv-cd-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(18, 28, 20, 0.5);
+  opacity: 0;
+  transition: opacity 0.28s ease;
+}
+
+.vv-cd-panel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(420px, 100vw);
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.18);
+  transform: translateX(102%);
+  transition: transform 0.3s cubic-bezier(0.22, 0.61, 0.36, 1);
+  outline: none;
+}
+
+@media (max-width: 480px) {
+  .vv-cd-panel {
+    width: min(420px, 92vw);
+  }
+}
+
+.vv-cd.is-open .vv-cd-overlay {
+  opacity: 1;
+}
+
+.vv-cd.is-open .vv-cd-panel {
+  transform: translateX(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vv-cd-overlay,
+  .vv-cd-panel {
+    transition: none !important;
+  }
+}
+
+.vv-cd-inner,
+.vv-cd-inner *,
+.vv-cd-inner *::before,
+.vv-cd-inner *::after {
+  box-sizing: border-box;
+}
+
+.vv-cd-inner {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  background: #fff;
+  color: #1D1D1D;
+  font-family: "Inter", sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+/* Header */
+.vv-cd-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #fff;
+  border-bottom: 1px solid #EEF1EE;
+}
+
+.vv-cd-back,
+.vv-cd-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #1D1D1D;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.vv-cd-back {
+  background: #F4F6F4;
+  flex: 0 0 auto;
+}
+
+.vv-cd-back:hover,
+.vv-cd-close:hover {
+  background: #ECF3E9;
+  color: #305724;
+}
+
+.vv-cd-back svg,
+.vv-cd-close svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.vv-cd-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  color: #1D1D1D;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0;
+}
+
+.vv-cd-close {
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+/* Trust strip */
+.vv-cd-trust {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 12px;
+  background: #305724;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.vv-cd-trust svg {
+  flex: 0 0 auto;
+  width: 15px;
+  height: 15px;
+  color: #9ED88B;
+}
+
+/* Scroll area */
+.vv-cd-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 14px 16px;
+  background: #FAFAF8;
+  scrollbar-width: thin;
+  scrollbar-color: #B9BDB9 transparent;
+}
+
+.vv-cd-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.vv-cd-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.vv-cd-scroll::-webkit-scrollbar-thumb {
+  background: #B9BDB9;
+  border-radius: 99px;
+}
+
+.vv-cd-scroll > * + * {
+  margin-top: 14px;
+}
+
+/* Items */
+.vv-cd-items {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vv-cd-item {
+  display: flex;
+  gap: 11px;
+  padding: 11px;
+  background: #fff;
+  border: 1px solid #E8ECE8;
+  border-radius: 12px;
+}
+
+.vv-cd-item-img {
+  flex: 0 0 62px;
+  display: block;
+  width: 62px;
+  height: 62px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #EEF1EE;
+  border-radius: 10px;
+}
+
+.vv-cd-item-img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 4px;
+  object-fit: contain;
+}
+
+.vv-cd-item-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.vv-cd-item-name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0;
+  color: #1D1D1D;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.vv-cd-item-name:hover {
+  color: #305724;
+}
+
+.vv-cd-item-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.vv-cd-item-now {
+  color: #1D1D1D;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.vv-cd-mrp {
+  color: #8A908A;
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: line-through;
+}
+
+.vv-cd-save-tag {
+  margin-top: 1px;
+  color: #23852F;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.vv-cd-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 9px;
+}
+
+.vv-cd-qty {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #D9E2D6;
+  border-radius: 8px;
+}
+
+.vv-cd-qty-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #305724;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.vv-cd-qty-btn:hover {
+  background: #ECF3E9;
+}
+
+.vv-cd-qty-val {
+  min-width: 24px;
+  color: #1D1D1D;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.vv-cd-remove {
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: #7A807A;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.vv-cd-remove:hover {
+  color: #B3261E;
+}
+
+/* Empty state */
+.vv-cd-empty {
+  padding: 26px 12px 10px;
+  text-align: center;
+}
+
+.vv-cd-empty-ico {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 10px;
+  border-radius: 50%;
+  background: #ECF3E9;
+  color: #305724;
+}
+
+.vv-cd-empty h3 {
+  margin: 0 0 4px;
+  color: #1D1D1D;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.vv-cd-empty p {
+  margin: 0 0 14px;
+  color: #667066;
+  font-size: 13px;
+}
+
+.vv-cd-empty a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 22px;
+  border-radius: 10px;
+  background: #305724;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.vv-cd-empty a:hover {
+  background: #24431B;
+  color: #fff;
+}
+
+/* Coupon / savings card */
+.vv-cd-coupon {
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #E8ECE8;
+  border-radius: 12px;
+}
+
+.vv-cd-coupon-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed #E1E5E1;
+}
+
+.vv-cd-coupon-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #305724;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.vv-cd-coupon-ico {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #E4F2E1;
+  color: #23852F;
+}
+
+.vv-cd-coupon-ico svg {
+  width: 13px;
+  height: 13px;
+}
+
+.vv-cd-coupons-applied {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vv-cd-coupon-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px 3px 9px;
+  border-radius: 6px;
+  background: #EAF5E6;
+  color: #23852F;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.vv-cd-coupon-chip button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #23852F;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.vv-cd-coupon-chip button:hover {
+  background: #CFE8C8;
+}
+
+.vv-cd-coupon-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.vv-cd-coupon-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid #DDE3DD;
+  border-radius: 8px;
+  background: #fff;
+  color: #1D1D1D;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1;
+  outline: none;
+}
+
+.vv-cd-coupon-input:focus {
+  border-color: #305724;
+  box-shadow: 0 0 0 2px rgba(48, 87, 36, 0.12);
+}
+
+.vv-cd-coupon-apply {
+  flex: 0 0 auto;
+  height: 38px;
+  padding: 0 18px;
+  border: 1px solid #F26F21;
+  border-radius: 8px;
+  background: #fff;
+  color: #F26F21;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.vv-cd-coupon-apply:hover {
+  background: #F26F21;
+  color: #fff;
+}
+
+.vv-cd-coupon-msg {
+  margin: 8px 0 0;
+  color: #23852F;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.vv-cd-coupon-msg.is-error {
+  color: #C0392B;
+}
+
+.vv-cd-coupon-msg[hidden] {
+  display: none !important;
+}
+
+/* Suggestions */
+.vv-cd-sec-title {
+  display: inline-block;
+  margin: 0 0 12px;
+  padding-bottom: 4px;
+  border-bottom: 2px solid #F26F21;
+  color: #F26F21;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+
+.vv-cd-sugs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vv-cd-sug {
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  background: #fff;
+  border: 1px solid #E8ECE8;
+  border-radius: 10px;
+}
+
+.vv-cd-sug-img {
+  flex: 0 0 62px;
+  display: block;
+  width: 62px;
+  height: 62px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #EEF1EE;
+  border-radius: 8px;
+}
+
+.vv-cd-sug-img img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 4px;
+  object-fit: contain;
+}
+
+.vv-cd-sug-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.vv-cd-sug-name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  color: #3A4A5A;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.vv-cd-sug-name:hover {
+  color: #305724;
+}
+
+.vv-cd-sug-price {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 3px;
+}
+
+.vv-cd-sug-now {
+  color: #1D1D1D;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.vv-cd-sug-mrp {
+  color: #8A908A;
+  font-size: 11.5px;
+  text-decoration: line-through;
+}
+
+.vv-cd-sug-save {
+  margin-top: 1px;
+  color: #23852F;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.vv-cd-sug-add {
+  align-self: flex-end;
+  margin-top: 6px;
+  padding: 4px 12px;
+  border: 1px solid #F26F21;
+  border-radius: 6px;
+  background: #fff;
+  color: #F26F21;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.vv-cd-sug-add:hover {
+  background: #F26F21;
+  color: #fff;
+}
+
+.vv-cd-sug-add:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Sticky footer */
+.vv-cd-foot {
+  flex: 0 0 auto;
+  background: #fff;
+  border-top: 1px solid #E8ECE8;
+  box-shadow: 0 -6px 18px rgba(18, 28, 20, 0.08);
+}
+
+.vv-cd-savebar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  background: #DDF3E4;
+  color: #1B7A39;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.vv-cd-foot-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px 0;
+}
+
+.vv-cd-totalbtn {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #1D1D1D;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.vv-cd-total-lbl {
+  flex: 1 1 100%;
+  color: #555;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.vv-cd-caret {
+  width: 13px;
+  height: 13px;
+  margin-top: -2px;
+  color: #555;
+  transition: transform 0.18s ease;
+}
+
+.vv-cd-totalbtn[aria-expanded="true"] .vv-cd-caret {
+  transform: rotate(180deg);
+}
+
+.vv-cd-total-val {
+  color: #1D1D1D;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.vv-cd-buy {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  max-width: 230px;
+  min-height: 48px;
+  margin-left: auto;
+  padding: 6px 16px;
+  border-radius: 8px;
+  background: #305724;
+  color: #fff;
+  font-family: inherit;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 0.18s ease;
+}
+
+.vv-cd-buy:hover {
+  background: #24431B;
+  color: #fff;
+}
+
+.vv-cd-buy-main {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.vv-cd-buy-sub {
+  color: #CFE3C8;
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.vv-cd-breakdown {
+  padding: 10px 14px 0;
+}
+
+.vv-cd-breakdown[hidden] {
+  display: none !important;
+}
+
+.vv-cd-bd-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 3px 0;
+  color: #4A544A;
+  font-size: 12px;
+}
+
+.vv-cd-bd-row strong {
+  color: #1D1D1D;
+  font-weight: 700;
+}
+
+.vv-cd-bd-row.is-save strong {
+  color: #23852F;
+}
+
+.vv-cd-foot-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px 10px;
+  font-size: 11.5px;
+}
+
+.vv-cd-shipnote {
+  color: #1B7A39;
+  font-weight: 600;
+}
+
+.vv-cd-viewbag {
+  color: #305724;
+  font-weight: 600;
+  text-decoration: underline;
+  white-space: nowrap;
+}
+
+/* Busy state */
+.vv-cd.is-busy .vv-cd-scroll,
+.vv-cd.is-busy .vv-cd-foot {
+  pointer-events: none;
+}
+
+.vv-cd.is-busy .vv-cd-scroll {
+  opacity: 0.7;
+}
+
+.vv-cd.is-busy .vv-cd-foot {
+  opacity: 0.85;
+}
+
+/* Keyboard focus */
+.vv-cd-inner button:focus-visible,
+.vv-cd-inner a:focus-visible {
+  outline: 2px solid #305724;
+  outline-offset: 2px;
+}

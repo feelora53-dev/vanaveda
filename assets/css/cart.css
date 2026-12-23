@@ -1,0 +1,760 @@
+/* ==========================================================================
+   VanaVeda — Cart Page (Krishna Ayurved inspired)
+   ========================================================================== */
+
+.vv-cart-main {
+  background-color: #FFFFFF;
+}
+
+.vv-cart-wrap {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 10px 16px 56px;
+}
+
+@media (min-width: 1024px) {
+  .vv-cart-wrap {
+    padding: 14px 24px 76px;
+  }
+}
+
+.vv-cart-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin: 10px 0 22px;
+}
+
+.vv-cart-head-copy {
+  min-width: 0;
+}
+
+.vv-cart-title {
+  margin: 0;
+  color: #2D5A27;
+  font-family: "Inter", sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+@media (min-width: 768px) {
+  .vv-cart-title {
+    font-size: 36px;
+  }
+}
+
+.vv-cart-ship-msg {
+  margin: 10px 0 0;
+  color: #1E3A1F;
+  font-family: "Inter", sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.vv-cart-ship-msg .woocommerce-Price-amount {
+  font-weight: 700;
+}
+
+.vv-cart-ship-bar {
+  width: min(330px, 100%);
+  height: 3px;
+  margin-top: 9px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background-color: #DCE7D8;
+}
+
+.vv-cart-ship-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background-color: #2D5A27;
+  transition: width 220ms ease;
+}
+
+.vv-cart-continue {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 6px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid transparent;
+  color: #2D5A27;
+  font-family: "Inter", sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: none;
+  transition: border-color 180ms ease;
+}
+
+.vv-cart-continue:hover {
+  border-color: #2D5A27;
+  color: #2D5A27;
+}
+
+.vv-cart-page .woocommerce-notices-wrapper:empty {
+  display: none;
+}
+
+.vv-cart-page .woocommerce-message,
+.vv-cart-page .woocommerce-info,
+.vv-cart-page .woocommerce-error {
+  margin: 0 0 20px;
+}
+
+.vv-cart-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 26px;
+}
+
+@media (min-width: 1024px) {
+  .vv-cart-grid {
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 36px;
+  }
+}
+
+.vv-cart-form {
+  min-width: 0;
+}
+
+/* Keep WooCommerce's update button in the form for JS/non-AJAX compatibility. */
+.vv-cart-actions {
+  display: none;
+}
+
+/* Cart table */
+.vv-cart-table {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  border-spacing: 0;
+  background-color: transparent;
+}
+
+.vv-cart-table thead th {
+  padding: 0 12px 12px 0;
+  border-bottom: 1px solid #E4EAE1;
+  color: #1E3A1F;
+  font-family: "Inter", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+  vertical-align: bottom;
+}
+
+.vv-cart-table thead th.product-thumbnail {
+  width: 96px;
+  padding-left: 0;
+}
+
+.vv-cart-table thead th.product-price,
+.vv-cart-table thead th.product-quantity {
+  width: 112px;
+}
+
+.vv-cart-table thead th.product-subtotal {
+  width: 112px;
+}
+
+.vv-cart-table thead th.product-remove {
+  width: 44px;
+  padding-right: 0;
+}
+
+.vv-cart-table tbody td {
+  padding: 18px 12px 18px 0;
+  border-bottom: 1px solid #E8EDE5;
+  vertical-align: middle;
+}
+
+.vv-cart-table tbody td.product-thumbnail {
+  padding-left: 0;
+}
+
+.vv-cart-table tbody td.product-remove {
+  padding-right: 0;
+  text-align: right;
+}
+
+.vv-cart-table .product-thumbnail img {
+  display: block;
+  width: 84px;
+  height: 84px;
+  padding: 4px;
+  border: 1px solid #EDF0EB;
+  border-radius: 10px;
+  background-color: #FFFFFF;
+  object-fit: contain;
+}
+
+.vv-cart-item-name {
+  color: #2D5A27;
+  font-family: "Inter", sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+a.vv-cart-item-name:hover {
+  text-decoration: underline;
+}
+
+.vv-cart-item-meta {
+  margin-top: 3px;
+  color: #6B7B6B;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.vv-cart-item-meta p {
+  margin: 0;
+}
+
+.vv-cart-item-meta dl {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 6px;
+}
+
+.vv-cart-item-meta dt {
+  font-weight: 500;
+}
+
+.vv-cart-item-meta dd {
+  margin: 0;
+}
+
+.vv-cart-unit-price,
+.vv-cart-line-total {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  color: #1E3A1F;
+  font-family: "Inter", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.vv-cart-unit-price del,
+.vv-cart-line-total del {
+  color: #9AA89A;
+  font-size: 13px;
+  font-weight: 400;
+  text-decoration: line-through;
+}
+
+.vv-cart-unit-price ins,
+.vv-cart-line-total ins {
+  color: #1E3A1F;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.vv-cart-table .woocommerce-Price-amount {
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+/* Quantity stepper */
+.vv-cart-qty {
+  display: inline-flex;
+  align-items: center;
+  height: 42px;
+  overflow: hidden;
+  border: 1px solid #DDE5D9;
+  border-radius: 10px;
+  background-color: #FFFFFF;
+}
+
+.vv-cart-qty button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #2D5A27;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.vv-cart-qty button:hover {
+  background-color: #F3F7F1;
+}
+
+.vv-cart-qty input {
+  width: 42px;
+  height: 40px;
+  padding: 0;
+  border: 0 !important;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none !important;
+  color: #1E1E1E;
+  font-family: "Inter", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 40px;
+  text-align: center;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.vv-cart-qty input::-webkit-outer-spin-button,
+.vv-cart-qty input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.vv-cart-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 9999px;
+  color: #6B7B6B;
+  text-decoration: none;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.vv-cart-remove:hover {
+  background-color: #FBEFEC;
+  color: #B3261E;
+}
+
+/* Order summary card */
+.cart-collaterals.vv-cart-collaterals {
+  width: 100%;
+  min-width: 0;
+}
+
+.vv-cart-summary {
+  width: 100%;
+  padding: 22px;
+  border: 1px solid #E2EBDD;
+  border-radius: 18px;
+  background-color: #F3F7F0;
+}
+
+@media (min-width: 768px) {
+  .vv-cart-summary {
+    padding: 26px;
+  }
+}
+
+.vv-cart-field-label {
+  display: block;
+  margin: 0 0 8px;
+  color: #1E3A1F;
+  font-family: "Inter", sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.vv-cart-coupon {
+  margin: 0 0 20px;
+}
+
+.vv-cart-share {
+  margin: 0 0 18px;
+}
+
+.vv-cart-inline-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.vv-cart-inline-field input {
+  width: 100%;
+  height: 46px;
+  padding: 0 108px 0 14px;
+  border: 1px solid #D8E3D4;
+  border-radius: 10px;
+  background-color: #FFFFFF;
+  color: #1E3A1F;
+  font-family: "Inter", sans-serif;
+  font-size: 14px;
+  line-height: 44px;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.vv-cart-inline-field input::placeholder {
+  color: #8A998A;
+}
+
+.vv-cart-inline-field input:focus {
+  border-color: #2D5A27;
+  box-shadow: 0 0 0 2px rgba(45, 90, 39, 0.08);
+}
+
+.vv-cart-inline-btn {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  bottom: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 8px;
+  background-color: #2D5A27;
+  color: #FFFFFF;
+  font-family: "Inter", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.vv-cart-inline-btn:hover {
+  background-color: #24431B;
+  color: #FFFFFF;
+}
+
+.vv-cart-summary-list {
+  display: flex;
+  flex-direction: column;
+  margin: 16px 0 0;
+  padding: 0;
+  border-top: 1px solid #DDE7D8;
+}
+
+.vv-cart-summary-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  color: #3F4A3F;
+  font-family: "Inter", sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.vv-cart-summary-row dt {
+  margin: 0;
+  font-weight: 400;
+}
+
+.vv-cart-summary-row dd {
+  margin: 0;
+  color: #1E3A1F;
+  font-weight: 500;
+  text-align: right;
+}
+
+.vv-cart-summary-row.cart-discount dd {
+  color: #2D5A27;
+  font-weight: 600;
+}
+
+.vv-cart-summary-row.cart-discount dd a {
+  margin-left: 5px;
+  color: #B3261E;
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: underline;
+}
+
+.vv-cart-summary-row.order-total {
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px solid #DDE7D8;
+  color: #1E3A1F;
+}
+
+.vv-cart-summary-row.order-total dt {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.vv-cart-summary-row.order-total dd {
+  color: #1E3A1F;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.vv-cart-saved {
+  margin: 2px 0 0;
+  color: #2D5A27;
+  font-family: "Inter", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.vv-cart-tax-note {
+  margin: 6px 0 16px;
+  color: #6B7B6B;
+  font-family: "Inter", sans-serif;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.vv-cart-checkout {
+  margin: 0 0 12px;
+  width: 100%;
+}
+
+.vv-cart-checkout-btn {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 20px;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background-color: #2D5A27 !important;
+  color: #FFFFFF !important;
+  font-family: "Inter", sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none !important;
+  transition: background-color 180ms ease;
+}
+
+.vv-cart-checkout-btn:hover {
+  background-color: #24431B !important;
+  color: #FFFFFF !important;
+}
+
+.vv-cart-secure {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  color: #6B7B6B;
+  font-family: "Inter", sans-serif;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.vv-cart-secure .material-symbols-outlined {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: #2D5A27;
+}
+
+/* Recommendations */
+.vv-cart-recs {
+  margin-top: 44px;
+}
+
+.vv-cart-recs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.vv-cart-recs-title {
+  margin: 0;
+  color: #2D5A27;
+  font-family: "Inter", sans-serif;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.vv-cart-recs-all {
+  flex-shrink: 0;
+  padding-bottom: 1px;
+  border-bottom: 1px solid #2D5A27;
+  color: #2D5A27;
+  font-family: "Inter", sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.vv-cart-recs-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+
+@media (min-width: 768px) {
+  .vv-cart-recs-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+
+/* Empty cart */
+.vv-cart-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 44px 24px;
+  border: 1px solid #E2EBDD;
+  border-radius: 18px;
+  background-color: #F3F7F0;
+  text-align: center;
+}
+
+.vv-cart-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 78px;
+  height: 78px;
+  margin-bottom: 16px;
+  border-radius: 9999px;
+  background-color: #FFFFFF;
+  color: #2D5A27;
+  box-shadow: 0 4px 14px rgba(45, 90, 39, 0.08);
+}
+
+.vv-cart-empty-title {
+  margin: 0 0 8px;
+  color: #2D5A27;
+  font-family: "Inter", sans-serif;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.vv-cart-empty-text {
+  margin: 0 0 20px;
+  color: #5F6B5F;
+  font-family: "Inter", sans-serif;
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.vv-cart-empty-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 28px;
+  border-radius: 8px;
+  background-color: #F26F21;
+  color: #FFFFFF;
+  font-family: "Inter", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+  transition: background-color 180ms ease;
+}
+
+.vv-cart-empty-btn:hover {
+  background-color: #D95A10;
+  color: #FFFFFF;
+}
+
+/* Mobile cart rows */
+@media (max-width: 767px) {
+  .vv-cart-table thead {
+    display: none;
+  }
+
+  .vv-cart-table,
+  .vv-cart-table tbody {
+    display: block;
+  }
+
+  .vv-cart-table tbody tr.cart_item {
+    display: grid;
+    grid-template-columns: 78px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "thumb name remove"
+      "thumb price remove"
+      "qty qty total";
+    align-items: start;
+    gap: 4px 12px;
+    padding: 16px 0;
+    border-bottom: 1px solid #E8EDE5;
+  }
+
+  .vv-cart-table tbody td {
+    display: block;
+    padding: 0 !important;
+    border: 0;
+  }
+
+  .vv-cart-table tbody td.product-thumbnail {
+    grid-area: thumb;
+    width: auto;
+  }
+
+  .vv-cart-table .product-thumbnail img {
+    width: 72px;
+    height: 72px;
+  }
+
+  .vv-cart-table tbody td.product-name {
+    grid-area: name;
+  }
+
+  .vv-cart-table tbody td.product-price {
+    grid-area: price;
+  }
+
+  .vv-cart-table tbody td.product-remove {
+    grid-area: remove;
+    justify-self: end;
+  }
+
+  .vv-cart-table tbody td.product-quantity {
+    grid-area: qty;
+    margin-top: 10px;
+  }
+
+  .vv-cart-table tbody td.product-subtotal {
+    grid-area: total;
+    align-self: center;
+    justify-self: end;
+    margin-top: 10px;
+    text-align: right;
+  }
+
+  .vv-cart-recs {
+    margin-top: 34px;
+  }
+
+  .vv-cart-recs-title {
+    font-size: 20px;
+  }
+}
+
+@media (max-width: 380px) {
+  .vv-cart-inline-field input {
+    padding-right: 92px;
+  }
+
+  .vv-cart-inline-btn {
+    padding: 0 15px;
+    font-size: 12px;
+  }
+}

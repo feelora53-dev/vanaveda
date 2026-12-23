@@ -1,0 +1,7 @@
+vanaveda-theme.zip
+*.zip
+node_modules/
+.freebuff/
+.DS_Store
+Thumbs.db
+*.log

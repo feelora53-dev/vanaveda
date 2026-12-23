@@ -1,0 +1,570 @@
+<?php
+/**
+ * D2C Storefront Sticky Header with Mega-Menus (Responsive Desktop + Mobile).
+ * Navigation, categories and brand name are pulled dynamically from WordPress & WooCommerce.
+ *
+ * @package VanaVeda
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+$cart_count     = ( function_exists( 'WC' ) && WC()->cart ) ? WC()->cart->get_cart_contents_count() : 0;
+$wishlist_count = function_exists( 'vanaveda_get_wishlist_count' ) ? vanaveda_get_wishlist_count() : 0;
+$cart_url       = function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : home_url( '/cart/' );
+$account_url    = vanaveda_account_url();
+$wishlist_url   = vanaveda_get_page_url( 'page-templates/template-wishlist.php', 'wishlist' );
+$track_url      = vanaveda_get_page_url( 'page-templates/template-track-order.php', 'track-order' );
+$consult_url    = vanaveda_book_appointment_url();
+$shop_url       = vanaveda_shop_url();
+$blog_url       = vanaveda_blog_url();
+$contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 'contact-us' );
+$brand_name     = vanaveda_get_brand_name();
+$tagline        = vanaveda_get_tagline();
+$search_query   = get_search_query();
+$announcement   = trim( (string) vanaveda_setting( 'announcement_text', '' ) );
+if ( '' === $announcement ) {
+	$threshold    = trim( (string) vanaveda_setting( 'free_shipping_threshold', '' ) );
+	$announcement = $threshold && is_numeric( $threshold )
+		? sprintf( __( 'Free Delivery on all orders above %s', 'vanaveda' ), vanaveda_format_inr( $threshold ) )
+		: sprintf( __( '100%% Ayurvedic Products · Welcome to %s', 'vanaveda' ), $brand_name );
+}
+
+/* Dynamic mega-menu items from WooCommerce product categories. */
+$mega_cats    = vanaveda_get_product_categories( 6 );
+$mega_palette = array(
+	array( '#E7F0E2', '#305724' ),
+	array( '#F5F0E8', '#8B7A2E' ),
+	array( '#ECF3E9', '#5C8D4A' ),
+	array( '#FEF1E9', '#F26F21' ),
+	array( '#EAF4E8', '#103205' ),
+	array( '#F3F6EF', '#305724' ),
+);
+$mega_items = array();
+foreach ( $mega_cats as $idx => $term ) {
+	$link = get_term_link( $term );
+	if ( is_wp_error( $link ) ) {
+		continue;
+	}
+	$palette      = $mega_palette[ $idx % count( $mega_palette ) ];
+	$img_rel      = 'assets/images/categories/' . sanitize_file_name( $term->slug ) . '.jpg';
+	$img_url      = file_exists( get_template_directory() . '/' . $img_rel ) ? get_template_directory_uri() . '/' . $img_rel : '';
+	$mega_items[] = array(
+		'label' => $term->name,
+		'count' => (int) $term->count,
+		'icon'  => $idx % 2 === 0 ? 'eco' : 'spa',
+		'image' => $img_url,
+		'offer' => ( $term->slug === vanaveda_get_combo_category_slug() ),
+		'tint'  => $palette[0],
+		'color' => $palette[1],
+		'url'   => $link,
+	);
+}
+$combo_slug = vanaveda_get_combo_category_slug();
+$offers_url  = vanaveda_get_page_url( 'page-templates/template-offers.php', 'offers' );
+$total_products = post_type_exists( 'product' ) ? (int) wp_count_posts( 'product' )->publish : 0;
+$drawer_links = array(
+	array( __( 'All Products', 'vanaveda' ), $shop_url ),
+	array( __( 'Consult Ayurvedic Expert', 'vanaveda' ), $consult_url ),
+);
+foreach ( $mega_items as $mi ) {
+	$drawer_links[] = array( $mi['label'], $mi['url'] );
+}
+if ( '' !== $combo_slug ) {
+	$drawer_links[] = array( __( 'Combo Deals', 'vanaveda' ), vanaveda_cat_url( $combo_slug ) );
+}
+foreach ( array( 'about-us' => __( 'About Us', 'vanaveda' ), 'contact-us' => __( 'Contact Us', 'vanaveda' ), 'faq' => __( 'FAQs', 'vanaveda' ) ) as $slug => $label ) {
+	$page_link = vanaveda_get_page_link_if_exists( $slug );
+	if ( $page_link ) {
+		$drawer_links[] = array( $label, $page_link );
+	}
+}
+$search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_get_search_catalog() : array();
+?>
+<!-- Top Announcement Bar -->
+<div class="bg-primary text-on-primary py-2 px-3">
+	<div class="vv-min-container flex items-center justify-between gap-3">
+		<span class="w-[15px] sm:w-28 shrink-0" aria-hidden="true"></span>
+		<div class="flex items-center justify-center gap-1.5 text-center min-w-0 flex-1">
+			<?php echo vanaveda_icon( 'eco', 'text-[14px] shrink-0 text-[#C6E7BC]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			<p class="font-body text-[11px] sm:text-label-sm leading-snug tracking-wide truncate min-w-0">
+				<?php echo esc_html( $announcement ); ?>
+			</p>
+		</div>
+		<a href="<?php echo esc_url( $track_url ); ?>" title="<?php esc_attr_e( 'Track Order', 'vanaveda' ); ?>" aria-label="<?php esc_attr_e( 'Track Order', 'vanaveda' ); ?>" class="inline-flex items-center gap-1.5 shrink-0 font-body text-[11px] sm:text-label-sm leading-none font-medium text-on-primary hover:text-[#C6E7BC] transition-colors whitespace-nowrap">
+			<?php echo vanaveda_icon( 'local_shipping', 'text-[15px] leading-none' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			<span class="hidden sm:inline"><?php esc_html_e( 'Track Order', 'vanaveda' ); ?></span>
+		</a>
+	</div>
+</div>
+
+<!-- Sticky Clean White Header with Mega Menus -->
+<header id="vv-site-header" class="sticky top-0 z-40 bg-white border-b border-outline-variant relative">
+	<!-- Desktop Single-Row Header -->
+	<div class="vv-header-inner hidden lg:flex vv-min-container py-3.5 items-center justify-between gap-6">
+		<!-- Brand Lockup -->
+		<a href="<?php echo esc_url( home_url( '/' ) ); ?>" aria-label="<?php echo esc_attr( $brand_name ); ?>" class="inline-flex items-center gap-2.5 shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded">
+			<?php echo vanaveda_brand_mark( 'w-12 h-12' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			<div class="flex flex-col leading-tight">
+				<span class="font-headline font-semibold text-primary tracking-tight" style="font-size: 1.15rem; line-height: 1.1;"><?php echo esc_html( $brand_name ); ?></span>
+			</div>
+		</a>
+
+		<!-- Center Navigation -->
+		<nav aria-label="<?php esc_attr_e( 'Primary navigation', 'vanaveda' ); ?>" class="flex items-center">
+			<?php
+			if ( has_nav_menu( 'primary' ) ) {
+				wp_nav_menu(
+					array(
+						'theme_location' => 'primary',
+						'container'      => false,
+						'menu_class'     => 'flex items-center gap-6 font-body text-body-md',
+						'fallback_cb'    => false,
+						'depth'          => 2,
+					)
+				);
+			} else {
+				?>
+				<ul class="flex items-center gap-2 xl:gap-3 whitespace-nowrap">
+					<li>
+						<button type="button" data-mega-trigger="shop" aria-expanded="false" class="vv-nav-pill inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full font-body text-body-md <?php echo vanaveda_is_shop() ? 'text-primary font-semibold' : 'text-on-surface'; ?> hover:bg-surface-container transition-colors">
+							<span><?php esc_html_e( 'All Products', 'vanaveda' ); ?></span>
+							<?php echo vanaveda_icon( 'expand_more', 'text-[18px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+						</button>
+					</li>
+					<?php if ( '' !== $combo_slug ) : ?>
+						<li>
+							<a href="<?php echo esc_url( vanaveda_cat_url( $combo_slug ) ); ?>" class="inline-flex items-center px-3 py-1.5 font-body text-body-md text-on-surface hover:text-primary transition-colors">
+								<?php esc_html_e( 'Combos', 'vanaveda' ); ?>
+							</a>
+						</li>
+					<?php endif; ?>
+					<li>
+						<a href="<?php echo esc_url( $consult_url ); ?>" class="inline-flex items-center px-3 py-1.5 font-body text-body-md <?php echo is_page_template( 'page-templates/template-book-appointment.php' ) ? 'text-primary font-semibold border-b-2 border-primary' : 'text-on-surface hover:text-primary transition-colors'; ?>">
+							<?php esc_html_e( 'Consult Expert', 'vanaveda' ); ?>
+						</a>
+					</li>
+					<li>
+						<a href="<?php echo esc_url( $contact_url ); ?>" class="inline-flex items-center px-3 py-1.5 rounded-full font-body text-body-md <?php echo is_page_template( 'page-templates/template-contact.php' ) ? 'text-primary font-semibold' : 'text-on-surface hover:text-primary transition-colors'; ?>">
+							<?php esc_html_e( 'Contact Us', 'vanaveda' ); ?>
+						</a>
+					</li>
+				</ul>
+				<?php
+			}
+			?>
+		</nav>
+
+		<!-- Right Circular Utility Icons -->
+		<div class="flex items-center gap-2.5 shrink-0">
+			<button
+				id="desktop-search-toggle"
+				type="button"
+				aria-label="<?php esc_attr_e( 'Toggle search', 'vanaveda' ); ?>"
+				aria-controls="mobile-search-panel"
+				class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface hover:text-primary transition-colors duration-state-change"
+			>
+				<?php echo vanaveda_icon( 'search', 'text-[24px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			</button>
+
+			<a href="<?php echo esc_url( $wishlist_url ); ?>" title="<?php esc_attr_e( 'Wishlist', 'vanaveda' ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'Wishlist (%d items)', 'vanaveda' ), $wishlist_count ) ); ?>" class="relative w-10 h-10 rounded-full flex items-center justify-center text-on-surface hover:text-primary transition-colors duration-state-change">
+				<?php echo vanaveda_icon( 'favorite', 'text-[24px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<span id="wishlist-count" class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-white font-label text-[10px] font-semibold flex items-center justify-center tabular-nums"><?php echo esc_html( $wishlist_count ); ?></span>
+			</a>
+
+			<a href="<?php echo esc_url( $cart_url ); ?>" data-cart-open aria-haspopup="dialog" aria-controls="vv-cart-drawer" aria-label="<?php echo esc_attr( sprintf( __( 'Shopping cart (%d items)', 'vanaveda' ), $cart_count ) ); ?>" class="relative w-10 h-10 rounded-full flex items-center justify-center text-on-surface hover:text-primary transition-colors duration-state-change">
+				<?php echo vanaveda_icon( 'shopping_bag', 'text-[24px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<span id="cart-count" class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-terracotta text-white font-label text-[10px] font-semibold flex items-center justify-center tabular-nums"><?php echo esc_html( $cart_count ); ?></span>
+			</a>
+
+			<a href="<?php echo esc_url( $account_url ); ?>" <?php echo is_user_logged_in() ? '' : 'data-auth-open="login"'; ?> title="<?php echo is_user_logged_in() ? esc_attr__( 'My Account', 'vanaveda' ) : esc_attr__( 'Sign In', 'vanaveda' ); ?>" aria-label="<?php echo is_user_logged_in() ? esc_attr__( 'My Account', 'vanaveda' ) : esc_attr__( 'Sign In', 'vanaveda' ); ?>" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface hover:text-primary transition-colors duration-state-change">
+				<?php echo vanaveda_icon( 'person', 'text-[24px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			</a>
+		</div>
+	</div>
+
+	<!-- Mega-Menu Panel: Shop All (dynamic) -->
+	<div id="vv-mega-shop" data-mega-panel="shop" hidden class="lg:block absolute left-0 right-0 top-full z-40 bg-white border-b border-outline-variant shadow-lg">
+		<div class="vv-min-container py-6">
+			<div class="flex items-center justify-between gap-4 mb-4">
+				<span class="vv-min-eyebrow"><?php esc_html_e( 'Shop All Products', 'vanaveda' ); ?></span>
+				<a href="<?php echo esc_url( $shop_url ); ?>" class="font-label text-label-md font-medium text-primary hover:underline"><?php esc_html_e( 'View all products →', 'vanaveda' ); ?></a>
+			</div>
+			<div class="grid grid-cols-4 gap-4">
+				<a href="<?php echo esc_url( $shop_url ); ?>" class="flex items-center gap-3.5 p-2.5 rounded-xl hover:bg-surface-container transition-colors">
+					<span class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background-color: #ECF3E9; color: #305724;">
+						<?php echo vanaveda_icon( 'storefront', 'text-[22px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					</span>
+					<div class="flex flex-col">
+						<span class="font-title text-title-sm text-on-surface"><?php esc_html_e( 'All Products', 'vanaveda' ); ?></span>
+						<span class="font-body text-label-sm text-on-surface-variant">
+							<?php echo esc_html( sprintf( _n( '%d product', '%d products', $total_products, 'vanaveda' ), $total_products ) ); ?>
+						</span>
+					</div>
+				</a>
+				<a href="<?php echo esc_url( home_url( '/#categories' ) ); ?>" class="flex items-center gap-3.5 p-2.5 rounded-xl hover:bg-surface-container transition-colors">
+					<?php
+					$cat_thumbs = array_values(
+						array_filter(
+							array_map(
+								static function ( $mi ) {
+									return $mi['image'] ?? '';
+								},
+								$mega_items
+							)
+						)
+					);
+					?>
+					<?php if ( count( $cat_thumbs ) >= 4 ) : ?>
+						<span class="w-11 h-11 rounded-xl overflow-hidden shrink-0 grid grid-cols-2 grid-rows-2 gap-px bg-[#E2E9DF]">
+							<?php foreach ( array_slice( $cat_thumbs, 0, 4 ) as $ct_src ) : ?>
+								<img src="<?php echo esc_url( $ct_src ); ?>" alt="" width="22" height="22" loading="lazy" class="w-full h-full object-cover">
+							<?php endforeach; ?>
+						</span>
+					<?php else : ?>
+						<span class="w-11 h-11 rounded-xl overflow-hidden shrink-0">
+							<img src="<?php echo esc_url( get_template_directory_uri() . '/assets/images/categories/general-wellness.jpg' ); ?>" alt="" width="44" height="44" loading="lazy" class="w-full h-full object-cover">
+						</span>
+					<?php endif; ?>
+					<div class="flex flex-col">
+						<span class="font-title text-title-sm text-on-surface"><?php esc_html_e( 'Categories', 'vanaveda' ); ?></span>
+						<span class="font-body text-label-sm text-on-surface-variant">
+							<?php echo esc_html( sprintf( _n( '%d category', '%d categories', count( $mega_items ), 'vanaveda' ), count( $mega_items ) ) ); ?>
+						</span>
+					</div>
+				</a>
+				<?php foreach ( $mega_items as $item ) : ?>
+					<a href="<?php echo esc_url( $item['url'] ); ?>" class="flex items-center gap-3.5 p-2.5 rounded-xl hover:bg-surface-container transition-colors">
+						<?php if ( ! empty( $item['image'] ) ) : ?>
+							<span class="w-11 h-11 rounded-xl overflow-hidden shrink-0">
+								<img src="<?php echo esc_url( $item['image'] ); ?>" alt="" width="44" height="44" loading="lazy" class="w-full h-full object-cover">
+							</span>
+						<?php else : ?>
+							<span class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background-color: <?php echo esc_attr( $item['tint'] ); ?>; color: <?php echo esc_attr( $item['color'] ); ?>;">
+								<?php echo vanaveda_icon( $item['icon'], 'text-[22px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+							</span>
+						<?php endif; ?>
+						<div class="flex flex-col">
+							<span class="flex items-center gap-1.5">
+								<span class="font-title text-title-sm text-on-surface"><?php echo esc_html( $item['label'] ); ?></span>
+								<?php if ( ! empty( $item['offer'] ) ) : ?>
+									<span class="vv-mega-offer-badge" aria-label="<?php esc_attr_e( 'Offer', 'vanaveda' ); ?>"><?php esc_html_e( 'OFFER', 'vanaveda' ); ?></span>
+								<?php endif; ?>
+							</span>
+							<span class="font-body text-label-sm text-on-surface-variant">
+								<?php echo esc_html( sprintf( _n( '%d product', '%d products', $item['count'], 'vanaveda' ), $item['count'] ) ); ?>
+							</span>
+						</div>
+					</a>
+				<?php endforeach; ?>
+			</div>
+			<div class="mt-5 pt-4 border-t border-outline-variant flex items-center justify-between text-label-md">
+				<span class="text-on-surface-variant"><?php esc_html_e( 'Find the right formulation for your health concern.', 'vanaveda' ); ?></span>
+				<div class="flex items-center gap-6">
+					<?php if ( '' !== $combo_slug ) : ?>
+						<a href="<?php echo esc_url( vanaveda_cat_url( $combo_slug ) ); ?>" class="font-medium text-on-surface hover:text-primary transition-colors"><?php esc_html_e( 'Combo Deals →', 'vanaveda' ); ?></a>
+					<?php endif; ?>
+					<a href="<?php echo esc_url( $consult_url ); ?>" class="font-medium text-on-surface hover:text-primary transition-colors"><?php esc_html_e( 'Talk to an Expert →', 'vanaveda' ); ?></a>
+					<a href="<?php echo esc_url( $track_url ); ?>" class="font-medium text-primary hover:underline"><?php esc_html_e( 'Track Order →', 'vanaveda' ); ?></a>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<!-- Mobile Compact Single-Line Header Row -->
+	<div class="flex lg:hidden px-3 py-2.5 items-center justify-between gap-2 overflow-visible">
+		<div class="flex items-center gap-1.5 min-w-0">
+			<button id="mobile-menu-open" type="button" aria-label="<?php esc_attr_e( 'Open navigation menu', 'vanaveda' ); ?>" aria-expanded="false" aria-controls="mobile-drawer" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors shrink-0">
+				<?php echo vanaveda_icon( 'menu', 'text-[21px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			</button>
+
+			<a href="<?php echo esc_url( home_url( '/' ) ); ?>" aria-label="<?php echo esc_attr( $brand_name ); ?>" class="flex items-center gap-1.5 min-w-0">
+				<?php echo vanaveda_brand_mark( 'w-9 h-9' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<span class="font-headline font-semibold text-primary tracking-tight whitespace-nowrap truncate text-[14px] sm:text-[16px]"><?php echo esc_html( $brand_name ); ?></span>
+			</a>
+		</div>
+
+		<div class="flex items-center gap-2 shrink-0 pr-0.5">
+			<button id="mobile-search-toggle" type="button" aria-label="<?php esc_attr_e( 'Toggle search bar', 'vanaveda' ); ?>" aria-expanded="false" aria-controls="mobile-search-panel" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors">
+				<?php echo vanaveda_icon( 'search', 'text-[22px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			</button>
+
+			<a href="<?php echo esc_url( $cart_url ); ?>" data-cart-open aria-haspopup="dialog" aria-controls="vv-cart-drawer" aria-label="<?php echo esc_attr( sprintf( __( 'Shopping cart (%d items)', 'vanaveda' ), $cart_count ) ); ?>" class="relative w-9 h-9 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors">
+				<?php echo vanaveda_icon( 'shopping_bag', 'text-[22px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<span id="mobile-cart-count" class="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-terracotta text-white font-label text-[10px] font-semibold flex items-center justify-center tabular-nums"><?php echo esc_html( $cart_count ); ?></span>
+			</a>
+		</div>
+	</div>
+
+	<!-- Floating Dropdown Search Panel (Desktop right-aligned under icons + Mobile dropdown) -->
+	<div id="mobile-search-panel" hidden class="vv-search-dropdown-wrap" role="region" aria-label="<?php esc_attr_e( 'Product search dropdown', 'vanaveda' ); ?>">
+		<div class="vv-min-container flex justify-end">
+			<div class="vv-search-dropdown">
+				<form action="<?php echo esc_url( home_url( '/' ) ); ?>" method="get" role="search" class="vv-search-dropdown-form">
+					<input type="hidden" name="post_type" value="product">
+					<label class="relative flex items-center w-full">
+						<span class="sr-only"><?php esc_html_e( 'Search products', 'vanaveda' ); ?></span>
+						<?php echo vanaveda_icon( 'search', 'text-[19px] text-on-surface-variant absolute left-3.5 pointer-events-none' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+						<input id="vv-header-search-input" type="search" name="s" value="<?php echo esc_attr( $search_query ); ?>" autocomplete="off" placeholder="<?php esc_attr_e( 'Search oils, capsules, combos...', 'vanaveda' ); ?>" style="padding-left: 2.5rem; padding-right: 5.25rem;" class="vv-min-input w-full min-h-[42px] rounded-full text-sm">
+						<button type="submit" class="absolute right-1.5 px-3.5 py-1.5 vv-r-8 bg-primary text-white text-label-sm font-label hover:bg-secondary transition-colors">
+							<?php esc_html_e( 'Search', 'vanaveda' ); ?>
+						</button>
+					</label>
+				</form>
+
+				<?php if ( ! empty( $mega_items ) ) : ?>
+					<div class="vv-search-chips" aria-label="<?php esc_attr_e( 'Quick categories', 'vanaveda' ); ?>">
+						<?php foreach ( array_slice( $mega_items, 0, 4 ) as $mi ) : ?>
+							<a href="<?php echo esc_url( $mi['url'] ); ?>" class="vv-search-chip"><?php echo esc_html( $mi['label'] ); ?></a>
+						<?php endforeach; ?>
+					</div>
+				<?php endif; ?>
+
+				<?php if ( ! empty( $search_catalog ) ) : ?>
+					<div class="vv-search-results-head">
+						<span id="vv-search-results-label"><?php esc_html_e( 'Popular Products', 'vanaveda' ); ?></span>
+						<a href="<?php echo esc_url( $shop_url ); ?>" class="text-primary hover:underline font-medium"><?php esc_html_e( 'View All →', 'vanaveda' ); ?></a>
+					</div>
+					<div id="vv-search-results" class="vv-search-results">
+						<?php foreach ( $search_catalog as $sidx => $sp ) : ?>
+							<a href="<?php echo esc_url( $sp['url'] ); ?>" class="vv-search-item" data-search-terms="<?php echo esc_attr( $sp['terms'] ); ?>"<?php echo $sidx >= 4 ? ' hidden' : ''; ?>>
+								<span class="vv-search-item-thumb">
+									<?php if ( ! empty( $sp['thumb'] ) ) : ?>
+										<img src="<?php echo esc_url( $sp['thumb'] ); ?>" alt="">
+									<?php endif; ?>
+								</span>
+								<span class="min-w-0 flex-1">
+									<span class="vv-search-item-title"><?php echo esc_html( $sp['title'] ); ?></span>
+									<span class="vv-search-item-meta"><?php echo esc_html( $sp['cat'] ); ?> · <?php echo esc_html( $sp['price'] ); ?></span>
+								</span>
+							</a>
+						<?php endforeach; ?>
+						<p id="vv-search-empty" hidden class="text-xs text-[#5A6B57] text-center py-4"><?php esc_html_e( 'No instant match. Press Search to view full results.', 'vanaveda' ); ?></p>
+					</div>
+				<?php endif; ?>
+			</div>
+		</div>
+	</div>
+
+	<script>
+	(function () {
+		var header = document.getElementById('vv-site-header');
+		if (!header) return;
+		var triggers = header.querySelectorAll('[data-mega-trigger]');
+		var panels = header.querySelectorAll('[data-mega-panel]');
+		var searchPanel = document.getElementById('mobile-search-panel');
+		var desktopSearchToggle = document.getElementById('desktop-search-toggle');
+		var mobileSearchToggle = document.getElementById('mobile-search-toggle');
+		var searchInput = document.getElementById('vv-header-search-input');
+		var searchItems = searchPanel ? Array.prototype.slice.call(searchPanel.querySelectorAll('.vv-search-item')) : [];
+		var searchLabel = document.getElementById('vv-search-results-label');
+		var searchEmpty = document.getElementById('vv-search-empty');
+
+		function setSearchExpanded(open) {
+			if (desktopSearchToggle) desktopSearchToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+			if (mobileSearchToggle) mobileSearchToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+		}
+		function closeSearch() {
+			if (!searchPanel) return;
+			searchPanel.setAttribute('hidden', '');
+			setSearchExpanded(false);
+		}
+		function openSearch() {
+			if (!searchPanel) return;
+			closeAll();
+			searchPanel.removeAttribute('hidden');
+			setSearchExpanded(true);
+			if (searchInput) {
+				setTimeout(function () { searchInput.focus(); }, 20);
+			}
+		}
+		function toggleSearch() {
+			if (!searchPanel) return;
+			if (searchPanel.hasAttribute('hidden')) openSearch();
+			else closeSearch();
+		}
+		function filterSearchResults() {
+			if (!searchInput || !searchItems.length) return;
+			var q = (searchInput.value || '').trim().toLowerCase();
+			var tokens = q ? q.split(/\s+/) : [];
+			var shown = 0;
+			searchItems.forEach(function (item, idx) {
+				var terms = item.getAttribute('data-search-terms') || '';
+				var match = !tokens.length ? (idx < 4) : tokens.every(function (tk) { return terms.indexOf(tk) !== -1; });
+				if (match && (!q || shown < 8)) {
+					item.removeAttribute('hidden');
+					shown++;
+				} else {
+					item.setAttribute('hidden', '');
+				}
+			});
+			if (searchLabel) {
+				searchLabel.textContent = q ? 'Matching Products' : 'Popular Products';
+			}
+			if (searchEmpty) {
+				if (shown === 0) searchEmpty.removeAttribute('hidden');
+				else searchEmpty.setAttribute('hidden', '');
+			}
+		}
+		function closeAll() {
+			panels.forEach(function (p) { p.setAttribute('hidden', ''); });
+			triggers.forEach(function (t) {
+				t.setAttribute('aria-expanded', 'false');
+				t.classList.remove('is-open');
+			});
+		}
+		function panelFor(btn) {
+			if (!btn) return null;
+			var key = btn.getAttribute('data-mega-trigger');
+			return header.querySelector('[data-mega-panel="' + key + '"]');
+		}
+		var lastHoverOpenTs = 0;
+		function openPanel(btn) {
+			closeSearch();
+			closeAll();
+			var panel = panelFor(btn);
+			if (panel) panel.removeAttribute('hidden');
+			if (btn) {
+				btn.setAttribute('aria-expanded', 'true');
+				btn.classList.add('is-open');
+			}
+		}
+		triggers.forEach(function (btn) {
+			btn.addEventListener('click', function (e) {
+				e.stopPropagation();
+				var panel = panelFor(btn);
+				var isOpen = panel && !panel.hasAttribute('hidden');
+				if (isOpen && (Date.now() - lastHoverOpenTs > 350)) {
+					closeAll();
+				} else {
+					openPanel(btn);
+				}
+			});
+			btn.addEventListener('mouseenter', function () {
+				lastHoverOpenTs = Date.now();
+				openPanel(btn);
+			});
+		});
+		header.addEventListener('mouseleave', closeAll);
+		var searchDropdown = searchPanel ? searchPanel.querySelector('.vv-search-dropdown') : null;
+		var searchHoverCloseTimer = null;
+		var lastSearchHoverTs = 0;
+
+		function cancelSearchHoverClose() {
+			window.clearTimeout(searchHoverCloseTimer);
+		}
+		function scheduleSearchHoverClose() {
+			window.clearTimeout(searchHoverCloseTimer);
+			searchHoverCloseTimer = window.setTimeout(function () {
+				if (searchInput && document.activeElement === searchInput) return;
+				closeSearch();
+			}, 220);
+		}
+
+		document.addEventListener('click', function (e) {
+			if (!header.contains(e.target)) {
+				closeAll();
+			}
+			var inDropdown = searchDropdown && searchDropdown.contains(e.target);
+			var inDeskBtn = desktopSearchToggle && desktopSearchToggle.contains(e.target);
+			var inMobBtn = mobileSearchToggle && mobileSearchToggle.contains(e.target);
+			if (!inDropdown && !inDeskBtn && !inMobBtn) {
+				closeSearch();
+			}
+		});
+		document.addEventListener('keydown', function (e) {
+			if (e.key === 'Escape') {
+				closeAll();
+				closeSearch();
+			}
+		});
+		if (desktopSearchToggle) {
+			desktopSearchToggle.addEventListener('click', function (e) {
+				e.stopPropagation();
+				if (searchPanel && !searchPanel.hasAttribute('hidden') && (Date.now() - lastSearchHoverTs > 350)) {
+					closeSearch();
+				} else {
+					openSearch();
+				}
+			});
+			desktopSearchToggle.addEventListener('mouseenter', function () {
+				cancelSearchHoverClose();
+				if (searchPanel && searchPanel.hasAttribute('hidden')) {
+					lastSearchHoverTs = Date.now();
+					openSearch();
+				}
+			});
+			desktopSearchToggle.addEventListener('mouseleave', scheduleSearchHoverClose);
+		}
+		if (searchDropdown) {
+			searchDropdown.addEventListener('mouseenter', cancelSearchHoverClose);
+			searchDropdown.addEventListener('mouseleave', scheduleSearchHoverClose);
+		}
+		if (mobileSearchToggle) {
+			mobileSearchToggle.addEventListener('click', function (e) {
+				e.stopPropagation();
+				toggleSearch();
+			});
+		}
+		if (searchInput) {
+			var searchDebounce = null;
+			searchInput.addEventListener('input', function () {
+				window.clearTimeout(searchDebounce);
+				searchDebounce = window.setTimeout(filterSearchResults, 150);
+			});
+		}
+		function syncScrollState() {
+			if (window.scrollY > 32) {
+				header.classList.add('vv-header-scrolled');
+			} else {
+				header.classList.remove('vv-header-scrolled');
+			}
+		}
+		window.addEventListener('scroll', syncScrollState, { passive: true });
+		syncScrollState();
+	})();
+	</script>
+</header>
+
+<!-- Mobile Slide-Over Navigation Drawer -->
+<div id="mobile-drawer" hidden class="fixed inset-0 z-50 bg-on-surface/50 flex lg:hidden" role="dialog" aria-modal="true" aria-label="<?php esc_attr_e( 'Mobile navigation', 'vanaveda' ); ?>">
+	<nav aria-label="<?php esc_attr_e( 'Mobile menu', 'vanaveda' ); ?>" class="w-80 max-w-[85vw] min-h-screen bg-white p-6 flex flex-col gap-6 overflow-y-auto">
+		<div class="flex items-center justify-between border-b border-outline-variant pb-4">
+			<span class="font-headline font-semibold text-title-md text-primary tracking-tight"><?php echo esc_html( $brand_name ); ?></span>
+			<button id="mobile-menu-close" type="button" aria-label="<?php esc_attr_e( 'Close navigation menu', 'vanaveda' ); ?>" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container">
+				<?php echo vanaveda_icon( 'close', 'text-[21px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			</button>
+		</div>
+
+		<div class="flex flex-col gap-1">
+			<?php foreach ( $drawer_links as $dl ) : ?>
+				<?php
+				$href = is_wp_error( $dl[1] ) ? $shop_url : $dl[1];
+				printf(
+					'<a href="%s" class="py-2.5 px-3 rounded-xl hover:bg-surface-container text-on-surface font-body text-body-md transition-colors">%s</a>',
+					esc_url( $href ),
+					esc_html( $dl[0] )
+				);
+				?>
+			<?php endforeach; ?>
+		</div>
+
+		<div class="border-t border-outline-variant pt-4 flex flex-col gap-1">
+			<a href="<?php echo esc_url( $account_url ); ?>" <?php echo is_user_logged_in() ? '' : 'data-auth-open="login"'; ?> class="py-2.5 px-3 flex items-center gap-3 rounded-xl hover:bg-surface-container text-on-surface font-body text-body-md">
+				<?php echo vanaveda_icon( 'person', 'text-[19px] text-on-surface-variant' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<span><?php echo is_user_logged_in() ? esc_html__( 'My Account & Orders', 'vanaveda' ) : esc_html__( 'Sign In / My Account', 'vanaveda' ); ?></span>
+			</a>
+			<a href="<?php echo esc_url( $wishlist_url ); ?>" class="py-2.5 px-3 flex items-center gap-3 rounded-xl hover:bg-surface-container text-on-surface font-body text-body-md">
+				<?php echo vanaveda_icon( 'favorite', 'text-[19px] text-on-surface-variant' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<span><?php echo esc_html( sprintf( __( 'Wishlist (%d)', 'vanaveda' ), $wishlist_count ) ); ?></span>
+			</a>
+			<a href="<?php echo esc_url( $track_url ); ?>" class="py-2.5 px-3 flex items-center gap-3 rounded-xl hover:bg-surface-container text-on-surface font-body text-body-md">
+				<?php echo vanaveda_icon( 'local_shipping', 'text-[19px] text-on-surface-variant' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<span><?php esc_html_e( 'Track Order', 'vanaveda' ); ?></span>
+			</a>
+			<a href="<?php echo esc_url( vanaveda_whatsapp_url() ); ?>" class="py-2.5 px-3 flex items-center gap-3 rounded-xl hover:bg-surface-container text-primary font-body text-body-md">
+				<?php echo vanaveda_icon( 'forum', 'text-[19px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<span><?php esc_html_e( 'WhatsApp Support', 'vanaveda' ); ?></span>
+			</a>
+		</div>
+	</nav>
+</div>

@@ -1,0 +1,901 @@
+/* ==========================================================================
+   VanaVeda — Compact Login / Register Popup (Krishna Ayurved inspired)
+   Fits without scrolling on desktop and mobile.
+   ========================================================================== */
+
+.vv-auth-lock,
+.vv-auth-lock body {
+  overflow: hidden;
+}
+
+.vv-auth-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  font-family: "Inter", sans-serif;
+}
+
+.vv-auth-modal[hidden],
+.vv-auth-form[hidden],
+.vv-auth-alt[hidden] {
+  display: none !important;
+}
+
+.vv-auth-overlay {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(18, 28, 16, 0.62);
+  backdrop-filter: blur(2px);
+}
+
+.vv-auth-dialog {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  max-width: 340px;
+  max-height: calc(100vh - 16px);
+  overflow: hidden;
+  border-radius: 16px;
+  background-color: #FFFFFF;
+  box-shadow: 0 24px 60px rgba(10, 25, 10, 0.35);
+  scrollbar-width: none;
+}
+
+.vv-auth-dialog::-webkit-scrollbar,
+.vv-auth-panel::-webkit-scrollbar {
+  display: none;
+}
+
+@media (min-width: 760px) {
+  .vv-auth-modal {
+    padding: 14px;
+  }
+
+  .vv-auth-dialog {
+    grid-template-columns: 39% 61%;
+    max-width: 740px;
+    max-height: calc(100vh - 28px);
+    border-radius: 18px;
+  }
+}
+
+/* Left green brand panel */
+.vv-auth-brand {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 11px 15px;
+  background:
+    radial-gradient(circle at 12% 10%, rgba(255, 255, 255, 0.09), transparent 42%),
+    radial-gradient(circle at 92% 88%, rgba(242, 111, 33, 0.18), transparent 46%),
+    linear-gradient(160deg, #2F5524 0%, #24451C 55%, #1B3515 100%);
+  color: #FFFFFF;
+}
+
+@media (min-width: 760px) {
+  .vv-auth-brand {
+    padding: 24px 22px;
+    gap: 18px;
+  }
+}
+
+.vv-auth-brand-top {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.vv-auth-logo-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.vv-auth-logo-row img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  border-radius: 8px;
+  background-color: #FFFFFF;
+  padding: 2px;
+}
+
+@media (min-width: 760px) {
+  .vv-auth-logo-row img {
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    padding: 3px;
+  }
+}
+
+.vv-auth-logo-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.12;
+}
+
+.vv-auth-logo-name {
+  color: #FFFFFF;
+  font-family: "Inter", sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.vv-auth-logo-sub {
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 8.5px;
+  font-weight: 500;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+@media (min-width: 760px) {
+  .vv-auth-logo-name {
+    font-size: 16px;
+  }
+
+  .vv-auth-logo-sub {
+    font-size: 9.5px;
+  }
+}
+
+.vv-auth-brand-title {
+  display: none;
+  margin: 2px 0 0;
+  color: #FFFFFF;
+  font-family: "Inter", sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.vv-auth-brand-desc {
+  display: none;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.vv-auth-benefits {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vv-auth-benefits li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.vv-auth-benefit-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #F8C89B;
+}
+
+.vv-auth-benefit-icon .material-symbols-outlined {
+  font-size: 16px;
+}
+
+.vv-auth-brand-foot {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding-top: 11px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  color: rgba(255, 255, 255, 0.74);
+  font-size: 10.5px;
+  font-weight: 500;
+}
+
+@media (min-width: 760px) {
+  .vv-auth-brand-title,
+  .vv-auth-brand-desc,
+  .vv-auth-benefits,
+  .vv-auth-brand-foot {
+    display: flex;
+  }
+
+  .vv-auth-benefits {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+/* Right white form panel */
+.vv-auth-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 15px 11px;
+  background-color: #FFFFFF;
+}
+
+@media (min-width: 760px) {
+  .vv-auth-panel {
+    padding: 18px 24px 14px;
+  }
+}
+
+.vv-auth-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 9999px;
+  background-color: #F3F7F0;
+  color: #2D5A27;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.vv-auth-close:hover {
+  background-color: #E3EEDF;
+}
+
+.vv-auth-close .material-symbols-outlined {
+  font-size: 19px;
+}
+
+@media (min-width: 760px) {
+  .vv-auth-close {
+    top: 10px;
+    right: 10px;
+    width: 32px;
+    height: 32px;
+  }
+}
+
+.vv-auth-tabs {
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 3px;
+  margin: 0 34px 8px 0;
+  padding: 3px;
+  border: 1px solid #E4EBE0;
+  border-radius: 9999px;
+  background-color: #F7F9F5;
+}
+
+.vv-auth-tab {
+  min-width: 68px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 9999px;
+  background-color: transparent;
+  color: #5F6B5F;
+  font-family: "Inter", sans-serif;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.vv-auth-tab.is-active {
+  background-color: #305724;
+  color: #FFFFFF;
+}
+
+.vv-auth-heading {
+  margin-bottom: 9px;
+}
+
+.vv-auth-title {
+  margin: 0;
+  color: #1E3A1F;
+  font-family: "Inter", sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.01em;
+}
+
+.vv-auth-subtitle {
+  margin: 2px 0 0;
+  color: #6B7B6B;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+@media (min-width: 760px) {
+  .vv-auth-tabs {
+    margin-bottom: 8px;
+  }
+
+  .vv-auth-heading {
+    margin-bottom: 7px;
+  }
+
+  .vv-auth-tab {
+    min-width: 78px;
+    padding: 5px 14px;
+    font-size: 12px;
+  }
+
+  .vv-auth-title {
+    font-size: 20px;
+  }
+
+  .vv-auth-subtitle {
+    font-size: 11.5px;
+  }
+}
+
+.vv-auth-pane[hidden] {
+  display: none !important;
+}
+
+.vv-auth-alert {
+  margin-bottom: 8px;
+  padding: 7px 10px;
+  border: 1px solid #F1C7C3;
+  border-radius: 8px;
+  background-color: #FDEEEC;
+  color: #9B2C23;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.vv-auth-alert.is-success {
+  border-color: #C9DFC3;
+  background-color: #EEF6EB;
+  color: #2D5A27;
+}
+
+.vv-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.vv-auth-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 359px) {
+  .vv-auth-grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.vv-auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.vv-auth-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vv-auth-label {
+  color: #344034;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.vv-auth-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #2D5A27;
+  font-family: "Inter", sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.vv-auth-link:hover {
+  color: #F26F21;
+}
+
+.vv-auth-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.vv-auth-input-icon {
+  position: absolute;
+  left: 10px;
+  color: #7A8B7A;
+  pointer-events: none;
+  font-size: 16px;
+}
+
+.vv-auth-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 37px;
+  padding: 0 10px;
+  border: 1px solid #D7E3D2;
+  border-radius: 8px;
+  background-color: #FBFCFA;
+  color: #1E1E1E;
+  font-family: "Inter", sans-serif;
+  font-size: 12.5px;
+  line-height: 35px;
+  outline: none;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.vv-auth-input.has-icon {
+  padding-left: 32px;
+}
+
+.vv-auth-input.has-trailing {
+  padding-right: 34px;
+}
+
+.vv-auth-input::placeholder {
+  color: #93A193;
+  font-size: 11.5px;
+}
+
+.vv-auth-input:focus {
+  border-color: #305724;
+  background-color: #FFFFFF;
+  box-shadow: 0 0 0 2px rgba(48, 87, 36, 0.1);
+}
+
+.vv-auth-input:-webkit-autofill,
+.vv-auth-input:-webkit-autofill:hover,
+.vv-auth-input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 100px #FBFCFA inset !important;
+  -webkit-text-fill-color: #1E1E1E !important;
+}
+
+.vv-auth-input-btn {
+  position: absolute;
+  right: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #6B7B6B;
+  cursor: pointer;
+}
+
+.vv-auth-input-btn .material-symbols-outlined {
+  font-size: 17px;
+}
+
+.vv-auth-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  color: #5F6B5F;
+  font-size: 10.5px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.vv-auth-check input {
+  margin-top: 2px;
+  accent-color: #305724;
+}
+
+.vv-auth-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 38px;
+  margin-top: 1px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 8px;
+  background-color: #305724;
+  color: #FFFFFF;
+  font-family: "Inter", sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 180ms ease;
+}
+
+.vv-auth-submit .material-symbols-outlined {
+  font-size: 16px;
+}
+
+.vv-auth-submit:hover {
+  background-color: #234219;
+}
+
+.vv-auth-submit:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.vv-auth-alt {
+  margin-top: 8px;
+}
+
+.vv-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 7px;
+  color: #93A193;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.vv-auth-divider::before,
+.vv-auth-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background-color: #E4EBE0;
+}
+
+.vv-auth-alt-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 14px;
+  border: 1px solid #C9D9C4;
+  border-radius: 8px;
+  background-color: #FFFFFF;
+  color: #305724;
+  font-family: "Inter", sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.vv-auth-alt-btn:hover {
+  border-color: #305724;
+  background-color: #F3F7F0;
+}
+
+.vv-auth-alt-btn .material-symbols-outlined {
+  font-size: 15px;
+}
+
+.vv-auth-back-btn {
+  align-self: center;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: #2D5A27;
+  font-family: "Inter", sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.vv-auth-phone-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.vv-auth-phone-row .vv-auth-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.vv-auth-phone-row.is-compact .vv-auth-input {
+  padding-left: 8px;
+}
+
+.vv-auth-prefix {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 37px;
+  padding: 0 8px;
+  border: 1px solid #D7E3D2;
+  border-radius: 8px;
+  background-color: #F3F7F0;
+  color: #344034;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.vv-auth-mini-btn {
+  flex-shrink: 0;
+  height: 37px;
+  padding: 0 10px;
+  border: 1px solid #C9D9C4;
+  border-radius: 8px;
+  background-color: #FFFFFF;
+  color: #305724;
+  font-family: "Inter", sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.15;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.vv-auth-mini-btn:hover {
+  border-color: #305724;
+  background-color: #F3F7F0;
+}
+
+.vv-auth-mini-btn.is-solid {
+  border-color: #305724;
+  background-color: #305724;
+  color: #FFFFFF;
+}
+
+.vv-auth-mini-btn.is-solid:hover {
+  background-color: #234219;
+}
+
+.vv-auth-otp-msg {
+  margin: 0;
+  color: #2D5A27;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.vv-auth-otp-msg.is-error {
+  color: #9B2C23;
+}
+
+.vv-otp-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  padding: 3px;
+  border: 1px solid #D7E3D2;
+  border-radius: 9999px;
+  background-color: #F3F7F0;
+}
+
+.vv-otp-switch.is-inline {
+  flex: 1;
+}
+
+.vv-otp-pill {
+  height: 25px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: #556155;
+  font-family: "Inter", sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.vv-otp-pill.is-active {
+  background-color: #305724;
+  color: #FFFFFF;
+}
+
+.vv-auth-otp-box {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 9px;
+  border: 1px solid #DCE7D8;
+  border-radius: 10px;
+  background-color: #F7FAF5;
+}
+
+.vv-auth-otp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vv-auth-otp-box .vv-auth-input {
+  height: 32px;
+  font-size: 12px;
+  line-height: 30px;
+}
+
+.vv-auth-otp-box .vv-auth-mini-btn {
+  height: 32px;
+  padding: 0 10px;
+}
+
+.vv-auth-verified-badge {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 4px 9px;
+  border-radius: 9999px;
+  background-color: #2D5A27;
+  color: #FFFFFF;
+  font-family: "Inter", sans-serif;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.vv-auth-switch {
+  margin: 8px 0 0;
+  color: #6B7B6B;
+  font-size: 11px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.vv-auth-switch-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #305724;
+  font-family: "Inter", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.vv-auth-switch-btn:hover {
+  color: #F26F21;
+}
+
+.vv-auth-privacy {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 5px;
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid #EEF2EC;
+  color: #8A998A;
+  font-size: 9.5px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.vv-auth-privacy .material-symbols-outlined {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: #305724;
+  font-size: 12px;
+}
+
+@media (min-width: 760px) {
+  .vv-auth-form {
+    gap: 7px;
+  }
+
+  .vv-auth-grid-2 {
+    gap: 8px;
+  }
+
+  .vv-auth-label {
+    font-size: 11px;
+  }
+
+  .vv-auth-input {
+    height: 36px;
+    font-size: 12.5px;
+    line-height: 34px;
+  }
+
+  .vv-auth-prefix,
+  .vv-auth-mini-btn {
+    height: 36px;
+  }
+
+  .vv-auth-check {
+    font-size: 10.5px;
+  }
+
+  .vv-auth-submit {
+    min-height: 39px;
+    font-size: 13px;
+  }
+
+  .vv-auth-alt {
+    margin-top: 8px;
+  }
+
+  .vv-auth-privacy {
+    margin-top: 8px;
+    padding-top: 7px;
+    font-size: 9.5px;
+  }
+
+  .vv-auth-switch {
+    margin-top: 8px;
+    font-size: 11px;
+  }
+}
+
+@media (max-width: 380px) {
+  .vv-auth-grid-2 {
+    gap: 6px;
+  }
+
+  .vv-auth-input {
+    padding: 0 8px;
+  }
+
+  .vv-auth-input.has-icon {
+    padding-left: 29px;
+  }
+
+  .vv-auth-input-icon {
+    left: 8px;
+    font-size: 15px;
+  }
+
+  .vv-auth-phone-row.is-compact .vv-auth-input {
+    padding-left: 6px;
+  }
+
+  .vv-auth-prefix {
+    padding: 0 6px;
+  }
+
+  .vv-auth-input::placeholder {
+    font-size: 10.5px;
+  }
+}
