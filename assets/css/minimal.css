@@ -4763,6 +4763,25 @@ body.single-product .vv-ai-widget {
   flex-direction: column;
   gap: 10px;
   background: #FAF8F3;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(45, 90, 39, 0.32) transparent;
+}
+
+.vv-ai-messages::-webkit-scrollbar {
+  width: 5px;
+}
+
+.vv-ai-messages::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.vv-ai-messages::-webkit-scrollbar-thumb {
+  background: rgba(45, 90, 39, 0.32);
+  border-radius: 9999px;
+}
+
+.vv-ai-messages::-webkit-scrollbar-thumb:hover {
+  background: rgba(45, 90, 39, 0.55);
 }
 
 .vv-ai-msg {
