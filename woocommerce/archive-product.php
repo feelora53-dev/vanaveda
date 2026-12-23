@@ -29,23 +29,6 @@ $cat_pills       = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' =
 					<?php esc_html_e( 'Classical tailams, herbal supplements, churnas, and botanical skincare crafted fresh for daily Ayurvedic wellness.', 'vanaveda' ); ?>
 				</p>
 			</div>
-
-			<?php if ( ! empty( $cat_pills ) && ! is_wp_error( $cat_pills ) ) : ?>
-				<nav aria-label="<?php esc_attr_e( 'Filter by product category', 'vanaveda' ); ?>" class="flex items-center gap-6 pt-5 overflow-x-auto vv-scrollbar-none">
-					<a href="<?php echo esc_url( $shop_url ); ?>" class="pb-2 border-b-2 border-primary text-primary font-label text-label-md whitespace-nowrap">
-						<?php echo esc_html( sprintf( __( 'All Products (%d)', 'vanaveda' ), $total_found ) ); ?>
-					</a>
-					<?php foreach ( $cat_pills as $cp ) :
-						if ( 'uncategorized' === $cp->slug ) {
-							continue;
-						}
-						?>
-						<a href="<?php echo esc_url( get_term_link( $cp ) ); ?>" class="pb-2 text-on-surface-variant hover:text-primary font-body text-label-md whitespace-nowrap transition-colors">
-							<?php echo esc_html( sprintf( '%s (%d)', $cp->name, $cp->count ) ); ?>
-						</a>
-					<?php endforeach; ?>
-				</nav>
-			<?php endif; ?>
 		</div>
 	</section>
 
