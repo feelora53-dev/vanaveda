@@ -21,7 +21,6 @@ $cat_pills       = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' =
 	<section class="border-b border-outline-variant pt-4 pb-6">
 		<div class="vv-min-container">
 			<div class="flex flex-col gap-2">
-				<span class="vv-min-eyebrow"><?php esc_html_e( 'Collection', 'vanaveda' ); ?></span>
 				<h1 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface">
 					<?php woocommerce_page_title(); ?>
 				</h1>
