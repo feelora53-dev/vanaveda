@@ -103,6 +103,28 @@
         e.preventDefault();
         fetchShopResults(buildFilterUrl(formEl), true);
       });
+      formEl.addEventListener('pointerdown', function (e) {
+        var lbl = e.target && e.target.closest ? e.target.closest('label') : null;
+        var radio = (e.target && e.target.type === 'radio') ? e.target : (lbl ? lbl.querySelector('input[type="radio"]') : null);
+        if (radio) {
+          radio.dataset.wasChecked = radio.checked ? '1' : '0';
+        }
+      });
+      formEl.addEventListener('click', function (e) {
+        var lbl = e.target && e.target.closest ? e.target.closest('label') : null;
+        var radio = (e.target && e.target.type === 'radio') ? e.target : (lbl ? lbl.querySelector('input[type="radio"]') : null);
+        if (radio && radio.dataset.wasChecked === '1') {
+          e.preventDefault();
+          radio.dataset.wasChecked = '0';
+          radio.checked = false;
+          filterForms.forEach(function (other) {
+            if (other === formEl) return;
+            var match = other.querySelector('[name="' + radio.name + '"][value="' + radio.value + '"]');
+            if (match) match.checked = false;
+          });
+          fetchShopResults(buildFilterUrl(formEl), true);
+        }
+      });
       formEl.addEventListener('change', function (e) {
         var t = e.target;
         if (!t || (t.type !== 'checkbox' && t.type !== 'radio')) return;
