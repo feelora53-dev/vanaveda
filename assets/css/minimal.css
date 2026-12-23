@@ -1588,12 +1588,30 @@ html {
     top: 5.75rem;
     max-height: calc(100vh - 6.75rem);
     overflow-y: auto;
+    padding-left: 4px;
+    margin-left: -4px;
     scrollbar-width: none;
     -ms-overflow-style: none;
   }
   .vv-filter-sticky::-webkit-scrollbar {
     display: none;
   }
+}
+
+[data-vv-filter-form] input[type="checkbox"],
+[data-vv-filter-form] input[type="radio"] {
+  accent-color: #26481C;
+  flex-shrink: 0;
+}
+[data-vv-filter-form] input[type="checkbox"]:focus:not(:focus-visible),
+[data-vv-filter-form] input[type="radio"]:focus:not(:focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+[data-vv-filter-form] input[type="checkbox"]:focus-visible,
+[data-vv-filter-form] input[type="radio"]:focus-visible {
+  outline: 2px solid #26481C;
+  outline-offset: 2px;
 }
 
 /* Editorial & Legal Prose Typography (Blogs, About Us, Policies) */
