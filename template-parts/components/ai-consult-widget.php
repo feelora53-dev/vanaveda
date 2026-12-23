@@ -58,6 +58,7 @@ $cur_user  = wp_get_current_user();
 $ai_config = array(
 	'consultUrl'  => esc_url( $consult_url ),
 	'shopUrl'     => esc_url( $shop_url ),
+	'cartUrl'     => esc_url( function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : home_url( '/cart/' ) ),
 	'trackUrl'    => esc_url( $track_url ),
 	'accountUrl'  => esc_url( function_exists( 'vanaveda_account_url' ) ? vanaveda_account_url() : home_url( '/my-account/' ) ),
 	'addToCartUrl'=> esc_url( home_url( '/?wc-ajax=add_to_cart' ) ),
@@ -616,22 +617,26 @@ $ai_config = array(
 	function addToCartFromChat(item, btn) {
 		btn.disabled = true;
 		btn.textContent = 'Adding...';
+		var gCfg = window.vanavedaConfig || {};
 		var fd = new FormData();
+		fd.append('action', 'vanaveda_cart_drawer_action');
+		fd.append('nonce', gCfg.nonce || '');
+		fd.append('op', 'add');
 		fd.append('product_id', item.id);
 		fd.append('quantity', '1');
-		fetch(cfg.addToCartUrl || '/?wc-ajax=add_to_cart', { method: 'POST', body: fd, credentials: 'same-origin' })
+		fetch(gCfg.ajaxUrl || '/wp-admin/admin-ajax.php', { method: 'POST', body: fd, credentials: 'same-origin' })
 			.then(function(r) { return r.json(); })
 			.then(function(res) {
 				btn.disabled = false;
-				if (res && !res.error) {
+				if (res && res.success && res.data) {
 					btn.textContent = 'Added ✓';
 					if (window.VVCartDrawer && typeof window.VVCartDrawer.open === 'function') {
-						if (res.fragments && typeof window.VVCartDrawer.applyFragments === 'function') {
-							window.VVCartDrawer.applyFragments(res.fragments);
+						if (res.data.fragments && typeof window.VVCartDrawer.applyFragments === 'function') {
+							window.VVCartDrawer.applyFragments(res.data.fragments);
 						}
 						window.VVCartDrawer.open();
 					}
-					appendMsg(item.title + ' cart me add ho gaya hai!', 'bot', 'Open Cart / Checkout →', cfg.shopUrl, '', '', '');
+					appendMsg(item.title + ' cart me add ho gaya hai!', 'bot', 'Open Cart / Checkout →', cfg.cartUrl || cfg.shopUrl, '', '', '');
 				} else {
 					btn.textContent = '+ Add to Cart';
 				}

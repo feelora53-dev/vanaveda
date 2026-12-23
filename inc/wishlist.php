@@ -84,6 +84,9 @@ function vanaveda_ajax_wishlist_move_to_cart() {
 	$product_id = isset( $_POST['product_id'] ) ? absint( $_POST['product_id'] ) : 0;
 	$ids        = vanaveda_get_wishlist_ids();
 
+	if ( function_exists( 'WC' ) && WC()->session && method_exists( WC()->session, 'set_customer_session_cookie' ) ) {
+		WC()->session->set_customer_session_cookie( true );
+	}
 	$targets = $move_all ? $ids : ( $product_id ? array( $product_id ) : array() );
 	foreach ( $targets as $pid ) {
 		$product = function_exists( 'wc_get_product' ) ? wc_get_product( $pid ) : false;
@@ -91,6 +94,7 @@ function vanaveda_ajax_wishlist_move_to_cart() {
 			WC()->cart->add_to_cart( $pid, 1 );
 		}
 	}
+	WC()->cart->calculate_totals();
 	$remaining = array_diff( $ids, $targets );
 	$saved     = vanaveda_save_wishlist_ids( $remaining );
 

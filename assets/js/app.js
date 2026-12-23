@@ -142,6 +142,10 @@
             updateWishlistBadges(res.data.wishlistCount);
             updateCartBadges(res.data.cartCount);
             syncWishlistEmptyState();
+            if (window.VVCartDrawer && typeof window.VVCartDrawer.refresh === 'function') {
+              window.VVCartDrawer.refresh();
+              window.VVCartDrawer.open();
+            }
           }
         });
     });
@@ -181,6 +185,10 @@
             updateWishlistBadges(0);
             updateCartBadges(res.data.cartCount);
             syncWishlistEmptyState();
+            if (window.VVCartDrawer && typeof window.VVCartDrawer.refresh === 'function') {
+              window.VVCartDrawer.refresh();
+              window.VVCartDrawer.open();
+            }
           }
         });
   });

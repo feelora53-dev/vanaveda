@@ -156,7 +156,17 @@ function vanaveda_ajax_cart_drawer_action() {
 	$item_key    = isset( $_POST['cart_item_key'] ) ? sanitize_text_field( wp_unslash( $_POST['cart_item_key'] ) ) : '';
 	$coupon_code = isset( $_POST['coupon_code'] ) ? wc_format_coupon_code( wp_unslash( $_POST['coupon_code'] ) ) : '';
 
-	if ( 'qty' === $op ) {
+	if ( 'add' === $op ) {
+		$pid = isset( $_POST['product_id'] ) ? absint( $_POST['product_id'] ) : 0;
+		$qty = isset( $_POST['quantity'] ) ? max( 1, absint( $_POST['quantity'] ) ) : 1;
+		if ( function_exists( 'WC' ) && WC()->session && method_exists( WC()->session, 'set_customer_session_cookie' ) ) {
+			WC()->session->set_customer_session_cookie( true );
+		}
+		if ( $pid > 0 ) {
+			$cart->add_to_cart( $pid, $qty );
+			$cart->calculate_totals();
+		}
+	} elseif ( 'qty' === $op ) {
 		$quantity = wc_stock_amount( wp_unslash( $_POST['quantity'] ?? 1 ) );
 		$contents = $cart->get_cart();
 		if ( $item_key && isset( $contents[ $item_key ] ) ) {
