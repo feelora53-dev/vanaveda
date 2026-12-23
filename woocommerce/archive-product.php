@@ -125,22 +125,14 @@ $cat_pills       = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' =
 			<div class="vv-min-container">
 				<span class="vv-min-eyebrow"><?php esc_html_e( 'History', 'vanaveda' ); ?></span>
 				<h2 id="recently-viewed-heading" class="font-headline text-headline-sm text-on-surface mt-1 mb-6"><?php esc_html_e( 'Recently Viewed', 'vanaveda' ); ?></h2>
-				<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+				<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
 					<?php foreach ( $recent_ids as $rid ) :
 						$rprod = wc_get_product( $rid );
 						if ( ! $rprod ) {
 							continue;
 						}
-						$rimg = vanaveda_product_image_url( $rprod, 'vanaveda-thumb' );
-						?>
-						<a href="<?php echo esc_url( get_permalink( $rid ) ); ?>" class="vv-min-card flex items-center gap-3 p-3">
-							<img src="<?php echo esc_url( $rimg ); ?>" alt="<?php echo esc_attr( $rprod->get_name() ); ?>" class="w-14 h-14 rounded bg-white p-1 object-contain shrink-0">
-							<div class="min-w-0">
-								<h3 class="font-title text-title-sm text-on-surface truncate"><?php echo esc_html( $rprod->get_name() ); ?></h3>
-								<span class="font-body text-label-md text-on-surface-variant tabular-nums"><?php echo esc_html( vanaveda_format_inr( $rprod->get_price() ) ); ?></span>
-							</div>
-						</a>
-					<?php endforeach; ?>
+						get_template_part( 'template-parts/components/product-card', null, array( 'product' => $rprod ) );
+					endforeach; ?>
 				</div>
 			</div>
 		</section>
