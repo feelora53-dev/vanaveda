@@ -695,7 +695,7 @@ function vanaveda_get_product_gallery_slides( $product ) {
 	$slides = array();
 
 	$hover_url = vanaveda_product_hover_url( $product );
-	$main_url  = vanaveda_product_image_url( $product, 'vanaveda-hero' );
+	$main_url  = function_exists( 'vanaveda_product_packshot_url' ) ? vanaveda_product_packshot_url( $product, 'vanaveda-hero' ) : vanaveda_product_image_url( $product, 'vanaveda-hero' );
 
 	// 1. Primary Showcase Image (matches Home, Shop, Offers & AI Chat card image)
 	if ( $hover_url ) {
@@ -811,9 +811,9 @@ function vanaveda_get_product_gallery_slides( $product ) {
 }
 
 /**
- * Get product image URL for a WC_Product with crisp studio WebP & placeholder fallback.
+ * Get the clean white-background studio packshot URL for secondary PDP gallery slides.
  */
-function vanaveda_product_image_url( $product, $size = 'woocommerce_thumbnail' ) {
+function vanaveda_product_packshot_url( $product, $size = 'woocommerce_thumbnail' ) {
 	if ( is_object( $product ) && method_exists( $product, 'get_image_id' ) ) {
 		$img_id = $product->get_image_id();
 		if ( $img_id ) {
@@ -829,6 +829,17 @@ function vanaveda_product_image_url( $product, $size = 'woocommerce_thumbnail' )
 		return $studio;
 	}
 	return vanaveda_placeholder_img_url( $size );
+}
+
+/**
+ * Get primary product image URL for a WC_Product (prefers consistent studio showcase WebP across all templates).
+ */
+function vanaveda_product_image_url( $product, $size = 'woocommerce_thumbnail' ) {
+	$showcase = vanaveda_product_hover_url( $product );
+	if ( '' !== $showcase ) {
+		return $showcase;
+	}
+	return vanaveda_product_packshot_url( $product, $size );
 }
 
 /**
