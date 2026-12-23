@@ -840,6 +840,7 @@ select.vv-checkout-select {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  white-space: nowrap;
   color: #1E1E1E;
   font-size: 13px;
   font-weight: 500;
@@ -867,17 +868,58 @@ select.vv-checkout-select {
 }
 
 .vv-checkout-summary .woocommerce-checkout-payment .wc_payment_method {
-  padding: 12px 14px;
-  border: 1px solid #DCE5D8;
-  border-radius: 12px;
+  position: relative;
+  padding: 13px 14px;
+  border: 1.5px solid #DCE5D8;
+  border-radius: 10px;
   background-color: #FFFFFF;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.vv-checkout-summary .woocommerce-checkout-payment .wc_payment_method:has(input[name="payment_method"]:checked),
+.vv-checkout-summary .woocommerce-checkout-payment .wc_payment_method:only-child {
+  border-color: #2D5A27;
+  background-color: #F4F8F2;
+}
+
+.vv-checkout-summary .woocommerce-checkout-payment .wc_payment_method > input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .vv-checkout-summary .woocommerce-checkout-payment .wc_payment_method > label {
-  gap: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   color: #1E3A1F;
   font-size: 14px;
   font-weight: 600;
+  cursor: pointer;
+}
+
+.vv-checkout-summary .woocommerce-checkout-payment .wc_payment_method > label::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  border: 2px solid #9CB098;
+  background-color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.vv-checkout-summary .woocommerce-checkout-payment .wc_payment_method:has(input[name="payment_method"]:checked) > label::before,
+.vv-checkout-summary .woocommerce-checkout-payment .wc_payment_method:only-child > label::before {
+  content: "✓";
+  border-color: #2D5A27;
+  background-color: #2D5A27;
+  color: #FFFFFF;
 }
 
 .vv-checkout-summary .woocommerce-checkout-payment .payment_box {
