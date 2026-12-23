@@ -5329,3 +5329,8 @@ body.single-product .vv-ai-widget {
   cursor: pointer;
   align-self: center;
 }
+
+select.vv-min-input {
+  padding-right: 2.5rem !important;
+  background-position: right 0.85rem center !important;
+}

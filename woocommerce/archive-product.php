@@ -56,7 +56,7 @@ $cat_pills       = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' =
 
 						<form method="get" data-vv-sort-form class="flex items-center gap-2.5">
 							<label for="vv-sort-select" class="hidden sm:inline font-body text-label-sm text-on-surface-variant"><?php esc_html_e( 'Sort by', 'vanaveda' ); ?></label>
-							<select id="vv-sort-select" name="orderby" class="vv-min-input appearance-none min-h-[40px] pl-3 pr-9 py-1.5 font-body text-label-md text-on-surface">
+							<select id="vv-sort-select" name="orderby" class="vv-min-input appearance-none min-h-[40px] pl-3 pr-10 py-1.5 font-body text-label-md text-on-surface" style="padding-right: 2.5rem; min-width: 195px;">
 								<option value="popularity" <?php selected( $current_orderby, 'popularity' ); ?>><?php esc_html_e( 'Popularity', 'vanaveda' ); ?></option>
 								<option value="date" <?php selected( $current_orderby, 'date' ); ?>><?php esc_html_e( 'Latest', 'vanaveda' ); ?></option>
 								<option value="price" <?php selected( $current_orderby, 'price' ); ?>><?php esc_html_e( 'Price: Low to High', 'vanaveda' ); ?></option>
