@@ -315,6 +315,9 @@ function vanaveda_ajax_verify_otp() {
 			if ( function_exists( 'wc_set_customer_auth_cookie' ) ) {
 				wc_set_customer_auth_cookie( $user->ID );
 			}
+			if ( 'mobile' === $channel && function_exists( 'vanaveda_send_whatsapp_message' ) ) {
+				vanaveda_send_whatsapp_message( $clean_id, 'otp_login' );
+			}
 			wp_send_json_success(
 				array(
 					'verified'   => true,
@@ -344,6 +347,9 @@ function vanaveda_ajax_verify_otp() {
 	$ok_msg = ( 'email' === $channel )
 		? sprintf( __( 'Email verified (%s).', 'vanaveda' ), $clean_id )
 		: sprintf( __( 'Mobile verified (+91 %s).', 'vanaveda' ), $clean_id );
+	if ( 'mobile' === $channel && function_exists( 'vanaveda_send_whatsapp_message' ) ) {
+		vanaveda_send_whatsapp_message( $clean_id, 'otp_login' );
+	}
 
 	wp_send_json_success(
 		array(

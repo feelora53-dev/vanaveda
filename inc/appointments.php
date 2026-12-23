@@ -388,6 +388,18 @@ function vanaveda_ajax_book_appointment() {
 		$ref
 	);
 	$raw_wa = preg_replace( '/[^0-9]/', '', (string) vanaveda_setting( 'whatsapp_number', '' ) );
+	if ( function_exists( 'vanaveda_send_whatsapp_message' ) ) {
+		vanaveda_send_whatsapp_message(
+			$phone,
+			'consult',
+			array(
+				'name' => $name,
+				'ref'  => $ref,
+				'date' => $date,
+				'time' => $time,
+			)
+		);
+	}
 
 	wp_send_json_success(
 		array(
