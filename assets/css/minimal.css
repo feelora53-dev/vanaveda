@@ -1711,6 +1711,33 @@ html {
   }
 }
 
+.vv-hero-slide::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(246, 245, 157, 0.94) 0%,
+    rgba(246, 245, 157, 0.88) 40%,
+    rgba(246, 245, 157, 0.35) 54%,
+    rgba(246, 245, 157, 0) 64%
+  );
+}
+
+@media (min-width: 768px) {
+  .vv-hero-slide::after {
+    background: linear-gradient(
+      90deg,
+      rgba(246, 245, 157, 0.95) 0%,
+      rgba(246, 245, 157, 0.90) 38%,
+      rgba(246, 245, 157, 0.42) 50%,
+      rgba(246, 245, 157, 0) 60%
+    );
+  }
+}
+
 /* Pure-HTML Vector Hero Editorial Overlay (matches reference banner layout at 100% crispness) */
 .vv-hero-ref-overlay {
   position: absolute;
