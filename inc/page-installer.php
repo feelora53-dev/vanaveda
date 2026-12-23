@@ -362,3 +362,39 @@ function vanaveda_maybe_install_pages_on_admin() {
 		vanaveda_install_default_pages();
 	}
 }
+
+add_action( 'init', 'vanaveda_seed_missing_product_prices', 30 );
+/**
+ * One-time idempotent backfill for products that were imported without a regular price.
+ */
+function vanaveda_seed_missing_product_prices() {
+	if ( 'yes' === get_option( 'vanaveda_missing_prices_seeded_v1' ) || ! function_exists( 'wc_get_product' ) ) {
+		return;
+	}
+
+	$defaults = array(
+		'ayurvedic-pain-oil' => '135',
+		'awaji-x-capsule'    => '90',
+		'balina-capsule'     => '175',
+		'zero-pain-capsule'  => '299',
+	);
+
+	foreach ( $defaults as $slug => $price ) {
+		$post_obj = get_page_by_path( $slug, OBJECT, 'product' );
+		if ( ! $post_obj ) {
+			continue;
+		}
+		$prod = wc_get_product( $post_obj->ID );
+		if ( ! $prod ) {
+			continue;
+		}
+		$cur = $prod->get_price();
+		if ( '' === (string) $cur || null === $cur ) {
+			$prod->set_regular_price( $price );
+			$prod->set_price( $price );
+			$prod->save();
+		}
+	}
+
+	update_option( 'vanaveda_missing_prices_seeded_v1', 'yes', false );
+}
