@@ -15,6 +15,134 @@
     closeBtn.addEventListener('click', function () { drawer.setAttribute('hidden', ''); });
   }
 
+  // Smooth AJAX Shop Filtering & Sorting with In-Place Skeleton Grid
+  var resultsBox = document.getElementById('vv-shop-results');
+  var countBadge = document.getElementById('vv-shop-count');
+  var sortSelect = document.getElementById('vv-sort-select');
+  var filterForms = document.querySelectorAll('[data-vv-filter-form]');
+  var activeReq = null;
+
+  function renderResultsSkeleton() {
+    if (!resultsBox) return;
+    var cardsHtml = '';
+    for (var i = 0; i < 6; i++) {
+      cardsHtml +=
+        '<div class="vv-skel-card">' +
+          '<div class="vv-skel-thumb vv-skel-shimmer"></div>' +
+          '<div class="vv-skel-line vv-skel-shimmer"></div>' +
+          '<div class="vv-skel-line is-sm vv-skel-shimmer"></div>' +
+        '</div>';
+    }
+    resultsBox.innerHTML = '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 items-stretch">' + cardsHtml + '</div>';
+  }
+
+  function buildFilterUrl(formEl) {
+    var action = (formEl && formEl.getAttribute('action')) || window.location.pathname;
+    var url = new URL(action, window.location.origin);
+    if (formEl) {
+      var fd = new FormData(formEl);
+      fd.forEach(function (val, key) {
+        if (val !== '') url.searchParams.append(key, val);
+      });
+    }
+    if (sortSelect && sortSelect.value) {
+      url.searchParams.set('orderby', sortSelect.value);
+    }
+    return url.toString();
+  }
+
+  function fetchShopResults(targetUrl, pushHist) {
+    if (!resultsBox) {
+      window.location.href = targetUrl;
+      return;
+    }
+    if (activeReq && typeof activeReq.abort === 'function') {
+      activeReq.abort();
+    }
+    renderResultsSkeleton();
+    if (drawer && !drawer.hasAttribute('hidden')) {
+      drawer.setAttribute('hidden', '');
+    }
+
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    activeReq = ctrl;
+
+    fetch(targetUrl, {
+      credentials: 'same-origin',
+      signal: ctrl ? ctrl.signal : undefined,
+      headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+      .then(function (r) { return r.text(); })
+      .then(function (html) {
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        var nextResults = doc.getElementById('vv-shop-results');
+        var nextCount = doc.getElementById('vv-shop-count');
+        if (nextResults) {
+          resultsBox.innerHTML = nextResults.innerHTML;
+          resultsBox.querySelectorAll('img').forEach(function (img) {
+            if (img.complete) img.classList.add('is-loaded');
+            else img.addEventListener('load', function () { img.classList.add('is-loaded'); }, { once: true });
+          });
+        }
+        if (countBadge && nextCount) {
+          countBadge.textContent = nextCount.textContent;
+        }
+        if (pushHist && window.history && window.history.pushState) {
+          window.history.pushState({}, '', targetUrl);
+        }
+      })
+      .catch(function (err) {
+        if (err && err.name === 'AbortError') return;
+        window.location.href = targetUrl;
+      });
+  }
+
+  if (resultsBox && filterForms.length) {
+    filterForms.forEach(function (formEl) {
+      formEl.addEventListener('submit', function (e) {
+        e.preventDefault();
+        fetchShopResults(buildFilterUrl(formEl), true);
+      });
+      formEl.addEventListener('change', function (e) {
+        var t = e.target;
+        if (!t || (t.type !== 'checkbox' && t.type !== 'radio')) return;
+        // Sync matching inputs across desktop & mobile filter forms
+        filterForms.forEach(function (other) {
+          if (other === formEl) return;
+          var match = other.querySelector('[name="' + t.name + '"][value="' + t.value + '"]');
+          if (match) match.checked = t.checked;
+        });
+        fetchShopResults(buildFilterUrl(formEl), true);
+      });
+    });
+
+    document.querySelectorAll('[data-vv-filter-clear]').forEach(function (clr) {
+      clr.addEventListener('click', function (e) {
+        e.preventDefault();
+        filterForms.forEach(function (f) { f.reset(); });
+        fetchShopResults(clr.getAttribute('href') || window.location.pathname, true);
+      });
+    });
+
+    if (sortSelect) {
+      sortSelect.addEventListener('change', function () {
+        fetchShopResults(buildFilterUrl(filterForms[0]), true);
+      });
+    }
+
+    resultsBox.addEventListener('click', function (e) {
+      var pageLink = e.target && e.target.closest ? e.target.closest('nav[aria-label="Product pagination"] a') : null;
+      if (!pageLink) return;
+      e.preventDefault();
+      fetchShopResults(pageLink.href, true);
+      resultsBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    window.addEventListener('popstate', function () {
+      fetchShopResults(window.location.href, false);
+    });
+  }
+
   // All Brands Directory live filtering
   var searchInput = document.getElementById('brand-search-input');
   var catBtns = document.querySelectorAll('.brand-cat-btn');

@@ -67,14 +67,14 @@ $cat_pills       = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' =
 								<?php echo vanaveda_icon( 'tune', 'text-[17px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 								<span><?php esc_html_e( 'Filters', 'vanaveda' ); ?></span>
 							</button>
-							<p class="font-body text-label-md text-on-surface-variant tabular-nums">
+							<p id="vv-shop-count" class="font-body text-label-md text-on-surface-variant tabular-nums">
 								<?php echo esc_html( sprintf( _n( '%d formulation', '%d formulations', $total_found, 'vanaveda' ), $total_found ) ); ?>
 							</p>
 						</div>
 
-						<form method="get" class="flex items-center gap-2.5">
+						<form method="get" data-vv-sort-form class="flex items-center gap-2.5">
 							<label for="vv-sort-select" class="hidden sm:inline font-body text-label-sm text-on-surface-variant"><?php esc_html_e( 'Sort by', 'vanaveda' ); ?></label>
-							<select id="vv-sort-select" name="orderby" onchange="this.form.submit()" class="vv-min-input appearance-none min-h-[40px] pl-3 pr-9 py-1.5 font-body text-label-md text-on-surface">
+							<select id="vv-sort-select" name="orderby" class="vv-min-input appearance-none min-h-[40px] pl-3 pr-9 py-1.5 font-body text-label-md text-on-surface">
 								<option value="popularity" <?php selected( $current_orderby, 'popularity' ); ?>><?php esc_html_e( 'Popularity', 'vanaveda' ); ?></option>
 								<option value="date" <?php selected( $current_orderby, 'date' ); ?>><?php esc_html_e( 'Latest', 'vanaveda' ); ?></option>
 								<option value="price" <?php selected( $current_orderby, 'price' ); ?>><?php esc_html_e( 'Price: Low to High', 'vanaveda' ); ?></option>
@@ -84,6 +84,7 @@ $cat_pills       = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' =
 						</form>
 					</div>
 
+					<div id="vv-shop-results">
 					<?php if ( woocommerce_product_loop() ) : ?>
 						<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8 items-stretch">
 							<?php
@@ -128,6 +129,7 @@ $cat_pills       = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' =
 					<?php else : ?>
 						<?php wc_get_template( 'loop/no-products-found.php' ); ?>
 					<?php endif; ?>
+					</div>
 				</div>
 			</div>
 		</div>

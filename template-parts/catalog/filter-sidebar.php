@@ -19,7 +19,7 @@ $selected_forms = isset( $_GET['vv_form'] ) ? array_map( 'sanitize_title', (arra
 $cat_terms = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => true, 'parent' => 0, 'number' => 8 ) );
 $brand_terms = taxonomy_exists( 'product_brand' ) ? get_terms( array( 'taxonomy' => 'product_brand', 'hide_empty' => true, 'number' => 10 ) ) : array();
 ?>
-<form action="<?php echo esc_url( $action_url ); ?>" method="get" class="flex flex-col gap-6">
+<form action="<?php echo esc_url( $action_url ); ?>" method="get" data-vv-filter-form class="flex flex-col gap-6">
 	<?php if ( is_search() && get_search_query() ) : ?>
 		<input type="hidden" name="s" value="<?php echo esc_attr( get_search_query() ); ?>">
 		<input type="hidden" name="post_type" value="product">
@@ -27,7 +27,7 @@ $brand_terms = taxonomy_exists( 'product_brand' ) ? get_terms( array( 'taxonomy'
 
 	<div class="flex items-center justify-between border-b border-outline-variant pb-3">
 		<h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface"><?php esc_html_e( 'Filters', 'vanaveda' ); ?></h2>
-		<a href="<?php echo esc_url( $action_url ); ?>" data-design-text-token="label-sm" class="font-label text-label-sm text-primary hover:underline"><?php esc_html_e( 'Clear All', 'vanaveda' ); ?></a>
+		<a href="<?php echo esc_url( $action_url ); ?>" data-vv-filter-clear data-design-text-token="label-sm" class="font-label text-label-sm text-primary hover:underline"><?php esc_html_e( 'Clear All', 'vanaveda' ); ?></a>
 	</div>
 
 	<?php if ( ! empty( $cat_terms ) && ! is_wp_error( $cat_terms ) ) : ?>
