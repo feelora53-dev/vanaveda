@@ -4723,8 +4723,10 @@ body.single-product .vv-ai-widget {
 .vv-ai-panel {
   position: absolute;
   right: 0;
-  bottom: 76px;
-  width: min(400px, calc(100vw - 28px));
+  bottom: 74px;
+  width: min(400px, calc(100vw - 24px));
+  max-height: calc(100vh - 96px);
+  max-height: calc(100dvh - 96px);
   background: #FFFFFF;
   border: 1px solid #DCE3D7;
   border-radius: 16px;
@@ -4734,11 +4736,29 @@ body.single-product .vv-ai-widget {
   flex-direction: column;
 }
 
+body.single-product .vv-ai-panel {
+  max-height: calc(100vh - 166px);
+  max-height: calc(100dvh - 166px);
+}
+
+@media (max-width: 480px) {
+  .vv-ai-widget {
+    right: 12px;
+    bottom: 12px;
+  }
+  .vv-ai-panel {
+    bottom: 68px;
+    width: calc(100vw - 24px);
+    max-height: calc(100dvh - 90px);
+  }
+}
+
 .vv-ai-panel[hidden] {
   display: none !important;
 }
 
 .vv-ai-head {
+  flex-shrink: 0;
   background: #22441E;
   color: #FFFFFF;
   padding: 12px 14px;
