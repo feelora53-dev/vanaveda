@@ -1117,6 +1117,9 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 					var iframe = document.createElement('iframe');
 					iframe.className = 'vv-video-iframe is-bg-reel';
 					iframe.id = 'vv-reel-iframe-' + idx;
+					iframe.setAttribute('width', '100%');
+					iframe.setAttribute('height', '100%');
+					iframe.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;';
 					iframe.src = src + originParam;
 					iframe.title = frame.getAttribute('data-video-title') || 'Video';
 					iframe.setAttribute('allow', 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share');
@@ -1142,11 +1145,12 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 				var targetIframe = document.getElementById(data.id);
 				var frame = targetIframe ? targetIframe.closest('[data-video-frame]') : null;
 				if (!frame) return;
-				// Fade in iframe ONLY when YouTube reports state=1 (PLAYING), preventing black screens.
-				if (data.event === 'infoDelivery' && data.info && data.info.playerState === 1) {
+				// Fade in iframe ONLY when YouTube reports state=1 (PLAYING), preventing black screens or paused UI.
+				var st = (data.event === 'infoDelivery' && data.info) ? data.info.playerState : (data.event === 'onStateChange' ? data.info : null);
+				if (st === 1) {
 					frame.classList.add('is-playing');
-				} else if (data.event === 'onStateChange' && data.info === 1) {
-					frame.classList.add('is-playing');
+				} else if (st === 2) {
+					frame.classList.remove('is-playing');
 				}
 			});
 
