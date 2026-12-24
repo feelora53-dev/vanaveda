@@ -1352,22 +1352,25 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 				});
 			}
 			function sync(){
-				var max = rail.scrollWidth - rail.clientWidth;
+				var max = Math.max(0, rail.scrollWidth - rail.clientWidth);
 				if (prev) prev.disabled = rail.scrollLeft <= 8;
 				if (next) next.disabled = max <= 8 || rail.scrollLeft >= max - 4;
-				root.classList.toggle('vv-video-static', max <= 2);
-				if (dots.length && cards.length) {
-					var s = step();
-					var idx = Math.round(rail.scrollLeft / (s || 1));
-					if (rail.scrollLeft >= max - 6) idx = dots.length - 1;
-					idx = Math.max(0, Math.min(dots.length - 1, idx));
+				root.classList.toggle('vv-video-static', max <= 8);
+				if (dots.length) {
+					var idx = 0;
+					if (max > 8 && dots.length > 1) {
+						var ratio = Math.max(0, Math.min(1, rail.scrollLeft / max));
+						idx = Math.round(ratio * (dots.length - 1));
+					}
 					setActiveDot(idx);
 				}
 			}
 			dots.forEach(function(dot) {
 				dot.addEventListener('click', function() {
 					var idx = parseInt(dot.getAttribute('data-video-dot') || '0', 10);
-					rail.scrollTo({ left: idx * step(), behavior: 'smooth' });
+					var max = Math.max(0, rail.scrollWidth - rail.clientWidth);
+					var targetLeft = dots.length > 1 ? (idx / (dots.length - 1)) * max : 0;
+					rail.scrollTo({ left: targetLeft, behavior: 'smooth' });
 				});
 			});
 			if (prev) prev.addEventListener('click', function(){ rail.scrollBy({ left: -step(), behavior: 'smooth' }); });
