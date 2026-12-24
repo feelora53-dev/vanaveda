@@ -526,7 +526,7 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 </header>
 
 <!-- Mobile Slide-Over Navigation Drawer -->
-<div id="mobile-drawer" hidden class="fixed inset-0 z-50 bg-on-surface/50 flex lg:hidden" role="dialog" aria-modal="true" aria-label="<?php esc_attr_e( 'Mobile navigation', 'vanaveda' ); ?>">
+<div id="mobile-drawer" hidden class="fixed inset-0 z-50 bg-on-surface/50 flex lg:hidden" style="z-index: 80;" role="dialog" aria-modal="true" aria-label="<?php esc_attr_e( 'Mobile navigation', 'vanaveda' ); ?>">
 	<nav aria-label="<?php esc_attr_e( 'Mobile menu', 'vanaveda' ); ?>" class="w-80 max-w-[85vw] min-h-screen bg-white p-6 flex flex-col gap-6 overflow-y-auto">
 		<div class="flex items-center justify-between border-b border-outline-variant pb-4">
 			<span class="font-headline font-semibold text-title-md text-primary tracking-tight"><?php echo esc_html( $brand_name ); ?></span>
