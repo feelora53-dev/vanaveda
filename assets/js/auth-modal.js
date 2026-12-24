@@ -205,6 +205,12 @@
   }
 
   function openModal() {
+    var md = document.getElementById('mobile-drawer');
+    if (md && !md.hasAttribute('hidden')) {
+      var mc = document.getElementById('mobile-menu-close');
+      if (mc) mc.click();
+      else md.setAttribute('hidden', '');
+    }
     lastTrigger = document.activeElement;
     modal.removeAttribute('hidden');
     document.documentElement.classList.add('vv-auth-lock');

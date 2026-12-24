@@ -3383,7 +3383,7 @@ html {
   gap: 14px;
   overflow-x: auto;
   overflow-y: hidden;
-  scroll-snap-type: x mandatory;
+  scroll-snap-type: x proximity;
   scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
@@ -3592,6 +3592,8 @@ html {
 
 .vv-video-rail-wrap {
   position: relative;
+  isolation: isolate;
+  z-index: 1;
 }
 
 .vv-video-side-arrow {
@@ -5388,6 +5390,9 @@ body.single-product .vv-ai-widget {
 }
 
 select.vv-min-input {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
   padding-right: 2.5rem !important;
   background-position: right 0.85rem center !important;
 }

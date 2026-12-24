@@ -98,7 +98,7 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 </div>
 
 <!-- Sticky Clean White Header with Mega Menus -->
-<header id="vv-site-header" class="sticky top-0 z-40 bg-white border-b border-outline-variant relative">
+<header id="vv-site-header" class="sticky top-0 z-50 bg-white border-b border-outline-variant" style="position: sticky; top: 0; z-index: 60;">
 	<!-- Desktop Single-Row Header -->
 	<div class="vv-header-inner hidden lg:flex vv-min-container py-3.5 items-center justify-between gap-6">
 		<!-- Brand Lockup -->
