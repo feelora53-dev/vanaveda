@@ -823,8 +823,8 @@ $ai_config = array(
 		wrap.className = 'vv-ai-msg is-bot';
 		var p = document.createElement('p');
 		p.textContent = (typeof onDone === 'function')
-			? 'Order place karne se pehle quick OTP Login / Register karein (Email ya 10-digit Mobile):'
-			: 'Login / Register (OTP): Apna Email ya 10-digit Mobile number daalein:';
+			? 'Order place karne se pehle quick Mobile OTP Login karein (10-digit Mobile):'
+			: 'Login / Register (Mobile OTP): Apna 10-digit Mobile number daalein:';
 		wrap.appendChild(p);
 
 		var af = document.createElement('form');
@@ -832,9 +832,14 @@ $ai_config = array(
 		af.noValidate = true;
 
 		var idIn = document.createElement('input');
-		idIn.type = 'text';
-		idIn.placeholder = 'Email (Gmail) or 10-digit Mobile *';
-		idIn.className = 'vv-ai-book-input';
+		idIn.type = 'tel';
+		idIn.inputMode = 'numeric';
+		idIn.maxLength = 10;
+		idIn.placeholder = '10-digit Mobile Number *';
+		idIn.className = 'vv-ai-book-input tabular-nums';
+		idIn.addEventListener('input', function() {
+			this.value = this.value.replace(/\D/g, '').slice(0, 10);
+		});
 
 		var otpIn = document.createElement('input');
 		otpIn.type = 'tel';
@@ -843,6 +848,9 @@ $ai_config = array(
 		otpIn.placeholder = 'Enter 6-digit OTP *';
 		otpIn.className = 'vv-ai-book-input tabular-nums';
 		otpIn.hidden = true;
+		otpIn.addEventListener('input', function() {
+			this.value = this.value.replace(/\D/g, '').slice(0, 6);
+		});
 
 		var errP = document.createElement('p');
 		errP.className = 'vv-ai-book-err';
@@ -864,8 +872,8 @@ $ai_config = array(
 			var gCfg = window.vanavedaConfig || {};
 			var ident = (idIn.value || '').trim();
 			errP.hidden = true;
-			if (!ident) {
-				errP.textContent = 'Please enter Email or 10-digit Mobile.'; errP.hidden = false; return;
+			if (!/^[0-9]{10}$/.test(ident)) {
+				errP.textContent = 'Please enter a valid 10-digit mobile number.'; errP.hidden = false; return;
 			}
 			if (!otpSent) {
 				sendBtn.disabled = true;
@@ -874,6 +882,7 @@ $ai_config = array(
 				fd.append('action', 'vanaveda_send_otp');
 				fd.append('nonce', gCfg.nonce || '');
 				fd.append('identifier', ident);
+				fd.append('channel', 'mobile');
 				fd.append('context', 'login');
 				fetch(gCfg.ajaxUrl || '/wp-admin/admin-ajax.php', { method: 'POST', body: fd, credentials: 'same-origin' })
 					.then(function(r) { return r.json(); })
@@ -900,7 +909,7 @@ $ai_config = array(
 					});
 			} else {
 				var code = (otpIn.value || '').replace(/\D/g, '');
-				if (code.length < 4) {
+				if (!/^[0-9]{6}$/.test(code)) {
 					errP.textContent = 'Please enter the 6-digit OTP.'; errP.hidden = false; return;
 				}
 				sendBtn.disabled = true;
@@ -909,6 +918,7 @@ $ai_config = array(
 				fd2.append('action', 'vanaveda_verify_otp');
 				fd2.append('nonce', gCfg.nonce || '');
 				fd2.append('identifier', ident);
+				fd2.append('channel', 'mobile');
 				fd2.append('code', code);
 				fd2.append('context', 'login');
 				fetch(gCfg.ajaxUrl || '/wp-admin/admin-ajax.php', { method: 'POST', body: fd2, credentials: 'same-origin' })
