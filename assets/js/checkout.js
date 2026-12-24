@@ -105,8 +105,11 @@
         var row = Array.isArray(data) ? data[0] : null;
         if (row && row.Status === 'Success' && Array.isArray(row.PostOffice) && row.PostOffice.length) {
           var po = row.PostOffice[0];
+          var areaVal = po.Block && po.Block !== 'NA' ? po.Block : (po.Name || '');
           var cityVal = po.District || po.Block || po.Name || '';
           var stateVal = po.State || '';
+          var areaInput = document.getElementById('billing_address_2');
+          if (areaInput && !areaInput.value.trim() && areaVal) areaInput.value = areaVal;
           if (cityInput && cityVal) cityInput.value = cityVal;
           if (stateVal) matchStateOption(stateVal);
           if (pinMsg) {
