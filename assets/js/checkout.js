@@ -2,8 +2,281 @@
   'use strict';
 
   var cfg = window.vanavedaConfig || {};
+  var wizard = document.querySelector('[data-vv-wizard]');
+  var currentStep = wizard ? parseInt(wizard.getAttribute('data-initial-step') || '1', 10) : 1;
+  var phoneVerified = wizard ? wizard.getAttribute('data-verified') === '1' : false;
 
-  // Populate address fields when selecting a saved address card
+  var tabs = wizard ? Array.prototype.slice.call(wizard.querySelectorAll('[data-vv-wiz-tab]')) : [];
+  var panes = wizard ? Array.prototype.slice.call(wizard.querySelectorAll('[data-vv-wiz-pane]')) : [];
+
+  var wizPhone = document.getElementById('vv-wiz-phone');
+  var wizPhoneChange = document.getElementById('vv-wiz-phone-change');
+  var wizOtpWrap = document.getElementById('vv-wiz-otp-wrap');
+  var wizOtpCode = document.getElementById('vv-wiz-otp-code');
+  var wizResend = document.getElementById('vv-wiz-resend');
+  var wizOtpMsg = document.getElementById('vv-wiz-otp-msg');
+  var wizStep1Btn = document.getElementById('vv-wiz-step1-btn');
+
+  var phoneInput = document.getElementById('billing_phone');
+  var emailInput = document.getElementById('billing_email');
+  var pinInput = document.getElementById('billing_postcode');
+  var cityInput = document.getElementById('billing_city');
+  var stateSelect = document.getElementById('billing_state');
+  var areaInput = document.getElementById('billing_address_2');
+  var pinMsg = document.getElementById('vv-pin-autofill-msg');
+
+  var verifiedLbl = document.getElementById('vv-wiz-verified-phone-lbl');
+  var topPhoneLbl = document.getElementById('vv-top-user-phone');
+  var topNameLbl = document.getElementById('vv-top-user-name');
+  var addrErr = document.getElementById('vv-wiz-addr-err');
+
+  function goToStep(step) {
+    currentStep = step;
+    panes.forEach(function (p) {
+      p.hidden = parseInt(p.getAttribute('data-vv-wiz-pane') || '0', 10) !== step;
+    });
+    tabs.forEach(function (t) {
+      var s = parseInt(t.getAttribute('data-vv-wiz-tab') || '0', 10);
+      t.classList.toggle('is-active', s === step);
+      t.classList.toggle('is-done', s < step || (s === 1 && phoneVerified));
+    });
+    if (step === 2 && pinInput && !pinInput.value.trim()) {
+      pinInput.focus();
+    } else if (step === 1 && wizPhone) {
+      wizPhone.focus();
+    }
+  }
+
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      var target = parseInt(tab.getAttribute('data-vv-wiz-tab') || '1', 10);
+      if (target === 1) {
+        goToStep(1);
+      } else if (target === 2 && (phoneVerified || currentStep >= 2)) {
+        goToStep(2);
+      } else if (target === 3 && currentStep === 3) {
+        goToStep(3);
+      }
+    });
+  });
+
+  // Step 1: Mobile OTP Auto-Send + WebOTP Autofill + Auto-Verify
+  var isSending = false;
+  var isVerifying = false;
+  var lastSentMobile = '';
+  var cooldownTimer = null;
+  var webOtpAbort = null;
+
+  function showOtpMsg(msg, isErr) {
+    if (!wizOtpMsg) return;
+    wizOtpMsg.hidden = !msg;
+    wizOtpMsg.textContent = msg || '';
+    wizOtpMsg.style.color = isErr ? '#9B2C23' : '#2D5A27';
+  }
+
+  function setStep1Label(txt, disabled) {
+    if (!wizStep1Btn) return;
+    var sp = wizStep1Btn.querySelector('span');
+    if (sp) sp.textContent = txt;
+    else wizStep1Btn.textContent = txt;
+    wizStep1Btn.disabled = !!disabled;
+  }
+
+  function postAjax(action, payload) {
+    var body = new URLSearchParams(Object.assign({ action: action, nonce: cfg.nonce || '' }, payload));
+    return fetch(cfg.ajaxUrl || '/wp-admin/admin-ajax.php', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+      body: body.toString()
+    }).then(function (r) { return r.json(); });
+  }
+
+  function startCooldown(secs) {
+    window.clearInterval(cooldownTimer);
+    var left = secs;
+    if (!wizResend) return;
+    wizResend.hidden = false;
+    wizResend.disabled = true;
+    wizResend.textContent = 'Resend OTP in ' + left + 's';
+    cooldownTimer = window.setInterval(function () {
+      left -= 1;
+      if (left <= 0) {
+        window.clearInterval(cooldownTimer);
+        wizResend.disabled = false;
+        wizResend.textContent = 'Resend OTP';
+      } else {
+        wizResend.textContent = 'Resend OTP in ' + left + 's';
+      }
+    }, 1000);
+  }
+
+  function stopWebOtp() {
+    if (webOtpAbort) { try { webOtpAbort.abort(); } catch (e) {} webOtpAbort = null; }
+  }
+
+  function startWebOtp() {
+    stopWebOtp();
+    if (!('OTPCredential' in window) || !navigator.credentials || typeof AbortController === 'undefined') return;
+    webOtpAbort = new AbortController();
+    navigator.credentials.get({ otp: { transport: ['sms'] }, signal: webOtpAbort.signal })
+      .then(function (otp) {
+        if (otp && otp.code && wizOtpCode) {
+          var digits = String(otp.code).replace(/\D/g, '').slice(0, 6);
+          if (digits.length === 6) {
+            wizOtpCode.value = digits;
+            verifyStep1Otp();
+          }
+        }
+      }).catch(function () {});
+  }
+
+  function sendStep1Otp(force) {
+    if (!wizPhone || isSending) return;
+    var val = wizPhone.value.trim();
+    if (!/^[6-9][0-9]{9}$/.test(val)) {
+      if (/^[0-9]{10}$/.test(val)) showOtpMsg('Enter a valid 10-digit Indian mobile number (starting with 6-9).', true);
+      return;
+    }
+    if (!force && lastSentMobile === val) return;
+
+    isSending = true;
+    showOtpMsg('', false);
+    setStep1Label('Sending OTP...', true);
+    wizPhone.readOnly = true;
+
+    postAjax('vanaveda_send_otp', { identifier: val, channel: 'mobile', context: 'login' })
+      .then(function (res) {
+        isSending = false;
+        if (res && res.success) {
+          lastSentMobile = val;
+          if (wizPhoneChange) wizPhoneChange.hidden = false;
+          if (wizOtpWrap) wizOtpWrap.hidden = false;
+          if (wizOtpCode) { wizOtpCode.value = ''; wizOtpCode.focus(); }
+          setStep1Label('Verify & Continue →', false);
+          showOtpMsg((res.data && res.data.message) || ('OTP sent to +91 ' + val), false);
+          startCooldown(30);
+          startWebOtp();
+        } else {
+          wizPhone.readOnly = false;
+          setStep1Label('Continue →', false);
+          showOtpMsg((res && res.data && res.data.message) || 'Could not send OTP.', true);
+        }
+      })
+      .catch(function () {
+        isSending = false;
+        wizPhone.readOnly = false;
+        setStep1Label('Continue →', false);
+        showOtpMsg('Network error. Please try again.', true);
+      });
+  }
+
+  function verifyStep1Otp() {
+    if (!wizPhone || !wizOtpCode || isVerifying) return;
+    var val = wizPhone.value.trim();
+    var code = wizOtpCode.value.trim();
+    if (!/^[6-9][0-9]{9}$/.test(val) || !/^[0-9]{6}$/.test(code)) return;
+
+    isVerifying = true;
+    showOtpMsg('', false);
+    setStep1Label('Verifying...', true);
+    wizOtpCode.readOnly = true;
+
+    postAjax('vanaveda_verify_otp', { identifier: val, channel: 'mobile', code: code, context: 'login' })
+      .then(function (res) {
+        isVerifying = false;
+        if (res && res.success) {
+          stopWebOtp();
+          window.clearInterval(cooldownTimer);
+          phoneVerified = true;
+          if (phoneInput) phoneInput.value = val;
+          if (verifiedLbl) verifiedLbl.textContent = '✓ +91 ' + val;
+          if (topPhoneLbl) topPhoneLbl.textContent = '+91 ' + val;
+          setStep1Label('Verified ✓', false);
+          goToStep(2);
+        } else {
+          wizOtpCode.readOnly = false;
+          wizOtpCode.select();
+          setStep1Label('Verify & Continue →', false);
+          showOtpMsg((res && res.data && res.data.message) || 'Invalid OTP. Please retry.', true);
+        }
+      })
+      .catch(function () {
+        isVerifying = false;
+        wizOtpCode.readOnly = false;
+        setStep1Label('Verify & Continue →', false);
+        showOtpMsg('Network error. Please try again.', true);
+      });
+  }
+
+  if (wizPhone) {
+    wizPhone.addEventListener('input', function () {
+      this.value = this.value.replace(/\D/g, '').slice(0, 10);
+      if (this.value.length === 10) sendStep1Otp(false);
+      else showOtpMsg('', false);
+    });
+  }
+
+  if (wizOtpCode) {
+    wizOtpCode.addEventListener('input', function () {
+      this.value = this.value.replace(/\D/g, '').slice(0, 6);
+      if (this.value.length === 6) verifyStep1Otp();
+    });
+  }
+
+  if (wizPhoneChange) {
+    wizPhoneChange.addEventListener('click', function () {
+      stopWebOtp();
+      window.clearInterval(cooldownTimer);
+      lastSentMobile = '';
+      if (wizPhone) { wizPhone.readOnly = false; wizPhone.select(); }
+      if (wizOtpWrap) wizOtpWrap.hidden = true;
+      wizPhoneChange.hidden = true;
+      setStep1Label('Continue →', false);
+      showOtpMsg('', false);
+    });
+  }
+
+  if (wizResend) {
+    wizResend.addEventListener('click', function () {
+      if (!wizResend.disabled) sendStep1Otp(true);
+    });
+  }
+
+  if (wizStep1Btn) {
+    wizStep1Btn.addEventListener('click', function () {
+      if (phoneVerified) {
+        goToStep(2);
+        return;
+      }
+      if (!wizOtpWrap || wizOtpWrap.hidden) {
+        var v = wizPhone ? wizPhone.value.trim() : '';
+        if (!/^[6-9][0-9]{9}$/.test(v)) {
+          showOtpMsg('Please enter a valid 10-digit Indian mobile number.', true);
+          if (wizPhone) wizPhone.focus();
+          return;
+        }
+        sendStep1Otp(false);
+      } else {
+        var c = wizOtpCode ? wizOtpCode.value.trim() : '';
+        if (!/^[0-9]{6}$/.test(c)) {
+          showOtpMsg('Please enter the 6-digit OTP.', true);
+          if (wizOtpCode) wizOtpCode.focus();
+          return;
+        }
+        verifyStep1Otp();
+      }
+    });
+  }
+
+  var editPhoneBtn = document.getElementById('vv-wiz-edit-phone');
+  if (editPhoneBtn) {
+    editPhoneBtn.addEventListener('click', function () {
+      goToStep(1);
+    });
+  }
+
+  // Saved address picker
   document.querySelectorAll('.vv-saved-addr-radio').forEach(function (radio) {
     radio.addEventListener('change', function () {
       if (!radio.checked) return;
@@ -13,58 +286,23 @@
         var fn = document.getElementById('billing_first_name');
         var ln = document.getElementById('billing_last_name');
         var st = document.getElementById('billing_address_1');
-        var ct = document.getElementById('billing_city');
-        var pc = document.getElementById('billing_postcode');
-        var ph = document.getElementById('billing_phone');
         if (fn && names[0]) fn.value = names[0];
         if (ln) ln.value = names.slice(1).join(' ');
         if (st && addr.address) st.value = addr.address;
-        if (ct && addr.city) ct.value = addr.city;
-        if (pc && addr.postcode) pc.value = addr.postcode;
-        if (ph && addr.phone) ph.value = addr.phone;
-      } catch (err) {
-        // Ignore malformed JSON
-      }
+        if (cityInput && addr.city) cityInput.value = addr.city;
+        if (pinInput && addr.postcode) pinInput.value = addr.postcode;
+        if (phoneInput && addr.phone) phoneInput.value = String(addr.phone).replace(/\D/g, '').slice(-10);
+      } catch (err) {}
     });
   });
-
-  // Payment method panel visibility
-  document.querySelectorAll('input[name="payment_method"]').forEach(function (radio) {
-    radio.addEventListener('change', function () {
-      document.querySelectorAll('.payment_box').forEach(function (box) {
-        box.style.display = box.classList.contains('payment_method_' + radio.value) ? 'block' : 'none';
-      });
-    });
-  });
-
-  // Checkout Mobile OTP Send & Verify (Mobile-first)
-  var checkoutOtpChannel = 'mobile';
-  var sendOtpBtn = document.getElementById('checkout-send-otp-btn');
-  var verifyOtpBtn = document.getElementById('checkout-verify-otp-btn');
-  var otpMsg = document.getElementById('checkout-otp-msg');
-  var phoneInput = document.getElementById('billing_phone');
-  var emailInput = document.getElementById('billing_email');
-  var otpCodeInput = document.getElementById('checkout-otp-code');
 
   if (phoneInput) {
     phoneInput.addEventListener('input', function () {
       this.value = this.value.replace(/\D/g, '').slice(0, 10);
     });
   }
-  if (otpCodeInput) {
-    otpCodeInput.addEventListener('input', function () {
-      this.value = this.value.replace(/\D/g, '').slice(0, 6);
-      if (this.value.length === 6 && verifyOtpBtn && !verifyOtpBtn.disabled) {
-        verifyOtpBtn.click();
-      }
-    });
-  }
 
-  // PIN Code -> Auto-fill City & State via India Post API
-  var pinInput = document.getElementById('billing_postcode');
-  var cityInput = document.getElementById('billing_city');
-  var stateSelect = document.getElementById('billing_state');
-  var pinMsg = document.getElementById('vv-pin-autofill-msg');
+  // PIN Code -> Auto-fill Area, City & State
   var lastPinLookedUp = '';
 
   function matchStateOption(stateName) {
@@ -108,7 +346,6 @@
           var areaVal = po.Block && po.Block !== 'NA' ? po.Block : (po.Name || '');
           var cityVal = po.District || po.Block || po.Name || '';
           var stateVal = po.State || '';
-          var areaInput = document.getElementById('billing_address_2');
           if (areaInput && !areaInput.value.trim() && areaVal) areaInput.value = areaVal;
           if (cityInput && cityVal) cityInput.value = cityVal;
           if (stateVal) matchStateOption(stateVal);
@@ -117,12 +354,10 @@
             pinMsg.textContent = cityVal + (stateVal ? ', ' + stateVal : '') + ' ✓';
             pinMsg.style.color = '#2D5A27';
           }
-          if (window.jQuery) {
-            window.jQuery(document.body).trigger('update_checkout');
-          }
+          if (window.jQuery) window.jQuery(document.body).trigger('update_checkout');
         } else if (pinMsg) {
           pinMsg.hidden = false;
-          pinMsg.textContent = 'Could not auto-detect PIN. Please enter City & State.';
+          pinMsg.textContent = 'Enter City & State manually.';
           pinMsg.style.color = '#9B2C23';
         }
       })
@@ -134,142 +369,71 @@
   if (pinInput) {
     pinInput.addEventListener('input', function () {
       this.value = this.value.replace(/\D/g, '').slice(0, 6);
-      if (this.value.length === 6) {
-        lookupPin(this.value);
-      } else if (pinMsg) {
-        pinMsg.hidden = true;
-      }
+      if (this.value.length === 6) lookupPin(this.value);
+      else if (pinMsg) pinMsg.hidden = true;
     });
     if (/^[1-9][0-9]{5}$/.test((pinInput.value || '').trim()) && cityInput && !cityInput.value.trim()) {
       lookupPin(pinInput.value.trim());
     }
   }
 
-  function getCheckoutIdentifier() {
-    return checkoutOtpChannel === 'email'
-      ? (emailInput ? emailInput.value.trim() : '')
-      : (phoneInput ? phoneInput.value.trim() : '');
-  }
-
-  function validCheckoutIdentifier(val) {
-    if (checkoutOtpChannel === 'email') {
-      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
-    }
-    return /^[0-9]{10}$/.test(val.replace(/[^0-9]/g, '').slice(-10));
-  }
-
-  document.querySelectorAll('[data-checkout-otp-channel]').forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      checkoutOtpChannel = btn.getAttribute('data-checkout-otp-channel') === 'mobile' ? 'mobile' : 'email';
-      document.querySelectorAll('[data-checkout-otp-channel]').forEach(function (b) {
-        b.classList.toggle('is-active', b.getAttribute('data-checkout-otp-channel') === checkoutOtpChannel);
-      });
-      if (sendOtpBtn) {
-        sendOtpBtn.textContent = checkoutOtpChannel === 'email' ? 'Send Email OTP' : 'Send SMS OTP';
-      }
-      if (otpMsg) otpMsg.hidden = true;
-    });
-  });
-
-  if (sendOtpBtn && cfg.ajaxUrl) {
-    sendOtpBtn.addEventListener('click', function () {
-      var identifier = getCheckoutIdentifier();
-      if (!validCheckoutIdentifier(identifier)) {
-        if (otpMsg) {
-          otpMsg.hidden = false;
-          otpMsg.textContent = checkoutOtpChannel === 'email'
-            ? 'Please enter a valid Email address above first.'
-            : 'Please enter a valid 10-digit Mobile number above first.';
-          otpMsg.classList.remove('text-primary');
-          otpMsg.classList.add('text-error');
+  // Step 2 -> Step 3 validation & summary population
+  var toPaymentBtn = document.getElementById('vv-wiz-to-payment');
+  if (toPaymentBtn) {
+    toPaymentBtn.addEventListener('click', function () {
+      var fn = document.getElementById('billing_first_name');
+      var ln = document.getElementById('billing_last_name');
+      var a1 = document.getElementById('billing_address_1');
+      var checks = [
+        { el: pinInput, ok: pinInput && /^[1-9][0-9]{5}$/.test(pinInput.value.trim()), msg: 'Please enter a valid 6-digit Pincode.' },
+        { el: phoneInput, ok: phoneInput && /^[6-9][0-9]{9}$/.test(phoneInput.value.trim()), msg: 'Please enter a valid 10-digit mobile number.' },
+        { el: fn, ok: fn && fn.value.trim().length > 0, msg: 'Please enter your First name.' },
+        { el: ln, ok: ln && ln.value.trim().length > 0, msg: 'Please enter your Last name.' },
+        { el: a1, ok: a1 && a1.value.trim().length > 0, msg: 'Please enter your House / Flat / Building.' },
+        { el: cityInput, ok: cityInput && cityInput.value.trim().length > 0, msg: 'Please enter your City.' },
+        { el: stateSelect, ok: stateSelect && stateSelect.value.trim().length > 0, msg: 'Please select your State.' }
+      ];
+      for (var i = 0; i < checks.length; i++) {
+        if (!checks[i].ok) {
+          if (addrErr) { addrErr.hidden = false; addrErr.textContent = checks[i].msg; }
+          if (checks[i].el) checks[i].el.focus();
+          return;
         }
-        return;
       }
-      sendOtpBtn.disabled = true;
-      var fd = new FormData();
-      fd.append('action', 'vanaveda_send_otp');
-      fd.append('nonce', cfg.nonce || '');
-      fd.append('identifier', identifier);
-      fd.append('channel', checkoutOtpChannel);
-      fd.append('context', 'checkout');
-      fetch(cfg.ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' })
-        .then(function (r) { return r.json(); })
-        .then(function (res) {
-          sendOtpBtn.disabled = false;
-          if (otpMsg && res && res.data) {
-            otpMsg.hidden = false;
-            otpMsg.textContent = res.data.message;
-            otpMsg.classList.toggle('text-primary', !!(res && res.success));
-            otpMsg.classList.toggle('text-error', !(res && res.success));
-          }
-        })
-        .catch(function () {
-          sendOtpBtn.disabled = false;
-          if (otpMsg) {
-            otpMsg.hidden = false;
-            otpMsg.textContent = 'Network error. Please try again.';
-            otpMsg.classList.remove('text-primary');
-            otpMsg.classList.add('text-error');
-          }
-        });
+      if (addrErr) addrErr.hidden = true;
+
+      var fullName = fn.value.trim() + ' ' + ln.value.trim();
+      var stateTxt = stateSelect.options[stateSelect.selectedIndex] ? stateSelect.options[stateSelect.selectedIndex].text : stateSelect.value;
+      var fullAddr = [a1.value.trim(), areaInput ? areaInput.value.trim() : '', cityInput.value.trim(), stateTxt + ' — ' + pinInput.value.trim()].filter(Boolean).join(', ');
+      var typeRadio = document.querySelector('input[name="vv_address_type"]:checked');
+
+      var sumType = document.getElementById('vv-wiz-sum-type');
+      var sumName = document.getElementById('vv-wiz-sum-name');
+      var sumAddr = document.getElementById('vv-wiz-sum-addr');
+      var sumPhone = document.getElementById('vv-wiz-sum-phone');
+      if (sumType) sumType.textContent = typeRadio ? typeRadio.value : 'Home';
+      if (sumName) sumName.textContent = fullName;
+      if (sumAddr) sumAddr.textContent = fullAddr;
+      if (sumPhone) sumPhone.textContent = '+91 ' + phoneInput.value.trim();
+      if (topNameLbl) topNameLbl.textContent = fullName;
+      if (topPhoneLbl) topPhoneLbl.textContent = '+91 ' + phoneInput.value.trim();
+
+      goToStep(3);
     });
   }
 
-  if (verifyOtpBtn && cfg.ajaxUrl) {
-    verifyOtpBtn.addEventListener('click', function () {
-      var identifier = getCheckoutIdentifier();
-      var code = document.getElementById('checkout-otp-code');
-      var codeVal = code ? code.value.trim() : '';
-      if (!validCheckoutIdentifier(identifier) || !/^[0-9]{6}$/.test(codeVal)) {
-        if (otpMsg) {
-          otpMsg.hidden = false;
-          otpMsg.textContent = 'Please enter your contact detail above and 6-digit OTP.';
-          otpMsg.classList.remove('text-primary');
-          otpMsg.classList.add('text-error');
-        }
-        return;
-      }
-      verifyOtpBtn.disabled = true;
-      var fd = new FormData();
-      fd.append('action', 'vanaveda_verify_otp');
-      fd.append('nonce', cfg.nonce || '');
-      fd.append('identifier', identifier);
-      fd.append('channel', checkoutOtpChannel);
-      fd.append('code', codeVal);
-      fd.append('context', 'checkout');
-      fetch(cfg.ajaxUrl, { method: 'POST', body: fd, credentials: 'same-origin' })
-        .then(function (r) { return r.json(); })
-        .then(function (res) {
-          verifyOtpBtn.disabled = false;
-          if (res && res.success) {
-            var badge = document.getElementById('otp-verified-badge');
-            var row = document.getElementById('otp-input-row');
-            var sw = document.querySelector('.vv-checkout-otp-switch');
-            if (badge) badge.hidden = false;
-            if (row) row.hidden = true;
-            if (sw) sw.hidden = true;
-            if (otpMsg) {
-              otpMsg.hidden = false;
-              otpMsg.classList.remove('text-error');
-              otpMsg.classList.add('text-primary');
-              otpMsg.textContent = (res.data && res.data.message) || 'Verified.';
-            }
-          } else if (otpMsg && res && res.data) {
-            otpMsg.hidden = false;
-            otpMsg.classList.remove('text-primary');
-            otpMsg.classList.add('text-error');
-            otpMsg.textContent = res.data.message;
-          }
-        })
-        .catch(function () {
-          verifyOtpBtn.disabled = false;
-          if (otpMsg) {
-            otpMsg.hidden = false;
-            otpMsg.textContent = 'Network error. Please try again.';
-            otpMsg.classList.remove('text-primary');
-            otpMsg.classList.add('text-error');
-          }
-        });
+  var editAddrBtn = document.getElementById('vv-wiz-edit-addr');
+  if (editAddrBtn) {
+    editAddrBtn.addEventListener('click', function () {
+      goToStep(2);
+    });
+  }
+
+  var proxyPlaceOrder = document.getElementById('vv-wiz-place-order-proxy');
+  if (proxyPlaceOrder) {
+    proxyPlaceOrder.addEventListener('click', function () {
+      var realBtn = document.getElementById('place_order');
+      if (realBtn) realBtn.click();
     });
   }
 
@@ -281,11 +445,7 @@
     couponBtn.addEventListener('click', function () {
       var code = (couponInput.value || '').trim();
       if (!code) {
-        if (couponMsg) {
-          couponMsg.hidden = false;
-          couponMsg.textContent = 'Enter a coupon code.';
-          couponMsg.style.color = '#9B2C23';
-        }
+        if (couponMsg) { couponMsg.hidden = false; couponMsg.textContent = 'Enter a coupon code.'; couponMsg.style.color = '#9B2C23'; }
         return;
       }
       var wcUrl = (cfg.wcCartAjaxUrl || '/?wc-ajax=%%endpoint%%').replace('%%endpoint%%', 'apply_coupon');
@@ -309,13 +469,9 @@
             couponMsg.textContent = txt;
             couponMsg.style.color = /error|not exist|invalid|sorry|removed/i.test(txt) ? '#9B2C23' : '#2D5A27';
           }
-          if (window.jQuery) {
-            window.jQuery(document.body).trigger('update_checkout');
-          }
+          if (window.jQuery) window.jQuery(document.body).trigger('update_checkout');
         })
-        .catch(function () {
-          couponBtn.disabled = false;
-        });
+        .catch(function () { couponBtn.disabled = false; });
     });
   }
 
