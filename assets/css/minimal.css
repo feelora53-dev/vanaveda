@@ -5507,3 +5507,12 @@ select.vv-min-input {
   background: #2D5A27;
   color: #FFFFFF;
 }
+
+.vv-appt-dialog {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.vv-appt-dialog::-webkit-scrollbar {
+  display: none;
+}

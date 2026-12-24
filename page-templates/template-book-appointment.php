@@ -359,14 +359,14 @@ $time_slots  = array( '10:00 AM', '11:30 AM', '01:00 PM', '03:00 PM', '04:30 PM'
 	<!-- Consultation Booking Modal (opened by Book Consultation / Book Your Slot) -->
 	<div id="vv-appt-modal" hidden role="dialog" aria-modal="true" aria-labelledby="vv-appt-modal-title" style="position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 20px;">
 		<div data-appt-close style="position: absolute; inset: 0; background: rgba(14, 26, 13, 0.72); backdrop-filter: blur(4px);"></div>
-		<div class="relative z-10 overflow-y-auto rounded-2xl bg-white border border-outline-variant p-5 sm:p-6 shadow-2xl" style="width: 100%; max-width: 600px; max-height: calc(100vh - 40px);">
+		<div class="vv-appt-dialog relative z-10 overflow-y-auto rounded-2xl bg-white border border-outline-variant p-4 sm:p-5 shadow-2xl" style="width: 100%; max-width: 600px; max-height: calc(100vh - 28px); overscroll-behavior: contain;">
 			<button type="button" data-appt-close aria-label="<?php esc_attr_e( 'Close booking modal', 'vanaveda' ); ?>" style="position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; border-radius: 9999px; border: 1px solid #DCE3D7; background: #FFFFFF; color: #1E3A1F; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
 				<?php echo vanaveda_icon( 'close', 'text-[19px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 			</button>
 			<span class="vv-min-eyebrow"><?php esc_html_e( 'Book Slot', 'vanaveda' ); ?></span>
-			<h2 id="vv-appt-modal-title" class="font-headline text-headline-sm text-on-surface mt-0.5 mb-4 pr-10"><?php esc_html_e( 'Pick Date & Time', 'vanaveda' ); ?></h2>
+			<h2 id="vv-appt-modal-title" class="font-headline text-headline-sm text-on-surface mt-0.5 mb-2.5 pr-10"><?php esc_html_e( 'Pick Date & Time', 'vanaveda' ); ?></h2>
 
-			<form id="vv-book-appointment-form" class="space-y-3.5" novalidate>
+			<form id="vv-book-appointment-form" class="space-y-2.5" novalidate>
 				<input type="hidden" id="vv-appt-specialist" name="specialist" value="">
 				<div id="vv-appt-specialist-card" class="flex items-center gap-3 p-3 rounded-xl bg-[#FAF8F3] border border-[#DCE3D7]">
 					<div id="vv-appt-spec-avatar" class="w-12 h-12 rounded-full overflow-hidden bg-[#EEF4EA] text-[#1E3A1F] font-semibold text-base flex items-center justify-center shrink-0 border border-[#DCE3D7]">
