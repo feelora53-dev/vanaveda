@@ -1117,8 +1117,8 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 					var iframe = document.createElement('iframe');
 					iframe.className = 'vv-video-iframe is-bg-reel';
 					iframe.id = 'vv-reel-iframe-' + idx;
-					iframe.setAttribute('width', '100%');
-					iframe.setAttribute('height', '100%');
+					iframe.setAttribute('width', String(Math.round(frame.clientWidth) || 258));
+					iframe.setAttribute('height', String(Math.round(frame.clientHeight) || 458));
 					iframe.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;';
 					iframe.src = src + originParam;
 					iframe.title = frame.getAttribute('data-video-title') || 'Video';
