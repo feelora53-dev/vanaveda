@@ -60,36 +60,42 @@ $saved_addresses = vanaveda_get_saved_addresses();
 								<label for="billing_phone" class="vv-checkout-label"><?php esc_html_e( 'Mobile Number *', 'vanaveda' ); ?></label>
 								<div class="vv-checkout-phone">
 									<span class="vv-checkout-prefix">+91</span>
-									<input id="billing_phone" name="billing_phone" type="tel" required value="<?php echo esc_attr( $checkout->get_value( 'billing_phone' ) ); ?>" placeholder="<?php esc_attr_e( '10-digit mobile number', 'vanaveda' ); ?>" class="vv-checkout-input tabular-nums">
+									<input id="billing_phone" name="billing_phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national" required value="<?php echo esc_attr( preg_replace( '/\D+/', '', (string) $checkout->get_value( 'billing_phone' ) ) ); ?>" placeholder="<?php esc_attr_e( '10-digit mobile number', 'vanaveda' ); ?>" class="vv-checkout-input tabular-nums">
 								</div>
 							</div>
 
 							<div class="vv-checkout-field">
-								<label for="billing_email" class="vv-checkout-label"><?php esc_html_e( 'Email Address *', 'vanaveda' ); ?></label>
-								<input id="billing_email" name="billing_email" type="email" required value="<?php echo esc_attr( $checkout->get_value( 'billing_email' ) ); ?>" placeholder="you@domain.in" class="vv-checkout-input">
+								<label for="billing_email" class="vv-checkout-label"><?php esc_html_e( 'Email Address (Optional)', 'vanaveda' ); ?></label>
+								<?php
+								$raw_email = (string) $checkout->get_value( 'billing_email' );
+								$show_email = ( false !== strpos( $raw_email, '@phone.namoayurveda.local' ) ) ? '' : $raw_email;
+								?>
+								<input id="billing_email" name="billing_email" type="email" value="<?php echo esc_attr( $show_email ); ?>" placeholder="you@domain.in (optional)" class="vv-checkout-input">
 							</div>
 						</div>
 
+						<?php $already_verified = is_user_logged_in() && '' !== trim( (string) $checkout->get_value( 'billing_phone' ) ); ?>
 						<div class="vv-checkout-otp">
 							<div class="vv-checkout-otp-head">
 								<div>
-									<span class="vv-checkout-otp-title"><?php esc_html_e( 'Verify via Mobile or Email (Gmail) OTP (Optional)', 'vanaveda' ); ?></span>
-									<span id="otp-status-text" class="vv-checkout-otp-sub"><?php esc_html_e( 'Verify with SMS OTP (when SMS API active) or instant Email / Gmail OTP.', 'vanaveda' ); ?></span>
+									<span class="vv-checkout-otp-title"><?php esc_html_e( 'Mobile OTP Verification', 'vanaveda' ); ?></span>
+									<span id="otp-status-text" class="vv-checkout-otp-sub">
+										<?php echo $already_verified ? esc_html__( 'Mobile number verified with your account.', 'vanaveda' ) : esc_html__( 'Enter your 10-digit mobile number to receive an instant SMS OTP.', 'vanaveda' ); ?>
+									</span>
 								</div>
-								<span id="otp-verified-badge" hidden class="vv-checkout-verified">
+								<span id="otp-verified-badge" <?php echo $already_verified ? '' : 'hidden'; ?> class="vv-checkout-verified">
 									<?php echo vanaveda_icon( 'check_circle', 'text-[14px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 									<span><?php esc_html_e( 'Verified', 'vanaveda' ); ?></span>
 								</span>
 							</div>
 
-							<div class="vv-checkout-otp-switch" role="group" aria-label="<?php esc_attr_e( 'Checkout OTP channel', 'vanaveda' ); ?>">
-								<button type="button" class="vv-checkout-otp-pill" data-checkout-otp-channel="mobile"><?php esc_html_e( 'Mobile OTP', 'vanaveda' ); ?></button>
-								<button type="button" class="vv-checkout-otp-pill is-active" data-checkout-otp-channel="email"><?php esc_html_e( 'Email (Gmail) OTP', 'vanaveda' ); ?></button>
+							<div class="vv-checkout-otp-switch" hidden role="group" aria-label="<?php esc_attr_e( 'Checkout OTP channel', 'vanaveda' ); ?>">
+								<button type="button" class="vv-checkout-otp-pill is-active" data-checkout-otp-channel="mobile"><?php esc_html_e( 'Mobile OTP', 'vanaveda' ); ?></button>
 							</div>
 
-							<div id="otp-input-row" class="vv-checkout-otp-row">
-								<input id="checkout-otp-code" type="text" inputmode="numeric" maxlength="6" placeholder="<?php esc_attr_e( '6-digit OTP', 'vanaveda' ); ?>" class="vv-checkout-input vv-checkout-otp-input tabular-nums">
-								<button id="checkout-send-otp-btn" type="button" class="vv-checkout-btn vv-checkout-btn-outline"><?php esc_html_e( 'Send Email OTP', 'vanaveda' ); ?></button>
+							<div id="otp-input-row" <?php echo $already_verified ? 'hidden' : ''; ?> class="vv-checkout-otp-row">
+								<input id="checkout-otp-code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="<?php esc_attr_e( '6-digit OTP', 'vanaveda' ); ?>" class="vv-checkout-input vv-checkout-otp-input tabular-nums">
+								<button id="checkout-send-otp-btn" type="button" class="vv-checkout-btn vv-checkout-btn-outline"><?php esc_html_e( 'Send OTP', 'vanaveda' ); ?></button>
 								<button id="checkout-verify-otp-btn" type="button" class="vv-checkout-btn vv-checkout-btn-primary"><?php esc_html_e( 'Verify OTP', 'vanaveda' ); ?></button>
 							</div>
 							<p id="checkout-otp-msg" hidden class="vv-checkout-otp-msg"></p>
@@ -133,17 +139,18 @@ $saved_addresses = vanaveda_get_saved_addresses();
 								<label for="billing_last_name" class="vv-checkout-label"><?php esc_html_e( 'Last Name *', 'vanaveda' ); ?></label>
 								<input id="billing_last_name" name="billing_last_name" type="text" required value="<?php echo esc_attr( $checkout->get_value( 'billing_last_name' ) ); ?>" class="vv-checkout-input">
 							</div>
-							<div class="vv-checkout-field vv-checkout-field-full">
-								<label for="billing_address_1" class="vv-checkout-label"><?php esc_html_e( 'Flat / House No., Building, Street *', 'vanaveda' ); ?></label>
-								<input id="billing_address_1" name="billing_address_1" type="text" required value="<?php echo esc_attr( $checkout->get_value( 'billing_address_1' ) ); ?>" class="vv-checkout-input">
+							<div class="vv-checkout-field">
+								<label for="billing_postcode" class="vv-checkout-label"><?php esc_html_e( 'PIN Code *', 'vanaveda' ); ?></label>
+								<input id="billing_postcode" name="billing_postcode" type="tel" inputmode="numeric" maxlength="6" required value="<?php echo esc_attr( $checkout->get_value( 'billing_postcode' ) ); ?>" placeholder="<?php esc_attr_e( '6-digit PIN (auto-fills City & State)', 'vanaveda' ); ?>" class="vv-checkout-input tabular-nums">
+								<span id="vv-pin-autofill-msg" hidden class="vv-checkout-otp-sub"></span>
 							</div>
 							<div class="vv-checkout-field">
 								<label for="billing_city" class="vv-checkout-label"><?php esc_html_e( 'City / Town *', 'vanaveda' ); ?></label>
 								<input id="billing_city" name="billing_city" type="text" required value="<?php echo esc_attr( $checkout->get_value( 'billing_city' ) ); ?>" class="vv-checkout-input">
 							</div>
-							<div class="vv-checkout-field">
-								<label for="billing_postcode" class="vv-checkout-label"><?php esc_html_e( 'PIN Code *', 'vanaveda' ); ?></label>
-								<input id="billing_postcode" name="billing_postcode" type="text" maxlength="6" required value="<?php echo esc_attr( $checkout->get_value( 'billing_postcode' ) ); ?>" class="vv-checkout-input tabular-nums">
+							<div class="vv-checkout-field vv-checkout-field-full">
+								<label for="billing_address_1" class="vv-checkout-label"><?php esc_html_e( 'Flat / House No., Building, Street *', 'vanaveda' ); ?></label>
+								<input id="billing_address_1" name="billing_address_1" type="text" required value="<?php echo esc_attr( $checkout->get_value( 'billing_address_1' ) ); ?>" class="vv-checkout-input">
 							</div>
 							<div class="vv-checkout-field vv-checkout-field-full">
 								<label for="billing_state" class="vv-checkout-label"><?php esc_html_e( 'State *', 'vanaveda' ); ?></label>

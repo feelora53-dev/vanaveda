@@ -37,13 +37,110 @@
     });
   });
 
-  // Checkout Mobile / Email OTP Send & Verify
-  var checkoutOtpChannel = 'email';
+  // Checkout Mobile OTP Send & Verify (Mobile-first)
+  var checkoutOtpChannel = 'mobile';
   var sendOtpBtn = document.getElementById('checkout-send-otp-btn');
   var verifyOtpBtn = document.getElementById('checkout-verify-otp-btn');
   var otpMsg = document.getElementById('checkout-otp-msg');
   var phoneInput = document.getElementById('billing_phone');
   var emailInput = document.getElementById('billing_email');
+  var otpCodeInput = document.getElementById('checkout-otp-code');
+
+  if (phoneInput) {
+    phoneInput.addEventListener('input', function () {
+      this.value = this.value.replace(/\D/g, '').slice(0, 10);
+    });
+  }
+  if (otpCodeInput) {
+    otpCodeInput.addEventListener('input', function () {
+      this.value = this.value.replace(/\D/g, '').slice(0, 6);
+      if (this.value.length === 6 && verifyOtpBtn && !verifyOtpBtn.disabled) {
+        verifyOtpBtn.click();
+      }
+    });
+  }
+
+  // PIN Code -> Auto-fill City & State via India Post API
+  var pinInput = document.getElementById('billing_postcode');
+  var cityInput = document.getElementById('billing_city');
+  var stateSelect = document.getElementById('billing_state');
+  var pinMsg = document.getElementById('vv-pin-autofill-msg');
+  var lastPinLookedUp = '';
+
+  function matchStateOption(stateName) {
+    if (!stateSelect || !stateName) return;
+    var norm = stateName.trim().toLowerCase();
+    var aliases = {
+      'nct of delhi': 'delhi',
+      'orissa': 'odisha',
+      'jammu & kashmir': 'jammu and kashmir',
+      'andaman & nicobar islands': 'andaman and nicobar islands',
+      'dadra and nagar haveli and daman and diu': 'dadra and nagar haveli'
+    };
+    var target = aliases[norm] || norm;
+    Array.prototype.some.call(stateSelect.options, function (opt) {
+      var txt = (opt.text || '').trim().toLowerCase();
+      if (txt === target || txt.indexOf(target) !== -1 || target.indexOf(txt) !== -1) {
+        if (opt.value) {
+          stateSelect.value = opt.value;
+          stateSelect.dispatchEvent(new Event('change', { bubbles: true }));
+          return true;
+        }
+      }
+      return false;
+    });
+  }
+
+  function lookupPin(pin) {
+    if (!/^[1-9][0-9]{5}$/.test(pin) || pin === lastPinLookedUp) return;
+    lastPinLookedUp = pin;
+    if (pinMsg) {
+      pinMsg.hidden = false;
+      pinMsg.textContent = 'Detecting city & state...';
+      pinMsg.style.color = '#5F6E5F';
+    }
+    fetch('https://api.postalpincode.in/pincode/' + pin)
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        var row = Array.isArray(data) ? data[0] : null;
+        if (row && row.Status === 'Success' && Array.isArray(row.PostOffice) && row.PostOffice.length) {
+          var po = row.PostOffice[0];
+          var cityVal = po.District || po.Block || po.Name || '';
+          var stateVal = po.State || '';
+          if (cityInput && cityVal) cityInput.value = cityVal;
+          if (stateVal) matchStateOption(stateVal);
+          if (pinMsg) {
+            pinMsg.hidden = false;
+            pinMsg.textContent = cityVal + (stateVal ? ', ' + stateVal : '') + ' ✓';
+            pinMsg.style.color = '#2D5A27';
+          }
+          if (window.jQuery) {
+            window.jQuery(document.body).trigger('update_checkout');
+          }
+        } else if (pinMsg) {
+          pinMsg.hidden = false;
+          pinMsg.textContent = 'Could not auto-detect PIN. Please enter City & State.';
+          pinMsg.style.color = '#9B2C23';
+        }
+      })
+      .catch(function () {
+        if (pinMsg) pinMsg.hidden = true;
+      });
+  }
+
+  if (pinInput) {
+    pinInput.addEventListener('input', function () {
+      this.value = this.value.replace(/\D/g, '').slice(0, 6);
+      if (this.value.length === 6) {
+        lookupPin(this.value);
+      } else if (pinMsg) {
+        pinMsg.hidden = true;
+      }
+    });
+    if (/^[1-9][0-9]{5}$/.test((pinInput.value || '').trim()) && cityInput && !cityInput.value.trim()) {
+      lookupPin(pinInput.value.trim());
+    }
+  }
 
   function getCheckoutIdentifier() {
     return checkoutOtpChannel === 'email'
@@ -173,12 +270,15 @@
     });
   }
 
-  // Show processing overlay when submitting checkout form
+  // Show processing overlay when submitting checkout form (auto-fill synthetic email if left blank)
   var checkoutForm = document.querySelector('form.woocommerce-checkout');
   var overlay = document.getElementById('payment-processing-overlay');
-  if (checkoutForm && overlay) {
+  if (checkoutForm) {
     checkoutForm.addEventListener('submit', function () {
-      if (checkoutForm.checkValidity()) {
+      if (emailInput && !emailInput.value.trim() && phoneInput && /^[0-9]{10}$/.test(phoneInput.value.trim())) {
+        emailInput.value = 'mobile_' + phoneInput.value.trim() + '@phone.namoayurveda.local';
+      }
+      if (overlay && checkoutForm.checkValidity()) {
         overlay.removeAttribute('hidden');
       }
     });
