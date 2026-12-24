@@ -3629,6 +3629,7 @@ html {
   height: 100%;
   object-fit: cover;
   display: block;
+  transition: opacity 300ms ease;
 }
 
 .vv-video-iframe.is-bg-reel {
@@ -3637,6 +3638,10 @@ html {
   opacity: 0;
   transition: opacity 350ms ease;
   pointer-events: none;
+}
+
+.vv-video-frame.is-playing .vv-video-poster {
+  opacity: 0;
 }
 
 .vv-video-frame.is-playing .vv-video-iframe.is-bg-reel {
