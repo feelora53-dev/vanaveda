@@ -273,6 +273,52 @@
     });
   }
 
+  // Inline Discount Coupon Apply via WooCommerce AJAX
+  var couponBtn = document.getElementById('vv-checkout-coupon-btn');
+  var couponInput = document.getElementById('vv-checkout-coupon-input');
+  var couponMsg = document.getElementById('vv-checkout-coupon-msg');
+  if (couponBtn && couponInput) {
+    couponBtn.addEventListener('click', function () {
+      var code = (couponInput.value || '').trim();
+      if (!code) {
+        if (couponMsg) {
+          couponMsg.hidden = false;
+          couponMsg.textContent = 'Enter a coupon code.';
+          couponMsg.style.color = '#9B2C23';
+        }
+        return;
+      }
+      var wcUrl = (cfg.wcCartAjaxUrl || '/?wc-ajax=%%endpoint%%').replace('%%endpoint%%', 'apply_coupon');
+      var sec = (window.wc_checkout_params && window.wc_checkout_params.apply_coupon_nonce) ? window.wc_checkout_params.apply_coupon_nonce : '';
+      var body = new URLSearchParams({ coupon_code: code, security: sec });
+      couponBtn.disabled = true;
+      fetch(wcUrl, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+        body: body.toString()
+      })
+        .then(function (r) { return r.text(); })
+        .then(function (html) {
+          couponBtn.disabled = false;
+          var tmp = document.createElement('div');
+          tmp.innerHTML = html || '';
+          var txt = (tmp.textContent || '').trim();
+          if (couponMsg) {
+            couponMsg.hidden = !txt;
+            couponMsg.textContent = txt;
+            couponMsg.style.color = /error|not exist|invalid|sorry|removed/i.test(txt) ? '#9B2C23' : '#2D5A27';
+          }
+          if (window.jQuery) {
+            window.jQuery(document.body).trigger('update_checkout');
+          }
+        })
+        .catch(function () {
+          couponBtn.disabled = false;
+        });
+    });
+  }
+
   // Show processing overlay when submitting checkout form (auto-fill synthetic email if left blank)
   var checkoutForm = document.querySelector('form.woocommerce-checkout');
   var overlay = document.getElementById('payment-processing-overlay');

@@ -24,7 +24,7 @@ $shell = vanaveda_get_shell_type();
 <div class="min-h-screen flex flex-col">
 <?php
 if ( 'checkout' === $shell ) {
-	get_template_part( 'template-parts/header/checkout-header' );
+	// Checkout uses its own compact single-card header inside form-checkout.php.
 } elseif ( 'auth' === $shell ) {
 	get_template_part( 'template-parts/header/auth-header' );
 } elseif ( '404' === $shell ) {
