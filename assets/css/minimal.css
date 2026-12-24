@@ -5397,6 +5397,16 @@ select.vv-min-input {
   background-position: right 0.85rem center !important;
 }
 
+.vv-mob-brand-link img,
+.vv-mob-brand-link svg {
+  width: 28px !important;
+  height: 28px !important;
+  max-width: 28px;
+  max-height: 28px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
 .vv-ai-clear-btn {
   padding: 4px 9px;
   border-radius: 6px;

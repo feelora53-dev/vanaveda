@@ -273,22 +273,22 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 	<!-- Mobile Compact Single-Line Header Row -->
 	<div class="flex lg:hidden px-2.5 py-2 items-center justify-between gap-1 overflow-visible">
 		<div class="flex items-center gap-1 min-w-0">
-			<button id="mobile-menu-open" type="button" aria-label="<?php esc_attr_e( 'Open navigation menu', 'vanaveda' ); ?>" aria-expanded="false" aria-controls="mobile-drawer" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors shrink-0">
+			<button id="mobile-menu-open" type="button" aria-label="<?php esc_attr_e( 'Open navigation menu', 'vanaveda' ); ?>" aria-expanded="false" aria-controls="mobile-drawer" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors shrink-0" style="width:34px;height:34px;">
 				<?php echo vanaveda_icon( 'menu', 'text-[21px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 			</button>
 
-			<a href="<?php echo esc_url( home_url( '/' ) ); ?>" aria-label="<?php echo esc_attr( $brand_name ); ?>" class="flex items-center gap-1.5 min-w-0">
-				<?php echo vanaveda_brand_mark( 'w-7 h-7 shrink-0' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-				<span class="font-headline font-semibold text-primary whitespace-nowrap" style="font-size: clamp(13px, 3.8vw, 16px); letter-spacing: -0.01em;"><?php echo esc_html( $brand_name ); ?></span>
+			<a href="<?php echo esc_url( home_url( '/' ) ); ?>" aria-label="<?php echo esc_attr( $brand_name ); ?>" class="vv-mob-brand-link flex items-center gap-1.5 min-w-0">
+				<?php echo vanaveda_brand_mark( 'w-9 h-9 shrink-0' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<span class="font-headline font-semibold text-primary whitespace-nowrap" style="font-size: clamp(12.5px, 3.8vw, 16px); letter-spacing: -0.01em;"><?php echo esc_html( $brand_name ); ?></span>
 			</a>
 		</div>
 
 		<div class="flex items-center gap-1 shrink-0">
-			<button id="mobile-search-toggle" type="button" aria-label="<?php esc_attr_e( 'Toggle search bar', 'vanaveda' ); ?>" aria-expanded="false" aria-controls="mobile-search-panel" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors">
+			<button id="mobile-search-toggle" type="button" aria-label="<?php esc_attr_e( 'Toggle search bar', 'vanaveda' ); ?>" aria-expanded="false" aria-controls="mobile-search-panel" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors" style="width:34px;height:34px;">
 				<?php echo vanaveda_icon( 'search', 'text-[21px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 			</button>
 
-			<a href="<?php echo esc_url( $cart_url ); ?>" data-cart-open aria-haspopup="dialog" aria-controls="vv-cart-drawer" aria-label="<?php echo esc_attr( sprintf( __( 'Shopping cart (%d items)', 'vanaveda' ), $cart_count ) ); ?>" class="relative w-8 h-8 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors">
+			<a href="<?php echo esc_url( $cart_url ); ?>" data-cart-open aria-haspopup="dialog" aria-controls="vv-cart-drawer" aria-label="<?php echo esc_attr( sprintf( __( 'Shopping cart (%d items)', 'vanaveda' ), $cart_count ) ); ?>" class="relative w-9 h-9 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors" style="width:34px;height:34px;">
 				<?php echo vanaveda_icon( 'shopping_bag', 'text-[21px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 				<span id="mobile-cart-count" class="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-terracotta text-white font-label text-[10px] font-semibold flex items-center justify-center tabular-nums"><?php echo esc_html( $cart_count ); ?></span>
 			</a>
