@@ -33,7 +33,7 @@
   }
 
   function post(action, payload) {
-    var body = new URLSearchParams(Object.assign({ action: action, nonce: cfg.ajaxNonce || '' }, payload));
+    var body = new URLSearchParams(Object.assign({ action: action, nonce: cfg.nonce || cfg.ajaxNonce || '' }, payload));
     return fetch(cfg.ajaxUrl, {
       method: 'POST',
       credentials: 'same-origin',

@@ -225,18 +225,17 @@ function vanaveda_ajax_send_otp() {
 		$context = 'login';
 	}
 
-	// For Login context, check if an account exists before dispatching SMS/Email credits.
+	// For Email Login, check if an account exists; Mobile OTP auto-registers new users on verify.
 	if ( 'login' === $context ) {
 		$parsed = vanaveda_parse_otp_identifier( $identifier, $channel_hint );
 		if ( is_wp_error( $parsed ) ) {
 			wp_send_json_error( array( 'message' => $parsed->get_error_message() ), 400 );
 		}
-		$user = vanaveda_find_user_by_otp_identifier( $parsed['channel'], $parsed['identifier'] );
-		if ( ! $user ) {
-			$not_found_msg = ( 'email' === $parsed['channel'] )
-				? __( 'No customer account is registered with this email address.', 'vanaveda' )
-				: __( 'No customer account is linked to this mobile number.', 'vanaveda' );
-			wp_send_json_error( array( 'message' => $not_found_msg ), 404 );
+		if ( 'email' === $parsed['channel'] ) {
+			$user = vanaveda_find_user_by_otp_identifier( 'email', $parsed['identifier'] );
+			if ( ! $user ) {
+				wp_send_json_error( array( 'message' => __( 'No customer account is registered with this email address.', 'vanaveda' ) ), 404 );
+			}
 		}
 	}
 
