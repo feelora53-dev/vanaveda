@@ -4368,27 +4368,7 @@ html {
   transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
 }
 
-/* React-Style Skeleton Card Shimmer Overlay (Slow Network Navigation) */
-.vv-skel-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 99998;
-  background-color: #FAF8F3;
-  overflow: hidden;
-  padding-top: 20px;
-}
-
-.vv-skel-overlay[hidden] {
-  display: none !important;
-}
-
-.vv-skel-head {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 24px;
-}
-
+/* In-Place Backend AJAX Grid Skeleton & Image Shimmer */
 .vv-skel-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -4451,6 +4431,7 @@ html {
   width: 48%;
 }
 
+main img:not(.is-loaded),
 .vv-card-media img:not(.is-loaded),
 .vv-combo-img img:not(.is-loaded),
 .vv-pdp-stage img:not(.is-loaded) {
@@ -4470,6 +4451,7 @@ html {
 
 @media (prefers-reduced-motion: reduce) {
   .vv-skel-shimmer,
+  main img:not(.is-loaded),
   .vv-card-media img:not(.is-loaded),
   .vv-combo-img img:not(.is-loaded),
   .vv-pdp-stage img:not(.is-loaded) {

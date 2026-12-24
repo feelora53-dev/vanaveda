@@ -506,29 +506,20 @@
     });
   }
 
-  // Global Slow-Network Loading Bar, Pill & Lazy Image Shimmer
+  // Global Slim Top Progress Bar & Image Shimmer Skeleton (no full-page skeleton overlay)
   var progressBar = document.getElementById('vv-page-progress');
-  var netLoader = document.getElementById('vv-net-loader');
-  var netLoaderText = document.getElementById('vv-net-loader-text');
   var navTimer = null;
-  var pillTimer = null;
 
   function resetNavLoader() {
     window.clearTimeout(navTimer);
-    window.clearTimeout(pillTimer);
     if (progressBar) {
       progressBar.style.opacity = '0';
       progressBar.style.width = '0%';
     }
-    if (netLoader) {
-      netLoader.setAttribute('hidden', '');
-      if (netLoaderText) netLoaderText.textContent = 'Loading...';
-    }
   }
 
-  function startNavLoader(label) {
+  function startNavLoader() {
     window.clearTimeout(navTimer);
-    window.clearTimeout(pillTimer);
     if (progressBar) {
       progressBar.style.opacity = '1';
       progressBar.style.width = '38%';
@@ -536,12 +527,6 @@
         if (progressBar) progressBar.style.width = '82%';
       }, 320);
     }
-    pillTimer = window.setTimeout(function () {
-      if (netLoader) {
-        if (netLoaderText) netLoaderText.textContent = label || 'Loading...';
-        netLoader.removeAttribute('hidden');
-      }
-    }, 220);
   }
 
   document.addEventListener('click', function (e) {
@@ -559,34 +544,36 @@
     } catch (err) {
       return;
     }
-    startNavLoader('Loading page...');
+    startNavLoader();
   });
 
   document.addEventListener('submit', function (e) {
     window.setTimeout(function () {
       if (!e.defaultPrevented) {
-        startNavLoader('Processing...');
+        startNavLoader();
       }
     }, 0);
   });
 
   window.addEventListener('pageshow', resetNavLoader);
-  window.addEventListener('offline', function () {
-    if (netLoader) {
-      if (netLoaderText) netLoaderText.textContent = 'Slow or offline connection...';
-      netLoader.removeAttribute('hidden');
-    }
-  });
   window.addEventListener('online', resetNavLoader);
 
-  document.querySelectorAll('.vv-card-media img, .vv-combo-img img, .vv-pdp-stage img').forEach(function (img) {
-    if (img.complete) {
-      img.classList.add('is-loaded');
+  function markImgLoaded(img) {
+    if (img && img.classList) img.classList.add('is-loaded');
+  }
+
+  document.querySelectorAll('main img, .vv-card-media img, .vv-combo-img img, .vv-pdp-stage img').forEach(function (img) {
+    if (img.complete && img.naturalWidth > 0) {
+      markImgLoaded(img);
       return;
     }
-    var markDone = function () { img.classList.add('is-loaded'); };
-    img.addEventListener('load', markDone, { once: true });
-    img.addEventListener('error', markDone, { once: true });
-    window.setTimeout(markDone, 6000);
+    window.setTimeout(function () { markImgLoaded(img); }, 6000);
   });
+
+  document.addEventListener('load', function (e) {
+    if (e.target && e.target.tagName === 'IMG') markImgLoaded(e.target);
+  }, true);
+  document.addEventListener('error', function (e) {
+    if (e.target && e.target.tagName === 'IMG') markImgLoaded(e.target);
+  }, true);
 })();
