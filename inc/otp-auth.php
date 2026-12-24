@@ -309,6 +309,34 @@ function vanaveda_ajax_verify_otp() {
 
 	if ( 'login' === $context && ! is_user_logged_in() ) {
 		$user = vanaveda_find_user_by_otp_identifier( $channel, $clean_id );
+		if ( ! $user && 'mobile' === $channel ) {
+			// Auto-register customer on first Mobile OTP login so no password/email is required.
+			$synth_email = 'mobile_' . $clean_id . '@phone.namoayurveda.local';
+			$new_uid     = 0;
+			if ( function_exists( 'wc_create_new_customer' ) ) {
+				$created = wc_create_new_customer( $synth_email, 'vv_' . $clean_id, wp_generate_password( 18, true, true ) );
+				if ( ! is_wp_error( $created ) ) {
+					$new_uid = (int) $created;
+				}
+			} else {
+				$created = wp_insert_user(
+					array(
+						'user_login'   => 'vv_' . $clean_id,
+						'user_pass'    => wp_generate_password( 18, true, true ),
+						'user_email'   => $synth_email,
+						'display_name' => '+91 ' . $clean_id,
+						'role'         => 'customer',
+					)
+				);
+				if ( ! is_wp_error( $created ) ) {
+					$new_uid = (int) $created;
+				}
+			}
+			if ( $new_uid > 0 ) {
+				update_user_meta( $new_uid, 'billing_phone', $clean_id );
+				$user = get_user_by( 'id', $new_uid );
+			}
+		}
 		if ( $user ) {
 			wp_set_current_user( $user->ID );
 			wp_set_auth_cookie( $user->ID, true, is_ssl() );
@@ -330,7 +358,7 @@ function vanaveda_ajax_verify_otp() {
 		}
 		$not_found_msg = ( 'email' === $channel )
 			? __( 'No customer account is registered with this email address.', 'vanaveda' )
-			: __( 'No customer account is linked to this mobile number.', 'vanaveda' );
+			: __( 'Could not sign in with this mobile number. Please try again.', 'vanaveda' );
 		wp_send_json_error( array( 'message' => $not_found_msg ), 404 );
 	}
 
