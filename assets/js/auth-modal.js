@@ -292,4 +292,19 @@
       }
     });
   }
+
+  // First-visit auto-open (replaces separate WhatsApp welcome popup with Mobile OTP Login modal).
+  try {
+    var path = window.location.pathname || '';
+    var skipAuto = /\/(checkout|cart|my-account|wp-login)/i.test(path);
+    if (!skipAuto && !window.localStorage.getItem('vv_welcome_login_shown')) {
+      window.setTimeout(function () {
+        if (!modal.hasAttribute('hidden')) return;
+        var drawerOpen = document.querySelector('#vv-cart-drawer:not([hidden]), #vv-ai-panel:not([hidden])');
+        if (drawerOpen) return;
+        window.localStorage.setItem('vv_welcome_login_shown', '1');
+        openModal();
+      }, 5500);
+    }
+  } catch (e) {}
 })();

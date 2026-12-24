@@ -19,7 +19,6 @@ if ( 'checkout' === $shell || 'auth' === $shell ) {
 if ( 'checkout' !== $shell && 'auth' !== $shell ) {
 	get_template_part( 'template-parts/cart/cart-drawer' );
 	get_template_part( 'template-parts/components/ai-consult-widget' );
-	get_template_part( 'template-parts/components/welcome-wa-popup' );
 }
 ?>
 </div>
