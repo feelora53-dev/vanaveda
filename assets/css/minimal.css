@@ -5521,12 +5521,13 @@ select.vv-min-input {
   .vv-card-badges {
     top: 6px !important;
     left: 6px !important;
-    max-width: calc(100% - 42px) !important;
+    max-width: calc(100% - 38px) !important;
   }
   .vv-card-badge {
     font-size: 9px !important;
     padding: 2px 6px !important;
     line-height: 1.2 !important;
+    white-space: nowrap !important;
   }
   .vv-card-wish {
     top: 6px !important;
@@ -5535,6 +5536,19 @@ select.vv-min-input {
     height: 26px !important;
   }
   .vv-card-wish svg {
+    width: 13px !important;
+    height: 13px !important;
+  }
+  .vv-card-body {
+    padding: 10px !important;
+  }
+  .vv-card-cta.vv-card-btn-pill {
+    white-space: nowrap !important;
+    font-size: 11.5px !important;
+    padding: 8px 8px !important;
+    gap: 5px !important;
+  }
+  .vv-card-cta.vv-card-btn-pill svg {
     width: 13px !important;
     height: 13px !important;
   }
