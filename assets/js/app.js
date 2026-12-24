@@ -37,8 +37,11 @@
   });
 
   function updateWishlistBadges(count) {
+    var n = parseInt(count, 10) || 0;
     var badge = document.getElementById('wishlist-count');
-    if (badge) badge.textContent = String(count);
+    if (badge) badge.textContent = String(n);
+    var mobLabel = document.getElementById('mobile-wishlist-label');
+    if (mobLabel) mobLabel.textContent = 'Wishlist (' + n + ')';
   }
 
   function updateCartBadges(count) {

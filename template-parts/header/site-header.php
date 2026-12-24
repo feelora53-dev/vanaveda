@@ -555,7 +555,7 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 			</a>
 			<a href="<?php echo esc_url( $wishlist_url ); ?>" class="py-2.5 px-3 flex items-center gap-3 rounded-xl hover:bg-surface-container text-on-surface font-body text-body-md">
 				<?php echo vanaveda_icon( 'favorite', 'text-[19px] text-on-surface-variant' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-				<span><?php echo esc_html( sprintf( __( 'Wishlist (%d)', 'vanaveda' ), $wishlist_count ) ); ?></span>
+				<span id="mobile-wishlist-label"><?php echo esc_html( sprintf( __( 'Wishlist (%d)', 'vanaveda' ), $wishlist_count ) ); ?></span>
 			</a>
 			<a href="<?php echo esc_url( $track_url ); ?>" class="py-2.5 px-3 flex items-center gap-3 rounded-xl hover:bg-surface-container text-on-surface font-body text-body-md">
 				<?php echo vanaveda_icon( 'local_shipping', 'text-[19px] text-on-surface-variant' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
