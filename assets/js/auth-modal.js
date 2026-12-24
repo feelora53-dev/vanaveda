@@ -7,10 +7,21 @@
 
   var lastTrigger = null;
   var otpForm = document.getElementById('vv-modal-otp-form');
-  var loginOtpInput = document.getElementById('vv-otp-mobile');
-  var loginOtpCode = document.getElementById('vv-otp-code');
-  var sendOtpBtn = document.getElementById('vv-modal-send-otp');
+  var mobileInput = document.getElementById('vv-otp-mobile');
+  var codeWrap = document.getElementById('vv-otp-code-wrap');
+  var codeInput = document.getElementById('vv-otp-code');
+  var changeBtn = document.getElementById('vv-otp-change-btn');
+  var resendBtn = document.getElementById('vv-modal-resend-otp');
+  var sendingBadge = document.getElementById('vv-otp-sending-badge');
+  var verifyingBadge = document.getElementById('vv-otp-verifying-badge');
   var otpMsg = document.getElementById('vv-otp-msg');
+
+  var isSending = false;
+  var isVerifying = false;
+  var lastSentMobile = '';
+  var cooldownTimer = null;
+  var cooldownLeft = 0;
+  var webOtpAbort = null;
 
   function showMsg(message, isError) {
     if (!otpMsg) return;
@@ -19,22 +30,9 @@
     otpMsg.classList.toggle('is-error', !!isError);
   }
 
-  function setBusy(form, busy) {
-    if (!form) return;
-    var btn = form.querySelector('button[type="submit"]');
-    if (!btn) return;
-    btn.disabled = !!busy;
-    if (busy) {
-      btn.setAttribute('data-orig-text', btn.textContent);
-      btn.textContent = 'Verifying...';
-    } else if (btn.getAttribute('data-orig-text')) {
-      btn.textContent = btn.getAttribute('data-orig-text');
-    }
-  }
-
   function post(action, payload) {
     var body = new URLSearchParams(Object.assign({ action: action, nonce: cfg.nonce || cfg.ajaxNonce || '' }, payload));
-    return fetch(cfg.ajaxUrl, {
+    return fetch(cfg.ajaxUrl || '/wp-admin/admin-ajax.php', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
@@ -42,15 +40,163 @@
     }).then(function (r) { return r.json(); });
   }
 
+  function stopWebOtp() {
+    if (webOtpAbort) {
+      try { webOtpAbort.abort(); } catch (e) {}
+      webOtpAbort = null;
+    }
+  }
+
+  function startWebOtp() {
+    stopWebOtp();
+    if (!('OTPCredential' in window) || !navigator.credentials || typeof AbortController === 'undefined') return;
+    webOtpAbort = new AbortController();
+    navigator.credentials.get({
+      otp: { transport: ['sms'] },
+      signal: webOtpAbort.signal
+    }).then(function (otp) {
+      if (otp && otp.code && codeInput) {
+        var digits = String(otp.code).replace(/\D/g, '').slice(0, 6);
+        if (digits.length === 6) {
+          codeInput.value = digits;
+          verifyOtp();
+        }
+      }
+    }).catch(function () {});
+  }
+
+  function startCooldown(seconds) {
+    window.clearInterval(cooldownTimer);
+    cooldownLeft = seconds;
+    if (!resendBtn) return;
+    resendBtn.hidden = false;
+    resendBtn.disabled = true;
+    resendBtn.textContent = 'Resend OTP in ' + cooldownLeft + 's';
+    cooldownTimer = window.setInterval(function () {
+      cooldownLeft -= 1;
+      if (cooldownLeft <= 0) {
+        window.clearInterval(cooldownTimer);
+        resendBtn.disabled = false;
+        resendBtn.textContent = 'Resend OTP';
+      } else {
+        resendBtn.textContent = 'Resend OTP in ' + cooldownLeft + 's';
+      }
+    }, 1000);
+  }
+
+  function resetToMobileStep(keepVal) {
+    stopWebOtp();
+    window.clearInterval(cooldownTimer);
+    isSending = false;
+    isVerifying = false;
+    lastSentMobile = '';
+    if (mobileInput) {
+      mobileInput.readOnly = false;
+      if (!keepVal) mobileInput.value = '';
+      mobileInput.focus();
+    }
+    if (changeBtn) changeBtn.hidden = true;
+    if (codeWrap) codeWrap.hidden = true;
+    if (codeInput) codeInput.value = '';
+    if (sendingBadge) sendingBadge.hidden = true;
+    if (verifyingBadge) verifyingBadge.hidden = true;
+    if (resendBtn) {
+      resendBtn.hidden = true;
+      resendBtn.disabled = true;
+      resendBtn.textContent = '';
+    }
+    showMsg('', false);
+  }
+
+  function sendOtp(forceResend) {
+    if (!mobileInput || isSending) return;
+    var val = mobileInput.value.trim();
+    if (!/^[6-9][0-9]{9}$/.test(val)) {
+      if (/^[0-9]{10}$/.test(val)) {
+        showMsg('Please enter a valid 10-digit Indian mobile number (starting with 6-9).', true);
+      }
+      return;
+    }
+    if (!forceResend && lastSentMobile === val) return;
+
+    isSending = true;
+    showMsg('', false);
+    if (sendingBadge) sendingBadge.hidden = false;
+    mobileInput.readOnly = true;
+    if (resendBtn) resendBtn.disabled = true;
+
+    post('vanaveda_send_otp', { identifier: val, channel: 'mobile', context: 'login' })
+      .then(function (res) {
+        isSending = false;
+        if (sendingBadge) sendingBadge.hidden = true;
+        if (res && res.success) {
+          lastSentMobile = val;
+          if (changeBtn) changeBtn.hidden = false;
+          if (codeWrap) codeWrap.hidden = false;
+          if (codeInput) {
+            codeInput.value = '';
+            codeInput.focus();
+          }
+          showMsg((res.data && res.data.message) || ('OTP sent to +91 ' + val), false);
+          startCooldown(30);
+          startWebOtp();
+        } else {
+          mobileInput.readOnly = false;
+          showMsg((res && res.data && res.data.message) || 'Could not send OTP. Please try again.', true);
+          if (resendBtn && codeWrap && !codeWrap.hidden) resendBtn.disabled = false;
+        }
+      })
+      .catch(function () {
+        isSending = false;
+        if (sendingBadge) sendingBadge.hidden = true;
+        mobileInput.readOnly = false;
+        showMsg('Network error. Please try again.', true);
+      });
+  }
+
+  function verifyOtp() {
+    if (!mobileInput || !codeInput || isVerifying) return;
+    var val = mobileInput.value.trim();
+    var code = codeInput.value.trim();
+    if (!/^[6-9][0-9]{9}$/.test(val) || !/^[0-9]{6}$/.test(code)) return;
+
+    isVerifying = true;
+    showMsg('', false);
+    if (verifyingBadge) verifyingBadge.hidden = false;
+    codeInput.readOnly = true;
+
+    post('vanaveda_verify_otp', { identifier: val, channel: 'mobile', code: code, context: 'login' })
+      .then(function (res) {
+        if (res && res.success && res.data && res.data.redirect) {
+          stopWebOtp();
+          showMsg(res.data.message || 'OTP verified! Signing you in...', false);
+          window.location.href = res.data.redirect;
+        } else {
+          isVerifying = false;
+          if (verifyingBadge) verifyingBadge.hidden = true;
+          codeInput.readOnly = false;
+          codeInput.select();
+          showMsg((res && res.data && res.data.message) || 'Invalid OTP. Please check and try again.', true);
+        }
+      })
+      .catch(function () {
+        isVerifying = false;
+        if (verifyingBadge) verifyingBadge.hidden = true;
+        codeInput.readOnly = false;
+        showMsg('Network error. Please try again.', true);
+      });
+  }
+
   function openModal() {
     lastTrigger = document.activeElement;
     modal.removeAttribute('hidden');
     document.documentElement.classList.add('vv-auth-lock');
-    showMsg('', false);
-    if (loginOtpInput) loginOtpInput.focus();
+    resetToMobileStep(false);
   }
 
   function closeModal() {
+    stopWebOtp();
+    window.clearInterval(cooldownTimer);
     modal.setAttribute('hidden', '');
     document.documentElement.classList.remove('vv-auth-lock');
     if (lastTrigger && typeof lastTrigger.focus === 'function') {
@@ -73,66 +219,48 @@
     if (e.key === 'Escape' && !modal.hasAttribute('hidden')) closeModal();
   });
 
-  if (loginOtpInput) {
-    loginOtpInput.addEventListener('input', function () {
+  if (mobileInput) {
+    mobileInput.addEventListener('input', function () {
       this.value = this.value.replace(/\D/g, '').slice(0, 10);
-    });
-  }
-
-  if (loginOtpCode) {
-    loginOtpCode.addEventListener('input', function () {
-      this.value = this.value.replace(/\D/g, '').slice(0, 6);
-    });
-  }
-
-  if (sendOtpBtn && cfg.ajaxUrl) {
-    sendOtpBtn.addEventListener('click', function () {
-      var val = loginOtpInput ? loginOtpInput.value.trim() : '';
-      showMsg('', false);
-      if (!/^[0-9]{10}$/.test(val)) {
-        showMsg('Enter a valid 10-digit mobile number.', true);
-        if (loginOtpInput) loginOtpInput.focus();
-        return;
+      if (this.value.length === 10) {
+        sendOtp(false);
+      } else {
+        showMsg('', false);
       }
-      sendOtpBtn.disabled = true;
-      post('vanaveda_send_otp', { identifier: val, channel: 'mobile', context: 'login' })
-        .then(function (res) {
-          sendOtpBtn.disabled = false;
-          var ok = !!(res && res.success);
-          showMsg((res && res.data && res.data.message) || 'Could not send OTP. Please try again.', !ok);
-          if (ok && loginOtpCode) loginOtpCode.focus();
-        })
-        .catch(function () {
-          sendOtpBtn.disabled = false;
-          showMsg('Network error. Please try again.', true);
-        });
     });
   }
 
-  if (otpForm && cfg.ajaxUrl) {
+  if (codeInput) {
+    codeInput.addEventListener('input', function () {
+      this.value = this.value.replace(/\D/g, '').slice(0, 6);
+      if (this.value.length === 6) {
+        verifyOtp();
+      }
+    });
+  }
+
+  if (changeBtn) {
+    changeBtn.addEventListener('click', function () {
+      resetToMobileStep(true);
+      if (mobileInput) mobileInput.select();
+    });
+  }
+
+  if (resendBtn) {
+    resendBtn.addEventListener('click', function () {
+      if (resendBtn.disabled) return;
+      sendOtp(true);
+    });
+  }
+
+  if (otpForm) {
     otpForm.addEventListener('submit', function (e) {
       e.preventDefault();
-      var val = loginOtpInput ? loginOtpInput.value.trim() : '';
-      var code = loginOtpCode ? loginOtpCode.value.trim() : '';
-      if (!/^[0-9]{10}$/.test(val) || !/^[0-9]{6}$/.test(code)) {
-        showMsg('Enter your 10-digit mobile number and 6-digit OTP.', true);
-        return;
+      if (codeWrap && codeWrap.hidden) {
+        sendOtp(false);
+      } else {
+        verifyOtp();
       }
-      setBusy(otpForm, true);
-      post('vanaveda_verify_otp', { identifier: val, channel: 'mobile', code: code, context: 'login' })
-        .then(function (res) {
-          setBusy(otpForm, false);
-          if (res && res.success && res.data && res.data.redirect) {
-            showMsg(res.data.message || 'Signed in.', false);
-            window.location.href = res.data.redirect;
-          } else {
-            showMsg((res && res.data && res.data.message) || 'Invalid OTP.', true);
-          }
-        })
-        .catch(function () {
-          setBusy(otpForm, false);
-          showMsg('Network error. Please try again.', true);
-        });
     });
   }
 })();

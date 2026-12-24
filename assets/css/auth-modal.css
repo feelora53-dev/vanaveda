@@ -21,8 +21,43 @@
 
 .vv-auth-modal[hidden],
 .vv-auth-form[hidden],
-.vv-auth-alt[hidden] {
+.vv-auth-alt[hidden],
+.vv-auth-field[hidden],
+.vv-auth-status-pill[hidden],
+.vv-auth-link[hidden] {
   display: none !important;
+}
+
+.vv-auth-status-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background-color: #EEF5EA;
+  color: #305724;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.vv-auth-status-pill.is-solid {
+  background-color: #305724;
+  color: #FFFFFF;
+}
+
+.vv-otp-code-input {
+  letter-spacing: 0.24em;
+  font-weight: 700;
+  text-align: center;
+}
+
+.vv-auth-link:disabled {
+  color: #7D8B7D;
+  text-decoration: none;
+  cursor: default;
 }
 
 .vv-auth-overlay {

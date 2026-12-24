@@ -845,12 +845,10 @@ $ai_config = array(
 		otpIn.type = 'tel';
 		otpIn.inputMode = 'numeric';
 		otpIn.maxLength = 6;
+		otpIn.autocomplete = 'one-time-code';
 		otpIn.placeholder = 'Enter 6-digit OTP *';
 		otpIn.className = 'vv-ai-book-input tabular-nums';
 		otpIn.hidden = true;
-		otpIn.addEventListener('input', function() {
-			this.value = this.value.replace(/\D/g, '').slice(0, 6);
-		});
 
 		var errP = document.createElement('p');
 		errP.className = 'vv-ai-book-err';
@@ -859,7 +857,8 @@ $ai_config = array(
 		var sendBtn = document.createElement('button');
 		sendBtn.type = 'submit';
 		sendBtn.className = 'vv-ai-book-submit';
-		sendBtn.textContent = 'Send OTP →';
+		sendBtn.textContent = 'Enter 10-digit Mobile';
+		sendBtn.hidden = true;
 
 		af.appendChild(idIn);
 		af.appendChild(otpIn);
@@ -867,86 +866,161 @@ $ai_config = array(
 		af.appendChild(sendBtn);
 
 		var otpSent = false;
-		af.addEventListener('submit', function(ev) {
-			ev.preventDefault();
+		var sending = false;
+		var verifying = false;
+		var lastSentMob = '';
+		var aiCooldown = null;
+		var aiAbort = null;
+
+		function startAiCooldown(secs) {
+			clearInterval(aiCooldown);
+			var left = secs;
+			sendBtn.hidden = false;
+			sendBtn.disabled = true;
+			sendBtn.textContent = 'Resend OTP in ' + left + 's';
+			aiCooldown = setInterval(function() {
+				left -= 1;
+				if (left <= 0) {
+					clearInterval(aiCooldown);
+					sendBtn.disabled = false;
+					sendBtn.textContent = 'Resend OTP';
+				} else {
+					sendBtn.textContent = 'Resend OTP in ' + left + 's';
+				}
+			}, 1000);
+		}
+
+		function startAiWebOtp() {
+			if (aiAbort) { try { aiAbort.abort(); } catch (e) {} aiAbort = null; }
+			if (!('OTPCredential' in window) || !navigator.credentials || typeof AbortController === 'undefined') return;
+			aiAbort = new AbortController();
+			navigator.credentials.get({ otp: { transport: ['sms'] }, signal: aiAbort.signal })
+				.then(function(otp) {
+					if (otp && otp.code) {
+						var digits = String(otp.code).replace(/\D/g, '').slice(0, 6);
+						if (digits.length === 6) {
+							otpIn.value = digits;
+							doAiVerify();
+						}
+					}
+				}).catch(function() {});
+		}
+
+		function doAiSend(force) {
 			var gCfg = window.vanavedaConfig || {};
 			var ident = (idIn.value || '').trim();
 			errP.hidden = true;
-			if (!/^[0-9]{10}$/.test(ident)) {
-				errP.textContent = 'Please enter a valid 10-digit mobile number.'; errP.hidden = false; return;
-			}
-			if (!otpSent) {
-				sendBtn.disabled = true;
-				sendBtn.textContent = 'Sending OTP...';
-				var fd = new FormData();
-				fd.append('action', 'vanaveda_send_otp');
-				fd.append('nonce', gCfg.nonce || '');
-				fd.append('identifier', ident);
-				fd.append('channel', 'mobile');
-				fd.append('context', 'login');
-				fetch(gCfg.ajaxUrl || '/wp-admin/admin-ajax.php', { method: 'POST', body: fd, credentials: 'same-origin' })
-					.then(function(r) { return r.json(); })
-					.then(function(res) {
-						sendBtn.disabled = false;
-						if (res && res.success) {
-							otpSent = true;
-							idIn.readOnly = true;
-							otpIn.hidden = false;
-							sendBtn.textContent = 'Verify & Login ✓';
-							p.textContent = (res.data && res.data.message) ? res.data.message : 'OTP sent! Enter 6-digit code below:';
-							setTimeout(function() { otpIn.focus(); }, 60);
-						} else {
-							sendBtn.textContent = 'Send OTP →';
-							errP.textContent = (res && res.data && res.data.message) ? res.data.message : 'Could not send OTP.';
-							errP.hidden = false;
-						}
-					})
-					.catch(function() {
-						sendBtn.disabled = false;
-						sendBtn.textContent = 'Send OTP →';
-						errP.textContent = 'Network error. Try again.';
-						errP.hidden = false;
-					});
-			} else {
-				var code = (otpIn.value || '').replace(/\D/g, '');
-				if (!/^[0-9]{6}$/.test(code)) {
-					errP.textContent = 'Please enter the 6-digit OTP.'; errP.hidden = false; return;
+			if (sending || !/^[6-9][0-9]{9}$/.test(ident)) {
+				if (/^[0-9]{10}$/.test(ident)) {
+					errP.textContent = 'Please enter a valid 10-digit Indian mobile number.'; errP.hidden = false;
 				}
-				sendBtn.disabled = true;
-				sendBtn.textContent = 'Verifying...';
-				var fd2 = new FormData();
-				fd2.append('action', 'vanaveda_verify_otp');
-				fd2.append('nonce', gCfg.nonce || '');
-				fd2.append('identifier', ident);
-				fd2.append('channel', 'mobile');
-				fd2.append('code', code);
-				fd2.append('context', 'login');
-				fetch(gCfg.ajaxUrl || '/wp-admin/admin-ajax.php', { method: 'POST', body: fd2, credentials: 'same-origin' })
-					.then(function(r) { return r.json(); })
-					.then(function(res) {
-						if (res && res.success) {
-							cfg.isLoggedIn = true;
-							wrap.remove();
-							if (typeof onDone === 'function') {
-								appendMsg('Login / Register ho gaya! Ab neeche delivery details bharein:', 'bot', '', '', '', '', '');
-								onDone();
-							} else {
-								appendMsg('Login / Registration Successful! Aap ab apne orders track aur manage kar sakte hain.', 'bot', 'My Account →', cfg.accountUrl, 'Explore Products', cfg.shopUrl, '');
-							}
-						} else {
-							sendBtn.disabled = false;
-							sendBtn.textContent = 'Verify & Login ✓';
-							errP.textContent = (res && res.data && res.data.message) ? res.data.message : 'Invalid OTP. Please check and retry.';
-							errP.hidden = false;
-						}
-					})
-					.catch(function() {
-						sendBtn.disabled = false;
-						sendBtn.textContent = 'Verify & Login ✓';
-						errP.textContent = 'Network error. Try again.';
-						errP.hidden = false;
-					});
+				return;
 			}
+			if (!force && lastSentMob === ident) return;
+			sending = true;
+			sendBtn.hidden = false;
+			sendBtn.disabled = true;
+			sendBtn.textContent = 'Sending OTP...';
+			idIn.readOnly = true;
+			var fd = new FormData();
+			fd.append('action', 'vanaveda_send_otp');
+			fd.append('nonce', gCfg.nonce || '');
+			fd.append('identifier', ident);
+			fd.append('channel', 'mobile');
+			fd.append('context', 'login');
+			fetch(gCfg.ajaxUrl || '/wp-admin/admin-ajax.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+				.then(function(r) { return r.json(); })
+				.then(function(res) {
+					sending = false;
+					if (res && res.success) {
+						otpSent = true;
+						lastSentMob = ident;
+						otpIn.hidden = false;
+						p.textContent = (res.data && res.data.message) ? res.data.message : 'OTP sent! Enter 6-digit code below:';
+						startAiCooldown(30);
+						startAiWebOtp();
+						setTimeout(function() { otpIn.focus(); }, 60);
+					} else {
+						idIn.readOnly = false;
+						sendBtn.disabled = false;
+						sendBtn.textContent = 'Retry Send OTP →';
+						errP.textContent = (res && res.data && res.data.message) ? res.data.message : 'Could not send OTP.';
+						errP.hidden = false;
+					}
+				})
+				.catch(function() {
+					sending = false;
+					idIn.readOnly = false;
+					sendBtn.disabled = false;
+					sendBtn.textContent = 'Retry Send OTP →';
+					errP.textContent = 'Network error. Try again.';
+					errP.hidden = false;
+				});
+		}
+
+		function doAiVerify() {
+			var gCfg = window.vanavedaConfig || {};
+			var ident = (idIn.value || '').trim();
+			var code = (otpIn.value || '').replace(/\D/g, '');
+			if (verifying || !/^[6-9][0-9]{9}$/.test(ident) || !/^[0-9]{6}$/.test(code)) return;
+			verifying = true;
+			errP.hidden = true;
+			otpIn.readOnly = true;
+			sendBtn.hidden = false;
+			sendBtn.disabled = true;
+			sendBtn.textContent = 'Verifying...';
+			var fd2 = new FormData();
+			fd2.append('action', 'vanaveda_verify_otp');
+			fd2.append('nonce', gCfg.nonce || '');
+			fd2.append('identifier', ident);
+			fd2.append('channel', 'mobile');
+			fd2.append('code', code);
+			fd2.append('context', 'login');
+			fetch(gCfg.ajaxUrl || '/wp-admin/admin-ajax.php', { method: 'POST', body: fd2, credentials: 'same-origin' })
+				.then(function(r) { return r.json(); })
+				.then(function(res) {
+					if (res && res.success) {
+						clearInterval(aiCooldown);
+						if (aiAbort) { try { aiAbort.abort(); } catch (e) {} }
+						cfg.isLoggedIn = true;
+						wrap.remove();
+						if (typeof onDone === 'function') {
+							appendMsg('Login / Register ho gaya! Ab neeche delivery details bharein:', 'bot', '', '', '', '', '');
+							onDone();
+						} else {
+							appendMsg('Login / Registration Successful! Aap ab apne orders track aur manage kar sakte hain.', 'bot', 'My Account →', cfg.accountUrl, 'Explore Products', cfg.shopUrl, '');
+						}
+					} else {
+						verifying = false;
+						otpIn.readOnly = false;
+						otpIn.select();
+						errP.textContent = (res && res.data && res.data.message) ? res.data.message : 'Invalid OTP. Please check and retry.';
+						errP.hidden = false;
+						sendBtn.textContent = 'Resend OTP';
+					}
+				})
+				.catch(function() {
+					verifying = false;
+					otpIn.readOnly = false;
+					errP.textContent = 'Network error. Try again.';
+					errP.hidden = false;
+				});
+		}
+
+		idIn.addEventListener('input', function() {
+			this.value = this.value.replace(/\D/g, '').slice(0, 10);
+			if (this.value.length === 10) doAiSend(false);
+		});
+
+		otpIn.addEventListener('input', function() {
+			this.value = this.value.replace(/\D/g, '').slice(0, 6);
+			if (this.value.length === 6) doAiVerify();
+		});
+
+		af.addEventListener('submit', function(ev) {
+			ev.preventDefault();
+			if (!otpSent) doAiSend(false);
+			else if (!sendBtn.disabled) doAiSend(true);
 		});
 
 		wrap.appendChild(af);
