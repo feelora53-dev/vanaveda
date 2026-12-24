@@ -7,6 +7,10 @@
 
 defined( 'ABSPATH' ) || exit;
 
+function vanaveda_cm_price( $amount ) {
+	return html_entity_decode( wp_strip_all_tags( wc_price( (float) $amount ) ), ENT_QUOTES, 'UTF-8' );
+}
+
 /**
  * Build a clean JSON snapshot of the active WooCommerce cart & customer prefill.
  */
@@ -28,7 +32,7 @@ function vanaveda_cm_build_state() {
 			'name'     => $prod->get_name(),
 			'qty'      => (int) $cart_item['quantity'],
 			'image'    => vanaveda_product_image_url( $prod, 'vanaveda-thumb' ),
-			'subtotal' => wp_strip_all_tags( wc_price( (float) $cart_item['line_subtotal'] ) ),
+			'subtotal' => vanaveda_cm_price( $cart_item['line_subtotal'] ),
 		);
 	}
 
@@ -48,7 +52,7 @@ function vanaveda_cm_build_state() {
 				'id'       => $rate_id,
 				'label'    => $rate->get_label(),
 				'cost'     => $cost,
-				'costText' => $cost > 0 ? wp_strip_all_tags( wc_price( $cost ) ) : __( 'Free', 'vanaveda' ),
+				'costText' => $cost > 0 ? vanaveda_cm_price( $cost ) : __( 'Free', 'vanaveda' ),
 				'selected' => ( $rate_id === $chosen_id ),
 			);
 		}
@@ -91,12 +95,12 @@ function vanaveda_cm_build_state() {
 		'empty'         => false,
 		'itemCount'     => (int) WC()->cart->get_cart_contents_count(),
 		'items'         => $items,
-		'subtotal'      => wp_strip_all_tags( wc_price( (float) WC()->cart->get_subtotal() ) ),
+		'subtotal'      => vanaveda_cm_price( WC()->cart->get_subtotal() ),
 		'discount'      => (float) WC()->cart->get_discount_total(),
-		'discountText'  => wp_strip_all_tags( wc_price( (float) WC()->cart->get_discount_total() ) ),
+		'discountText'  => vanaveda_cm_price( WC()->cart->get_discount_total() ),
 		'shippingCost'  => $ship_tot,
-		'shippingText'  => $ship_tot > 0 ? wp_strip_all_tags( wc_price( $ship_tot ) ) : __( 'Free', 'vanaveda' ),
-		'total'         => wp_strip_all_tags( wc_price( (float) WC()->cart->get_total( 'edit' ) ) ),
+		'shippingText'  => $ship_tot > 0 ? vanaveda_cm_price( $ship_tot ) : __( 'Free', 'vanaveda' ),
+		'total'         => vanaveda_cm_price( WC()->cart->get_total( 'edit' ) ),
 		'coupons'       => $coupons,
 		'shippingRates' => $shipping_rates,
 		'verified'      => $verified,
