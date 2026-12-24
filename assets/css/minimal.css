@@ -5490,13 +5490,16 @@ select.vv-min-input {
 }
 
 .vv-ai-pbtn {
-  height: 30px;
+  min-height: 32px;
+  padding: 5px 6px;
   border-radius: 7px;
   border: 1px solid #2D5A27;
   background: #FFFFFF;
   color: #22441E;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
   cursor: pointer;
 }
 
