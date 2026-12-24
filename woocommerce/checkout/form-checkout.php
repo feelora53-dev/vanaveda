@@ -78,10 +78,18 @@ if ( strlen( $raw_phone ) > 10 ) {
 						<?php endif; ?>
 
 						<div class="vv-checkout-fields vv-checkout-fields-2">
-							<div class="vv-checkout-field vv-checkout-field-full">
+							<div class="vv-checkout-field">
 								<label for="billing_postcode" class="vv-checkout-label"><?php esc_html_e( 'Pincode *', 'vanaveda' ); ?></label>
-								<input id="billing_postcode" name="billing_postcode" type="tel" inputmode="numeric" maxlength="6" required value="<?php echo esc_attr( $checkout->get_value( 'billing_postcode' ) ); ?>" placeholder="<?php esc_attr_e( 'Enter 6-digit Pincode (auto-fills City & State)', 'vanaveda' ); ?>" class="vv-checkout-input tabular-nums">
+								<input id="billing_postcode" name="billing_postcode" type="tel" inputmode="numeric" maxlength="6" required value="<?php echo esc_attr( $checkout->get_value( 'billing_postcode' ) ); ?>" placeholder="<?php esc_attr_e( '6-digit Pincode (auto-fills City & State)', 'vanaveda' ); ?>" class="vv-checkout-input tabular-nums">
 								<span id="vv-pin-autofill-msg" hidden class="vv-checkout-otp-sub"></span>
+							</div>
+
+							<div class="vv-checkout-field">
+								<label for="billing_phone" class="vv-checkout-label"><?php esc_html_e( "Receiver's number *", 'vanaveda' ); ?></label>
+								<div class="vv-checkout-phone">
+									<span class="vv-checkout-prefix">+91</span>
+									<input id="billing_phone" name="billing_phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national" required value="<?php echo esc_attr( $raw_phone ); ?>" placeholder="<?php esc_attr_e( '10-digit mobile number', 'vanaveda' ); ?>" class="vv-checkout-input tabular-nums">
+								</div>
 							</div>
 
 							<div class="vv-checkout-field">
@@ -102,15 +110,6 @@ if ( strlen( $raw_phone ) > 10 ) {
 							<div class="vv-checkout-field vv-checkout-field-full">
 								<label for="billing_address_2" class="vv-checkout-label"><?php esc_html_e( 'Area, street, sector, village *', 'vanaveda' ); ?></label>
 								<input id="billing_address_2" name="billing_address_2" type="text" value="<?php echo esc_attr( $checkout->get_value( 'billing_address_2' ) ); ?>" placeholder="<?php esc_attr_e( 'Area, Street, Locality, Landmark', 'vanaveda' ); ?>" class="vv-checkout-input">
-							</div>
-
-							<div class="vv-checkout-field vv-checkout-field-full">
-								<label for="billing_phone" class="vv-checkout-label"><?php esc_html_e( "Receiver's number *", 'vanaveda' ); ?></label>
-								<div class="vv-checkout-phone">
-									<span class="vv-checkout-prefix">+91</span>
-									<input id="billing_phone" name="billing_phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national" required value="<?php echo esc_attr( $raw_phone ); ?>" placeholder="<?php esc_attr_e( '10-digit mobile number', 'vanaveda' ); ?>" class="vv-checkout-input tabular-nums">
-								</div>
-								<span class="vv-checkout-otp-sub"><?php esc_html_e( "We'll contact you on this number during delivery", 'vanaveda' ); ?></span>
 							</div>
 
 							<div class="vv-checkout-field">
@@ -135,24 +134,23 @@ if ( strlen( $raw_phone ) > 10 ) {
 								<input type="hidden" name="billing_country" id="billing_country" value="IN">
 							</div>
 
-							<div class="vv-checkout-field vv-checkout-field-full">
+							<div class="vv-checkout-field">
 								<label for="billing_email" class="vv-checkout-label"><?php esc_html_e( 'E-mail (optional)', 'vanaveda' ); ?></label>
 								<input id="billing_email" name="billing_email" type="email" value="<?php echo esc_attr( $show_email ); ?>" placeholder="you@example.com" class="vv-checkout-input">
-								<span class="vv-checkout-otp-sub"><?php esc_html_e( 'Order delivery details will be sent here', 'vanaveda' ); ?></span>
 							</div>
 
-							<div class="vv-checkout-field vv-checkout-field-full">
+							<div class="vv-checkout-field">
 								<span class="vv-checkout-label"><?php esc_html_e( 'Address type', 'vanaveda' ); ?></span>
-								<div class="flex flex-wrap items-center gap-5 pt-1">
-									<label class="inline-flex items-center gap-2 cursor-pointer text-[13.5px] font-medium text-on-surface">
+								<div class="flex flex-wrap items-center gap-4 h-[40px]">
+									<label class="inline-flex items-center gap-1.5 cursor-pointer text-[13px] font-medium text-on-surface">
 										<input type="radio" name="vv_address_type" value="Home" checked style="accent-color:#305724;">
 										<span><?php esc_html_e( 'Home', 'vanaveda' ); ?></span>
 									</label>
-									<label class="inline-flex items-center gap-2 cursor-pointer text-[13.5px] font-medium text-on-surface">
+									<label class="inline-flex items-center gap-1.5 cursor-pointer text-[13px] font-medium text-on-surface">
 										<input type="radio" name="vv_address_type" value="Office" style="accent-color:#305724;">
 										<span><?php esc_html_e( 'Office', 'vanaveda' ); ?></span>
 									</label>
-									<label class="inline-flex items-center gap-2 cursor-pointer text-[13.5px] font-medium text-on-surface">
+									<label class="inline-flex items-center gap-1.5 cursor-pointer text-[13px] font-medium text-on-surface">
 										<input type="radio" name="vv_address_type" value="Others" style="accent-color:#305724;">
 										<span><?php esc_html_e( 'Others', 'vanaveda' ); ?></span>
 									</label>
