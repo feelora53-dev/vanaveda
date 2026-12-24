@@ -59,6 +59,11 @@ $brand_name = vanaveda_get_brand_name();
 					</div>
 
 					<p id="vv-otp-msg" hidden class="vv-auth-otp-msg"></p>
+
+					<button type="submit" id="vv-otp-submit-btn" class="vv-auth-submit">
+						<span><?php esc_html_e( 'Continue', 'vanaveda' ); ?></span>
+						<?php echo vanaveda_icon( 'arrow_forward', 'text-[18px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					</button>
 				</form>
 			</div>
 

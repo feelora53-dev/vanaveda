@@ -14,7 +14,16 @@
   var resendBtn = document.getElementById('vv-modal-resend-otp');
   var sendingBadge = document.getElementById('vv-otp-sending-badge');
   var verifyingBadge = document.getElementById('vv-otp-verifying-badge');
+  var submitBtn = document.getElementById('vv-otp-submit-btn');
   var otpMsg = document.getElementById('vv-otp-msg');
+
+  function setSubmitLabel(text, disabled) {
+    if (!submitBtn) return;
+    var sp = submitBtn.querySelector('span');
+    if (sp) sp.textContent = text;
+    else submitBtn.textContent = text;
+    submitBtn.disabled = !!disabled;
+  }
 
   var isSending = false;
   var isVerifying = false;
@@ -105,6 +114,7 @@
       resendBtn.disabled = true;
       resendBtn.textContent = '';
     }
+    setSubmitLabel('Continue', false);
     showMsg('', false);
   }
 
@@ -122,6 +132,7 @@
     isSending = true;
     showMsg('', false);
     if (sendingBadge) sendingBadge.hidden = false;
+    setSubmitLabel('Sending OTP...', true);
     mobileInput.readOnly = true;
     if (resendBtn) resendBtn.disabled = true;
 
@@ -137,11 +148,13 @@
             codeInput.value = '';
             codeInput.focus();
           }
+          setSubmitLabel('Verify & Login', false);
           showMsg((res.data && res.data.message) || ('OTP sent to +91 ' + val), false);
           startCooldown(30);
           startWebOtp();
         } else {
           mobileInput.readOnly = false;
+          setSubmitLabel('Continue', false);
           showMsg((res && res.data && res.data.message) || 'Could not send OTP. Please try again.', true);
           if (resendBtn && codeWrap && !codeWrap.hidden) resendBtn.disabled = false;
         }
@@ -150,6 +163,7 @@
         isSending = false;
         if (sendingBadge) sendingBadge.hidden = true;
         mobileInput.readOnly = false;
+        setSubmitLabel('Continue', false);
         showMsg('Network error. Please try again.', true);
       });
   }
@@ -163,6 +177,7 @@
     isVerifying = true;
     showMsg('', false);
     if (verifyingBadge) verifyingBadge.hidden = false;
+    setSubmitLabel('Verifying...', true);
     codeInput.readOnly = true;
 
     post('vanaveda_verify_otp', { identifier: val, channel: 'mobile', code: code, context: 'login' })
@@ -174,6 +189,7 @@
         } else {
           isVerifying = false;
           if (verifyingBadge) verifyingBadge.hidden = true;
+          setSubmitLabel('Verify & Login', false);
           codeInput.readOnly = false;
           codeInput.select();
           showMsg((res && res.data && res.data.message) || 'Invalid OTP. Please check and try again.', true);
@@ -182,6 +198,7 @@
       .catch(function () {
         isVerifying = false;
         if (verifyingBadge) verifyingBadge.hidden = true;
+        setSubmitLabel('Verify & Login', false);
         codeInput.readOnly = false;
         showMsg('Network error. Please try again.', true);
       });
@@ -257,8 +274,20 @@
     otpForm.addEventListener('submit', function (e) {
       e.preventDefault();
       if (codeWrap && codeWrap.hidden) {
+        var val = mobileInput ? mobileInput.value.trim() : '';
+        if (!/^[6-9][0-9]{9}$/.test(val)) {
+          showMsg('Please enter a valid 10-digit Indian mobile number.', true);
+          if (mobileInput) mobileInput.focus();
+          return;
+        }
         sendOtp(false);
       } else {
+        var code = codeInput ? codeInput.value.trim() : '';
+        if (!/^[0-9]{6}$/.test(code)) {
+          showMsg('Please enter the 6-digit OTP.', true);
+          if (codeInput) codeInput.focus();
+          return;
+        }
         verifyOtp();
       }
     });

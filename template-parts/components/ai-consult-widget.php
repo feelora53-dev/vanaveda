@@ -857,8 +857,7 @@ $ai_config = array(
 		var sendBtn = document.createElement('button');
 		sendBtn.type = 'submit';
 		sendBtn.className = 'vv-ai-book-submit';
-		sendBtn.textContent = 'Enter 10-digit Mobile';
-		sendBtn.hidden = true;
+		sendBtn.textContent = 'Continue →';
 
 		af.appendChild(idIn);
 		af.appendChild(otpIn);
