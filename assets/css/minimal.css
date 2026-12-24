@@ -1404,19 +1404,30 @@ h3, h4 {
   text-align: right;
 }
 .woocommerce-checkout-review-order-table .woocommerce-shipping-methods li {
-  margin: 0 0 0.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  margin: 0 0 0.35rem;
+}
+.woocommerce-checkout-review-order-table .woocommerce-shipping-methods li:last-child {
+  margin-bottom: 0;
 }
 .woocommerce-checkout-review-order-table .woocommerce-shipping-methods label {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
+  margin: 0;
+  white-space: nowrap;
   font-size: 13px;
   font-weight: 500;
   color: var(--vv-text);
   cursor: pointer;
 }
 .woocommerce-checkout-review-order-table .woocommerce-shipping-methods input {
-  accent-color: var(--vv-primary);
+  accent-color: #305724;
+  margin: 0;
+  flex-shrink: 0;
 }
 
 /* Checkout Payment Methods & Place Order (WooCommerce standard markup) */

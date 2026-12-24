@@ -833,22 +833,35 @@ select.vv-checkout-select {
 }
 
 .vv-checkout-review-totals .woocommerce-shipping-methods li {
-  margin: 0 0 3px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  margin: 0 0 6px;
+}
+
+.vv-checkout-review-totals .woocommerce-shipping-methods li:last-child {
+  margin-bottom: 0;
 }
 
 .vv-checkout-review-totals .woocommerce-shipping-methods label {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  margin: 0;
   white-space: nowrap;
   color: #1E1E1E;
   font-size: 13px;
   font-weight: 500;
+  line-height: 1.3;
   cursor: pointer;
 }
 
-.vv-checkout-review-totals .woocommerce-shipping-methods input {
-  accent-color: #2D5A27;
+.vv-checkout-review-totals .woocommerce-shipping-methods input,
+#shipping_method input[type="radio"] {
+  accent-color: #305724;
+  margin: 0;
+  flex-shrink: 0;
 }
 
 /* Payment section inside summary */
