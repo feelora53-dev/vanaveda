@@ -199,7 +199,7 @@ $ship_note   = $estimated_total >= $threshold
 					<svg class="vv-cd-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
 					<span class="vv-cd-total-val"><?php echo esc_html( vanaveda_format_inr( $estimated_total ) ); ?></span>
 				</button>
-				<a href="<?php echo esc_url( $checkout_url ); ?>" class="vv-cd-buy">
+				<a href="<?php echo esc_url( $checkout_url ); ?>" data-vv-checkout-open class="vv-cd-buy">
 					<span class="vv-cd-buy-main"><?php esc_html_e( 'Buy Now', 'vanaveda' ); ?></span>
 				</a>
 			</div>

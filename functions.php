@@ -30,6 +30,7 @@ $vanaveda_includes = array(
 	'/inc/qa-reviews.php',
 	'/inc/returns-cancellations.php',
 	'/inc/cart-drawer.php',
+	'/inc/checkout-modal.php',
 	'/inc/whatsapp-automation.php',
 	'/inc/woocommerce-hooks.php',
 );

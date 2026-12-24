@@ -89,6 +89,12 @@ function vanaveda_enqueue_assets() {
 	wp_enqueue_style( 'vanaveda-cart-drawer', VANAVEDA_URI . '/assets/css/cart-drawer.css', array( 'vanaveda-minimal' ), $cd_css_ver );
 	wp_enqueue_script( 'vanaveda-cart-drawer', VANAVEDA_URI . '/assets/js/cart-drawer.js', array( 'vanaveda-app' ), $cd_js_ver, true );
 
+	// Express 3-Step Checkout Modal — loaded site-wide.
+	$cm_css_ver = file_exists( VANAVEDA_DIR . '/assets/css/checkout-modal.css' ) ? (string) filemtime( VANAVEDA_DIR . '/assets/css/checkout-modal.css' ) : VANAVEDA_VERSION;
+	$cm_js_ver  = file_exists( VANAVEDA_DIR . '/assets/js/checkout-modal.js' ) ? (string) filemtime( VANAVEDA_DIR . '/assets/js/checkout-modal.js' ) : VANAVEDA_VERSION;
+	wp_enqueue_style( 'vanaveda-checkout-modal', VANAVEDA_URI . '/assets/css/checkout-modal.css', array( 'vanaveda-minimal' ), $cm_css_ver );
+	wp_enqueue_script( 'vanaveda-checkout-modal', VANAVEDA_URI . '/assets/js/checkout-modal.js', array( 'vanaveda-app' ), $cm_js_ver, true );
+
 	// Conditional scripts by page context.
 	if ( vanaveda_is_shop() || vanaveda_is_product_taxonomy() || is_search() || is_page_template( 'page-templates/template-all-brands.php' ) ) {
 		$cat_js_ver = file_exists( VANAVEDA_DIR . '/assets/js/catalog-filters.js' ) ? (string) filemtime( VANAVEDA_DIR . '/assets/js/catalog-filters.js' ) : VANAVEDA_VERSION;
