@@ -267,3 +267,51 @@ function vanaveda_ajax_cm_place_order() {
 		)
 	);
 }
+
+/**
+ * AJAX: 1-Click Reorder from My Orders / Order Details.
+ */
+add_action( 'wp_ajax_vanaveda_reorder', 'vanaveda_ajax_reorder' );
+function vanaveda_ajax_reorder() {
+	check_ajax_referer( 'vanaveda_ajax_nonce', 'nonce' );
+
+	if ( ! is_user_logged_in() || ! function_exists( 'WC' ) || ! WC()->cart ) {
+		wp_send_json_error( array( 'message' => __( 'Please log in to reorder.', 'vanaveda' ) ), 403 );
+	}
+
+	$order_id = isset( $_POST['order_id'] ) ? absint( $_POST['order_id'] ) : 0;
+	$order    = $order_id ? wc_get_order( $order_id ) : false;
+	if ( ! $order || (int) $order->get_customer_id() !== (int) get_current_user_id() ) {
+		wp_send_json_error( array( 'message' => __( 'Order not found.', 'vanaveda' ) ), 404 );
+	}
+
+	if ( WC()->session && method_exists( WC()->session, 'set_customer_session_cookie' ) ) {
+		WC()->session->set_customer_session_cookie( true );
+	}
+
+	$added = 0;
+	foreach ( $order->get_items() as $item ) {
+		$pid = $item->get_product_id();
+		$vid = $item->get_variation_id();
+		$qty = max( 1, (int) $item->get_quantity() );
+		$prod = wc_get_product( $vid ?: $pid );
+		if ( ! $prod || ! $prod->is_purchasable() || ! $prod->is_in_stock() ) {
+			continue;
+		}
+		if ( WC()->cart->add_to_cart( $pid, $qty, $vid ) ) {
+			$added++;
+		}
+	}
+
+	if ( 0 === $added ) {
+		wp_send_json_error( array( 'message' => __( 'Items from this order are currently unavailable.', 'vanaveda' ) ), 400 );
+	}
+
+	WC()->cart->calculate_totals();
+	wp_send_json_success(
+		array(
+			'added' => $added,
+			'count' => (int) WC()->cart->get_cart_contents_count(),
+		)
+	);
+}

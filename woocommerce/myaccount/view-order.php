@@ -39,6 +39,10 @@ $steps = array(
 			</div>
 
 			<div class="flex flex-wrap items-center gap-2.5">
+				<button type="button" data-vv-reorder="<?php echo esc_attr( $order->get_id() ); ?>" class="min-h-[44px] px-4 py-2 rounded bg-primary text-on-primary hover:bg-secondary font-label text-label-md inline-flex items-center gap-2">
+					<?php echo vanaveda_icon( 'replay', 'text-[18px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					<span><?php esc_html_e( 'Reorder in 1 Click', 'vanaveda' ); ?></span>
+				</button>
 				<button type="button" onclick="window.print()" class="min-h-[44px] px-4 py-2 rounded border border-outline-variant bg-surface text-on-surface hover:border-primary font-label text-label-md inline-flex items-center gap-2">
 					<?php echo vanaveda_icon( 'receipt_long', 'text-[18px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					<span><?php esc_html_e( 'Print Summary', 'vanaveda' ); ?></span>

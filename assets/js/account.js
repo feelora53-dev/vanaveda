@@ -108,4 +108,48 @@
     if (orderSearch) orderSearch.addEventListener('input', filterOrders);
     if (orderFilter) orderFilter.addEventListener('change', filterOrders);
   }
+
+  // 1-Click Reorder from My Orders / Order Details
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-vv-reorder]');
+    if (!btn || !cfg.ajaxUrl) return;
+    e.preventDefault();
+    var oid = btn.getAttribute('data-vv-reorder');
+    if (!oid) return;
+    var orig = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Adding...';
+
+    var body = new URLSearchParams({ action: 'vanaveda_reorder', nonce: cfg.nonce || '', order_id: oid });
+    fetch(cfg.ajaxUrl, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+      body: body.toString()
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        btn.disabled = false;
+        btn.textContent = orig;
+        if (res && res.success && res.data) {
+          var dc = document.getElementById('cart-count');
+          var mc = document.getElementById('mobile-cart-count');
+          if (dc) dc.textContent = String(res.data.count || 0);
+          if (mc) mc.textContent = String(res.data.count || 0);
+          if (window.VVCheckoutModal && typeof window.VVCheckoutModal.open === 'function') {
+            window.VVCheckoutModal.open();
+          } else if (window.VVCartDrawer && typeof window.VVCartDrawer.open === 'function') {
+            window.VVCartDrawer.open();
+          } else {
+            window.location.href = cfg.checkoutUrl || '/checkout/';
+          }
+        } else {
+          alert((res && res.data && res.data.message) || 'Could not reorder items.');
+        }
+      })
+      .catch(function () {
+        btn.disabled = false;
+        btn.textContent = orig;
+      });
+  });
 })();

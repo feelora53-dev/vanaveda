@@ -60,7 +60,8 @@ $track_url  = vanaveda_get_page_url( 'page-templates/template-track-order.php', 
 						</div>
 
 						<div class="flex flex-wrap items-center gap-2.5">
-							<a href="<?php echo esc_url( $order->get_view_order_url() ); ?>" class="vv-min-btn vv-min-btn-primary"><?php esc_html_e( 'View Details', 'vanaveda' ); ?></a>
+							<button type="button" data-vv-reorder="<?php echo esc_attr( $order->get_id() ); ?>" class="vv-min-btn vv-min-btn-primary"><?php esc_html_e( 'Reorder', 'vanaveda' ); ?></button>
+							<a href="<?php echo esc_url( $order->get_view_order_url() ); ?>" class="vv-min-btn vv-min-btn-outline"><?php esc_html_e( 'View Details', 'vanaveda' ); ?></a>
 							<a href="<?php echo esc_url( add_query_arg( array( 'order_id' => $order->get_order_number(), 'email' => $order->get_billing_email() ), $track_url ) ); ?>" class="vv-min-btn vv-min-btn-outline"><?php esc_html_e( 'Track', 'vanaveda' ); ?></a>
 						</div>
 					</div>
