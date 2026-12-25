@@ -38,7 +38,7 @@ $consult_url = vanaveda_book_appointment_url();
 				<?php endif; ?>
 				<a href="<?php echo esc_url( $qc_link ); ?>" class="font-title text-title-sm text-on-surface hover:text-primary transition-colors"><?php echo esc_html( $qc->name ); ?></a>
 			<?php endforeach; ?>
-			<a href="<?php echo esc_url( $shop_url ); ?>" class="font-title text-title-sm text-on-surface hover:text-primary transition-colors"><?php esc_html_e( 'Shop All', 'vanaveda' ); ?></a>
+			<a href="<?php echo esc_url( $shop_url ); ?>" class="font-title text-title-sm text-on-surface hover:text-primary transition-colors"><?php esc_html_e( 'All Products', 'vanaveda' ); ?></a>
 			<a href="<?php echo esc_url( $consult_url ); ?>" class="font-title text-title-sm text-on-surface hover:text-primary transition-colors"><?php esc_html_e( 'Consult Vaidya', 'vanaveda' ); ?></a>
 		</div>
 	</section>
