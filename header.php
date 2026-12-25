@@ -27,8 +27,6 @@ if ( 'checkout' === $shell ) {
 	// Checkout uses its own compact single-card header inside form-checkout.php.
 } elseif ( 'auth' === $shell ) {
 	get_template_part( 'template-parts/header/auth-header' );
-} elseif ( '404' === $shell ) {
-	get_template_part( 'template-parts/header/error-header' );
 } else {
 	get_template_part( 'template-parts/header/site-header' );
 }
