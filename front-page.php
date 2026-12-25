@@ -636,7 +636,7 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 											<span class="vv-combo-now" style="font-size:16px;"><?php esc_html_e( 'Price on request', 'vanaveda' ); ?></span>
 										<?php endif; ?>
 									</div>
-									<a href="<?php echo esc_url( $combo->get_permalink() ); ?>" class="vv-combo-btn">
+									<a href="<?php echo esc_url( $combo->get_permalink() ); ?>" class="vv-combo-btn" aria-label="<?php echo esc_attr( sprintf( __( 'Shop combo: %s', 'vanaveda' ), $combo->get_name() ) ); ?>">
 										<span><?php esc_html_e( 'Shop combo', 'vanaveda' ); ?></span><span aria-hidden="true">→</span>
 									</a>
 								</div>
