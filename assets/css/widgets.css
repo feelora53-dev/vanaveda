@@ -271,7 +271,7 @@ body.single-product .vv-ai-widget {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 180ms ease, box-shadow 180ms ease;
+  transition: transform 180ms ease;
 }
 
 .vv-ai-fab:hover {

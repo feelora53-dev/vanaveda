@@ -517,7 +517,7 @@
     window.clearTimeout(navTimer);
     if (progressBar) {
       progressBar.style.opacity = '0';
-      progressBar.style.width = '0%';
+      progressBar.style.transform = 'scaleX(0)';
     }
   }
 
@@ -525,9 +525,9 @@
     window.clearTimeout(navTimer);
     if (progressBar) {
       progressBar.style.opacity = '1';
-      progressBar.style.width = '38%';
+      progressBar.style.transform = 'scaleX(0.38)';
       navTimer = window.setTimeout(function () {
-        if (progressBar) progressBar.style.width = '82%';
+        if (progressBar) progressBar.style.transform = 'scaleX(0.82)';
       }, 320);
     }
   }
