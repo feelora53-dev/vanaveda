@@ -976,7 +976,7 @@ h3, h4 {
   border-radius: 9999px;
   background-color: #FEF1E9;
   border: 1px solid rgba(194, 90, 23, 0.24);
-  color: #C25A17;
+  color: #9A3412;
   font-family: "Inter", sans-serif;
   font-size: 11px;
   font-weight: 700;
@@ -999,7 +999,7 @@ h3, h4 {
 .vv-combo-title a:hover { color: #305724; }
 .vv-combo-desc {
   margin: 0 0 12px;
-  color: #6B7A6B;
+  color: #526052;
   font-family: "Inter", sans-serif;
   font-size: 13.5px;
   line-height: 1.5;
@@ -1026,7 +1026,7 @@ h3, h4 {
   line-height: 1.2;
 }
 .vv-combo-was {
-  color: #9AA89A;
+  color: #526052;
   font-family: "Inter", sans-serif;
   font-size: 15px;
   line-height: 1.2;

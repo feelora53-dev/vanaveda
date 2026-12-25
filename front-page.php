@@ -374,7 +374,7 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 		}
 		$concern_title_html = esc_html( $concern_title );
 		if ( false !== stripos( $concern_title, 'Concern?' ) ) {
-			$concern_title_html = preg_replace( '/(Concern\?)/i', '<span class="italic font-semibold text-[#F26F21]" style="font-size:90%;">$1</span>', $concern_title_html );
+			$concern_title_html = preg_replace( '/(Concern\?)/i', '<span class="italic font-semibold" style="color:#C2410C;font-size:90%;">$1</span>', $concern_title_html );
 		}
 		$concern_subtitle = vanaveda_setting( 'concern_subtitle', __( 'Browse products by your health need', 'vanaveda' ) );
 		?>
@@ -576,7 +576,7 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 		$combo_title      = vanaveda_setting( 'combos_title', __( 'Combo Deals', 'vanaveda' ) );
 		$combo_title_html = esc_html( $combo_title );
 		if ( false !== stripos( $combo_title, 'Deals' ) ) {
-			$combo_title_html = preg_replace( '/(Deals)/i', '<span style="color:#F26F21;font-style:italic;font-weight:600;font-size:90%;">$1</span>', $combo_title_html );
+			$combo_title_html = preg_replace( '/(Deals)/i', '<span style="color:#C2410C;font-style:italic;font-weight:600;font-size:90%;">$1</span>', $combo_title_html );
 		}
 		$combo_subtitle = vanaveda_setting( 'combos_subtitle', __( 'Better together — save more', 'vanaveda' ) );
 		?>
