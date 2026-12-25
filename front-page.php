@@ -742,7 +742,7 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 							<?php foreach ( $review_items as $idx => $item ) : ?>
 								<div class="vv-tav-slide <?php echo 0 === $idx ? 'is-active' : ''; ?> absolute left-0 top-0 w-full" data-tav-slide="<?php echo esc_attr( $idx ); ?>">
 									<?php if ( $item['rating'] > 0 ) : ?>
-										<span class="inline-flex items-center gap-0.5 text-[#F7C948] mb-2" aria-label="<?php echo esc_attr( sprintf( __( 'Rated %d out of 5', 'vanaveda' ), $item['rating'] ) ); ?>">
+										<span role="img" class="inline-flex items-center gap-0.5 text-[#F7C948] mb-2" aria-label="<?php echo esc_attr( sprintf( __( 'Rated %d out of 5', 'vanaveda' ), $item['rating'] ) ); ?>">
 											<?php for ( $s = 0; $s < 5; $s++ ) : ?>
 												<?php echo vanaveda_icon( 'star', 'text-[18px]', $s < $item['rating'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 											<?php endfor; ?>
