@@ -520,7 +520,7 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 					<h2 class="vv-cat-heading">
 						<?php echo esc_html( vanaveda_setting( 'categories_title', __( 'Shop by Categories', 'vanaveda' ) ) ); ?>
 					</h2>
-					<a href="<?php echo esc_url( $shop_url ); ?>" class="vv-cat-viewall">
+					<a href="<?php echo esc_url( $shop_url ); ?>" class="vv-cat-viewall" aria-label="<?php esc_attr_e( 'View All', 'vanaveda' ); ?>">
 						<span class="vv-cat-lbl-desk"><?php esc_html_e( 'All categories', 'vanaveda' ); ?></span>
 						<span class="vv-cat-lbl-mob"><?php esc_html_e( 'All', 'vanaveda' ); ?></span>
 						<span aria-hidden="true">→</span>
