@@ -118,12 +118,22 @@
     showMsg('', false);
   }
 
+  function isFakeMobile(val) {
+    if (!/^[6-9][0-9]{9}$/.test(val)) return 'Please enter a valid 10-digit Indian mobile number (starting with 6-9).';
+    if (/(\d)\1{6,}/.test(val) || /^(\d\d)\1{4}$/.test(val)) return 'Test or repeated mobile numbers are not allowed.';
+    if (/^(9876543210|9876543211|9876543212|9123456789|6789012345|9999988888|9999999998|8888877777|7777766666|9000000000|8000000000|7000000000|6000000000)$/.test(val)) {
+      return 'Demo/test mobile numbers cannot receive OTP. Enter your active number.';
+    }
+    return '';
+  }
+
   function sendOtp(forceResend) {
     if (!mobileInput || isSending) return;
     var val = mobileInput.value.trim();
-    if (!/^[6-9][0-9]{9}$/.test(val)) {
+    var fakeErr = isFakeMobile(val);
+    if (fakeErr) {
       if (/^[0-9]{10}$/.test(val)) {
-        showMsg('Please enter a valid 10-digit Indian mobile number (starting with 6-9).', true);
+        showMsg(fakeErr, true);
       }
       return;
     }
@@ -149,8 +159,17 @@
             codeInput.focus();
           }
           setSubmitLabel('Verify & Login', false);
-          showMsg((res.data && res.data.message) || ('OTP sent to +91 ' + val), false);
-          startCooldown(30);
+          var msgTxt = (res.data && res.data.message) || ('OTP sent to +91 ' + val);
+          if (res.data && res.data.customer_name) {
+            msgTxt = 'Account: ' + res.data.customer_name + ' ✓ — ' + msgTxt;
+          }
+          showMsg(msgTxt, false);
+          if (res.data && typeof res.data.resends_left === 'number' && res.data.resends_left <= 0) {
+            window.clearInterval(cooldownTimer);
+            if (resendBtn) { resendBtn.hidden = false; resendBtn.disabled = true; resendBtn.textContent = 'Max resends used'; }
+          } else {
+            startCooldown(30);
+          }
           startWebOtp();
         } else {
           mobileInput.readOnly = false;

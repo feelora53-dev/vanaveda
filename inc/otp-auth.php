@@ -13,6 +13,30 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
+ * Check if a 10-digit Indian mobile number is invalid, dummy, or a known test pattern.
+ *
+ * @param string $digits 10-digit mobile number.
+ * @return string|false Error message if invalid/fake, or false if valid.
+ */
+function vanaveda_validate_indian_mobile( $digits ) {
+	if ( ! preg_match( '/^[6-9][0-9]{9}$/', $digits ) ) {
+		return __( 'Please enter a valid 10-digit Indian mobile number (starting with 6–9).', 'vanaveda' );
+	}
+	if ( preg_match( '/(\d)\1{6,}/', $digits ) || preg_match( '/^(\d\d)\1{4}$/', $digits ) ) {
+		return __( 'Test or repeated mobile numbers are not allowed. Please enter your real number.', 'vanaveda' );
+	}
+	$blocked_test = array(
+		'9876543210', '9876543211', '9876543212', '9123456789', '6789012345',
+		'9999988888', '9999999998', '8888877777', '7777766666',
+		'9000000000', '8000000000', '7000000000', '6000000000',
+	);
+	if ( in_array( $digits, $blocked_test, true ) ) {
+		return __( 'Demo/test mobile numbers cannot receive OTP. Please enter your active number.', 'vanaveda' );
+	}
+	return false;
+}
+
+/**
  * Normalize and classify an OTP identifier as either 'email' or 'mobile'.
  *
  * @param string $raw          Raw mobile number or email address.
@@ -39,6 +63,11 @@ function vanaveda_parse_otp_identifier( $raw, $channel_hint = '' ) {
 	}
 	if ( ! preg_match( '/^[0-9]{10}$/', $digits ) ) {
 		return new WP_Error( 'invalid_mobile', __( 'Please enter a valid 10-digit mobile number.', 'vanaveda' ) );
+	}
+
+	$mob_err = vanaveda_validate_indian_mobile( $digits );
+	if ( $mob_err ) {
+		return new WP_Error( 'fake_mobile', $mob_err );
 	}
 
 	return array(
@@ -92,6 +121,12 @@ function vanaveda_dispatch_otp( $identifier, $context = 'login', $channel_hint =
 	$cooldown_key = 'vv_otp_cd_' . $hash_key;
 	if ( get_transient( $cooldown_key ) ) {
 		return new WP_Error( 'otp_cooldown', __( 'Please wait 30 seconds before requesting another OTP.', 'vanaveda' ) );
+	}
+
+	$limit_key  = 'vv_otp_sends_' . md5( $channel . '|' . $clean_id );
+	$send_count = (int) get_transient( $limit_key );
+	if ( $send_count >= 3 ) {
+		return new WP_Error( 'otp_limit', __( 'Maximum OTP resend limit (2) reached. Please try again after 15 minutes.', 'vanaveda' ) );
 	}
 
 	$otp  = (string) wp_rand( 100000, 999999 );
@@ -161,13 +196,16 @@ function vanaveda_dispatch_otp( $identifier, $context = 'login', $channel_hint =
 		delete_transient( $cooldown_key );
 	} elseif ( ! $dispatched ) {
 		delete_transient( $cooldown_key );
+	} else {
+		set_transient( $limit_key, $send_count + 1, 15 * MINUTE_IN_SECONDS );
 	}
 
 	return array(
-		'channel'    => 'mobile',
-		'identifier' => $clean_id,
-		'dispatched' => (bool) $dispatched,
-		'configured' => $configured,
+		'channel'      => 'mobile',
+		'identifier'   => $clean_id,
+		'dispatched'   => (bool) $dispatched,
+		'configured'   => $configured,
+		'resends_left' => max( 0, 3 - ( $send_count + 1 ) ),
 	);
 }
 
@@ -256,9 +294,10 @@ function vanaveda_ajax_send_otp() {
 	}
 
 	if ( ! $result['dispatched'] ) {
+		$gw_err   = function_exists( 'get_transient' ) ? get_transient( 'vanaveda_last_sms_error' ) : '';
 		$fail_msg = ( 'email' === $result['channel'] )
 			? __( 'Could not send Email OTP. Please check your WordPress mail / SMTP configuration.', 'vanaveda' )
-			: __( 'SMS gateway failed to send OTP. Please try again or use Email (Gmail) OTP.', 'vanaveda' );
+			: ( $gw_err ? sprintf( __( 'Could not deliver SMS OTP (%s). Check if the number is active/reachable.', 'vanaveda' ), $gw_err ) : __( 'SMS gateway could not deliver OTP. Please check your number & network.', 'vanaveda' ) );
 		wp_send_json_error(
 			array(
 				'channel' => $result['channel'],
@@ -268,15 +307,29 @@ function vanaveda_ajax_send_otp() {
 		);
 	}
 
+	$cust_name = '';
+	if ( 'mobile' === $result['channel'] ) {
+		$existing_u = vanaveda_find_user_by_otp_identifier( 'mobile', $result['identifier'] );
+		if ( $existing_u ) {
+			$fn        = trim( get_user_meta( $existing_u->ID, 'billing_first_name', true ) . ' ' . get_user_meta( $existing_u->ID, 'billing_last_name', true ) );
+			$dn        = $fn ?: $existing_u->display_name;
+			if ( $dn && 0 !== strpos( $dn, '+91' ) && 0 !== strpos( $dn, 'vv_' ) ) {
+				$cust_name = $dn;
+			}
+		}
+	}
+
 	$success_msg = ( 'email' === $result['channel'] )
 		? sprintf( __( 'A 6-digit OTP has been sent to %s.', 'vanaveda' ), $result['identifier'] )
 		: sprintf( __( 'A 6-digit OTP has been sent via SMS to +91 %s.', 'vanaveda' ), $result['identifier'] );
 
 	wp_send_json_success(
 		array(
-			'channel'    => $result['channel'],
-			'identifier' => $result['identifier'],
-			'message'    => $success_msg,
+			'channel'       => $result['channel'],
+			'identifier'    => $result['identifier'],
+			'message'       => $success_msg,
+			'customer_name' => $cust_name,
+			'resends_left'  => $result['resends_left'] ?? 2,
 		)
 	);
 }

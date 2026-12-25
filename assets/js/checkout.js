@@ -131,11 +131,21 @@
       }).catch(function () {});
   }
 
+  function isFakeMobileWiz(val) {
+    if (!/^[6-9][0-9]{9}$/.test(val)) return 'Enter a valid 10-digit Indian mobile number (starting with 6-9).';
+    if (/(\d)\1{6,}/.test(val) || /^(\d\d)\1{4}$/.test(val)) return 'Test or repeated mobile numbers are not allowed.';
+    if (/^(9876543210|9876543211|9876543212|9123456789|6789012345|9999988888|9999999998|8888877777|7777766666|9000000000|8000000000|7000000000|6000000000)$/.test(val)) {
+      return 'Demo/test mobile numbers cannot receive OTP.';
+    }
+    return '';
+  }
+
   function sendStep1Otp(force) {
     if (!wizPhone || isSending) return;
     var val = wizPhone.value.trim();
-    if (!/^[6-9][0-9]{9}$/.test(val)) {
-      if (/^[0-9]{10}$/.test(val)) showOtpMsg('Enter a valid 10-digit Indian mobile number (starting with 6-9).', true);
+    var fakeErr = isFakeMobileWiz(val);
+    if (fakeErr) {
+      if (/^[0-9]{10}$/.test(val)) showOtpMsg(fakeErr, true);
       return;
     }
     if (!force && lastSentMobile === val) return;
@@ -154,8 +164,15 @@
           if (wizOtpWrap) wizOtpWrap.hidden = false;
           if (wizOtpCode) { wizOtpCode.value = ''; wizOtpCode.focus(); }
           setStep1Label('Verify & Continue →', false);
-          showOtpMsg((res.data && res.data.message) || ('OTP sent to +91 ' + val), false);
-          startCooldown(30);
+          var msgTxt = (res.data && res.data.message) || ('OTP sent to +91 ' + val);
+          if (res.data && res.data.customer_name) msgTxt = 'Account: ' + res.data.customer_name + ' ✓ — ' + msgTxt;
+          showOtpMsg(msgTxt, false);
+          if (res.data && typeof res.data.resends_left === 'number' && res.data.resends_left <= 0) {
+            window.clearInterval(cooldownTimer);
+            if (wizResend) { wizResend.hidden = false; wizResend.disabled = true; wizResend.textContent = 'Max resends used'; }
+          } else {
+            startCooldown(30);
+          }
           startWebOtp();
         } else {
           wizPhone.readOnly = false;
