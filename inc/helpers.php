@@ -253,12 +253,14 @@ function vanaveda_brand_mark( $size_class = 'w-9 h-9', $on_dark = false ) {
 		$logo_id  = get_theme_mod( 'custom_logo' );
 		$logo_src = (string) wp_get_attachment_image_url( $logo_id, 'full' );
 	}
-	if ( '' === $logo_src && file_exists( VANAVEDA_DIR . '/assets/images/namo-ayurveda-logo.webp' ) ) {
+	if ( '' === $logo_src && file_exists( VANAVEDA_DIR . '/assets/images/namo-ayurveda-logo-sm.webp' ) ) {
+		$logo_src = VANAVEDA_URI . '/assets/images/namo-ayurveda-logo-sm.webp';
+	} elseif ( '' === $logo_src && file_exists( VANAVEDA_DIR . '/assets/images/namo-ayurveda-logo.webp' ) ) {
 		$logo_src = VANAVEDA_URI . '/assets/images/namo-ayurveda-logo.webp';
 	}
 	if ( '' !== $logo_src ) {
 		return sprintf(
-			'<img src="%s" alt="%s" class="%s object-contain shrink-0" style="%s">',
+			'<img src="%s" alt="%s" width="48" height="46" class="%s object-contain shrink-0" style="%s">',
 			esc_url( $logo_src ),
 			esc_attr( $brand_name ),
 			esc_attr( $size_class ),

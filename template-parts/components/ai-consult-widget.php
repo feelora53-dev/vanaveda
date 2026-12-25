@@ -8,7 +8,7 @@
 defined( 'ABSPATH' ) || exit;
 
 $img_base    = trailingslashit( VANAVEDA_URI ) . 'assets/images/';
-$avatar_url  = $img_base . 'vaidya-female.jpg';
+$avatar_url  = file_exists( VANAVEDA_DIR . '/assets/images/vaidya-female-sm.webp' ) ? $img_base . 'vaidya-female-sm.webp' : $img_base . 'vaidya-female.jpg';
 $consult_url = function_exists( 'vanaveda_book_appointment_url' ) ? vanaveda_book_appointment_url() : home_url( '/book-appointment/' );
 $shop_url    = function_exists( 'vanaveda_shop_url' ) ? vanaveda_shop_url() : home_url( '/shop/' );
 $track_url   = home_url( '/track-order/' );
