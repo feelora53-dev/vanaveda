@@ -888,7 +888,7 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 						<a href="<?php echo esc_url( get_permalink( $rp->ID ) ); ?>" class="group rounded-2xl bg-white border border-outline-variant overflow-hidden flex flex-col hover:border-primary/40 hover:shadow-md transition-all">
 							<?php if ( $thumb ) : ?>
 								<div class="aspect-[16/10] bg-surface-container overflow-hidden">
-									<img src="<?php echo esc_url( $thumb ); ?>" alt="<?php echo esc_attr( get_the_title( $rp->ID ) ); ?>" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+									<img src="<?php echo esc_url( $thumb ); ?>" alt="<?php echo esc_attr( get_the_title( $rp->ID ) ); ?>" width="400" height="250" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
 								</div>
 							<?php endif; ?>
 							<div class="p-5 lg:p-6 flex flex-col gap-2.5 flex-1">
@@ -1018,7 +1018,7 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 									<div class="vv-video-shop-bar">
 										<?php if ( ! empty( $vp_data['image'] ) ) : ?>
 											<span class="vv-video-shop-thumb">
-												<img src="<?php echo esc_url( $vp_data['image'] ); ?>" alt="" loading="lazy">
+												<img src="<?php echo esc_url( $vp_data['image'] ); ?>" alt="" width="40" height="40" loading="lazy">
 											</span>
 										<?php endif; ?>
 										<div class="min-w-0 flex-1">

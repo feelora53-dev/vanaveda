@@ -5657,7 +5657,10 @@ select.vv-min-input {
   }
 }
 
-/* Accessible 24px Touch Targets for Pagination Dots */
+/* Accessible 24px Touch Targets & AA Contrast Polish */
+.vv-video-dots {
+  gap: 14px !important;
+}
 .vv-hero-dot,
 .vv-tav-dot,
 .vv-video-dot {
@@ -5668,5 +5671,12 @@ select.vv-min-input {
 .vv-video-dot::after {
   content: "";
   position: absolute;
-  inset: -9px -6px;
+  inset: -8px -4px;
+}
+.vv-card-badge-orange {
+  background-color: #C2410C !important;
+}
+.vv-card-cat,
+.vv-video-author {
+  color: #526052 !important;
 }

@@ -100,7 +100,7 @@ $is_wishlisted = function_exists( 'vanaveda_is_in_wishlist' ) && vanaveda_is_in_
 
 		<?php if ( $review_count > 0 && $rating ) : ?>
 			<div class="flex items-center gap-1.5 mb-2">
-				<span class="inline-flex items-center text-primary tracking-tight" aria-label="<?php echo esc_attr( sprintf( __( 'Rated %s out of 5', 'vanaveda' ), $rating ) ); ?>">
+				<span role="img" class="inline-flex items-center text-primary tracking-tight" aria-label="<?php echo esc_attr( sprintf( __( 'Rated %s out of 5', 'vanaveda' ), $rating ) ); ?>">
 					<?php for ( $s = 0; $s < 5; $s++ ) : ?>
 						<?php echo vanaveda_icon( 'star', 'text-[14px] ' . ( $s < round( $avg_rating ) ? 'text-primary' : 'text-outline' ), true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					<?php endfor; ?>
