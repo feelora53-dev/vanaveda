@@ -2923,17 +2923,29 @@ html {
 }
 
 .vv-video-dot {
-  width: 8px;
-  height: 8px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+}
+
+.vv-video-dot::before {
+  content: "";
+  display: block;
+  width: 8px;
+  height: 8px;
   border-radius: 9999px;
   background-color: rgba(79, 130, 54, 0.3);
-  cursor: pointer;
   transition: width 220ms ease, background-color 220ms ease;
 }
 
-.vv-video-dot.is-active {
+.vv-video-dot.is-active::before {
   width: 24px;
   background-color: #4F8236;
 }
@@ -3124,16 +3136,14 @@ main img:not(.is-loaded),
 
 /* Accessible 24px Touch Targets & AA Contrast Polish */
 .vv-video-dots {
-  gap: 14px !important;
+  gap: 6px !important;
 }
 .vv-hero-dot,
-.vv-tav-dot,
-.vv-video-dot {
+.vv-tav-dot {
   position: relative;
 }
 .vv-hero-dot::after,
-.vv-tav-dot::after,
-.vv-video-dot::after {
+.vv-tav-dot::after {
   content: "";
   position: absolute;
   inset: -8px -4px;
