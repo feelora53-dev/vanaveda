@@ -648,6 +648,8 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 		</section>
 	<?php endif; ?>
 
+	<?php get_template_part( 'template-parts/components/remedy-quiz' ); ?>
+
 	<!-- 8. Customer Testimonials (Krishna-style green banner, real reviews) -->
 	<?php
 	$review_items = array();
