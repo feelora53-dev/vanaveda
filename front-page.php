@@ -729,7 +729,7 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 							<?php foreach ( $review_items as $idx => $item ) : ?>
 								<button type="button" class="vv-tav-avatar absolute left-1/2 top-1/2 rounded-full overflow-hidden bg-[#4A7A44] text-white flex items-center justify-center font-bold cursor-pointer border-0 p-0" data-tav-idx="<?php echo esc_attr( $idx ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'Show review by %s', 'vanaveda' ), $item['author'] ) ); ?>">
 									<?php if ( ! empty( $item['photo'] ) ) : ?>
-										<img src="<?php echo esc_url( $item['photo'] ); ?>" alt="<?php echo esc_attr( $item['author'] ); ?>" class="w-full h-full object-cover" decoding="async">
+										<img src="<?php echo esc_url( $item['photo'] ); ?>" alt="<?php echo esc_attr( $item['author'] ); ?>" width="400" height="400" class="w-full h-full object-cover" decoding="async">
 									<?php else : ?>
 										<span class="text-[28px] leading-none" aria-hidden="true"><?php echo esc_html( $item['initial'] ); ?></span>
 									<?php endif; ?>
