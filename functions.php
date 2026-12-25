@@ -33,6 +33,7 @@ $vanaveda_includes = array(
 	'/inc/checkout-modal.php',
 	'/inc/whatsapp-automation.php',
 	'/inc/woocommerce-hooks.php',
+	'/inc/agent-discoverability.php',
 );
 
 foreach ( $vanaveda_includes as $vanaveda_file ) {
