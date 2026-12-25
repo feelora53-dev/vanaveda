@@ -1400,3 +1400,178 @@ select.vv-checkout-select {
   font-size: 12.5px;
   font-weight: 500;
 }
+
+/* Checkout Review Table: shipping row + generated WooCommerce markup */
+.woocommerce-checkout-review-order-table th,
+.woocommerce-checkout-review-order-table td {
+  background: transparent;
+}
+.woocommerce-checkout-review-order-table .woocommerce-shipping-totals th,
+.woocommerce-checkout-review-order-table .woocommerce-shipping-totals td {
+  padding: 0.35rem 0;
+  text-align: left;
+  font-size: 13.5px;
+  font-weight: 400;
+  color: var(--vv-text-muted);
+  vertical-align: top;
+}
+.woocommerce-checkout-review-order-table .woocommerce-shipping-totals td {
+  text-align: right;
+  color: var(--vv-primary);
+  font-weight: 600;
+}
+.woocommerce-checkout-review-order-table .woocommerce-shipping-methods {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  text-align: right;
+}
+.woocommerce-checkout-review-order-table .woocommerce-shipping-methods li {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  margin: 0 0 0.35rem;
+}
+.woocommerce-checkout-review-order-table .woocommerce-shipping-methods li:last-child {
+  margin-bottom: 0;
+}
+.woocommerce-checkout-review-order-table .woocommerce-shipping-methods label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--vv-text);
+  cursor: pointer;
+}
+.woocommerce-checkout-review-order-table .woocommerce-shipping-methods input {
+  accent-color: #305724;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+/* Checkout Payment Methods & Place Order (WooCommerce standard markup) */
+.woocommerce-checkout-payment {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.woocommerce-checkout-payment .wc_payment_methods {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+.woocommerce-checkout-payment .wc_payment_method {
+  border: 1px solid var(--vv-border);
+  border-radius: var(--vv-radius-md);
+  padding: 0.85rem 1rem;
+  background: #FFFFFF;
+}
+.woocommerce-checkout-payment .wc_payment_method > label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--vv-text);
+  cursor: pointer;
+}
+.woocommerce-checkout-payment .wc_payment_method input.input-radio {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--vv-primary);
+}
+.woocommerce-checkout-payment .wc_payment_method img {
+  max-height: 24px;
+  width: auto;
+  display: inline-block;
+}
+.woocommerce-checkout-payment .payment_box {
+  position: static;
+  margin: 0.7rem 0 0;
+  padding: 0.7rem 0 0;
+  border: 0;
+  border-top: 1px solid var(--vv-border);
+  border-radius: 0;
+  background: transparent;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--vv-text-muted);
+}
+.woocommerce-checkout-payment .payment_box::before {
+  display: none;
+}
+.woocommerce-checkout-payment .payment_box p {
+  margin: 0 0 0.35rem;
+}
+.woocommerce-checkout-payment .form-row {
+  margin: 0;
+  padding: 0;
+}
+.woocommerce-checkout-payment .place-order {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+.woocommerce-checkout-payment .woocommerce-terms-and-conditions-wrapper {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--vv-text-muted);
+}
+.woocommerce-checkout-payment .woocommerce-privacy-policy-text p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.woocommerce-checkout-payment .woocommerce-terms-and-conditions-checkbox-text {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--vv-text-muted);
+}
+.woocommerce-checkout-payment label.woocommerce-form__label-for-checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  cursor: pointer;
+}
+.woocommerce-checkout-payment input.input-checkbox {
+  margin-top: 0.2rem;
+  accent-color: var(--vv-primary);
+}
+.woocommerce-checkout-payment #place_order {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.75rem 1.25rem;
+  border: 0;
+  border-radius: 8px;
+  background-color: var(--vv-primary);
+  color: #FFFFFF;
+  font-family: "Inter", sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  transition: background-color var(--vv-transition);
+}
+.woocommerce-checkout-payment #place_order:hover {
+  background-color: var(--vv-primary-hover);
+}
+.woocommerce-checkout-payment .woocommerce-info {
+  margin: 0;
+  background: #FFFFFF;
+  border: 1px solid var(--vv-border);
+  color: var(--vv-text-muted);
+}
+.woocommerce-checkout-payment .blockUI.blockOverlay {
+  border-radius: var(--vv-radius-md);
+}
+

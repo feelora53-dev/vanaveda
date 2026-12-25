@@ -83,6 +83,10 @@ function vanaveda_enqueue_assets() {
 		)
 	);
 
+	// Off-screen / floating widgets & video reel modal — loaded asynchronously site-wide.
+	$widgets_css_ver = file_exists( VANAVEDA_DIR . '/assets/css/widgets.css' ) ? (string) filemtime( VANAVEDA_DIR . '/assets/css/widgets.css' ) : VANAVEDA_VERSION;
+	wp_enqueue_style( 'vanaveda-widgets', VANAVEDA_URI . '/assets/css/widgets.css', array( 'vanaveda-minimal' ), $widgets_css_ver );
+
 	// Side Shopping Bag (cart drawer) — loaded site-wide.
 	$cd_css_ver = file_exists( VANAVEDA_DIR . '/assets/css/cart-drawer.css' ) ? (string) filemtime( VANAVEDA_DIR . '/assets/css/cart-drawer.css' ) : VANAVEDA_VERSION;
 	$cd_js_ver  = file_exists( VANAVEDA_DIR . '/assets/js/cart-drawer.js' ) ? (string) filemtime( VANAVEDA_DIR . '/assets/js/cart-drawer.js' ) : VANAVEDA_VERSION;
@@ -101,9 +105,19 @@ function vanaveda_enqueue_assets() {
 		wp_enqueue_script( 'vanaveda-catalog', VANAVEDA_URI . '/assets/js/catalog-filters.js', array( 'vanaveda-app' ), $cat_js_ver, true );
 	}
 
+	if ( ( function_exists( 'is_product' ) && is_product() ) || is_page_template( 'page-templates/template-product-reviews.php' ) ) {
+		$pdp_css_ver = file_exists( VANAVEDA_DIR . '/assets/css/pdp.css' ) ? (string) filemtime( VANAVEDA_DIR . '/assets/css/pdp.css' ) : VANAVEDA_VERSION;
+		wp_enqueue_style( 'vanaveda-pdp', VANAVEDA_URI . '/assets/css/pdp.css', array( 'vanaveda-minimal' ), $pdp_css_ver );
+	}
+
 	if ( function_exists( 'is_product' ) && is_product() ) {
 		$pdp_js_ver = file_exists( VANAVEDA_DIR . '/assets/js/pdp.js' ) ? (string) filemtime( VANAVEDA_DIR . '/assets/js/pdp.js' ) : VANAVEDA_VERSION;
 		wp_enqueue_script( 'vanaveda-pdp', VANAVEDA_URI . '/assets/js/pdp.js', array( 'vanaveda-app' ), $pdp_js_ver, true );
+	}
+
+	if ( is_page_template( 'page-templates/template-about.php' ) || is_page( 'about-us' ) ) {
+		$about_css_ver = file_exists( VANAVEDA_DIR . '/assets/css/about.css' ) ? (string) filemtime( VANAVEDA_DIR . '/assets/css/about.css' ) : VANAVEDA_VERSION;
+		wp_enqueue_style( 'vanaveda-about', VANAVEDA_URI . '/assets/css/about.css', array( 'vanaveda-minimal' ), $about_css_ver );
 	}
 
 	if ( function_exists( 'is_cart' ) && is_cart() ) {
@@ -151,7 +165,7 @@ function vanaveda_defer_non_critical_styles( $html, $handle, $href, $media ) {
 	if ( is_admin() ) {
 		return $html;
 	}
-	$async_handles = array( 'vanaveda-cart-drawer', 'vanaveda-checkout-modal', 'vanaveda-auth-modal' );
+	$async_handles = array( 'vanaveda-widgets', 'vanaveda-cart-drawer', 'vanaveda-checkout-modal', 'vanaveda-auth-modal' );
 	if ( in_array( $handle, $async_handles, true ) ) {
 		return '<link rel="stylesheet" id="' . esc_attr( $handle ) . '-css" href="' . esc_url( $href ) . '" media="print" onload="this.media=\'all\'" />' . "\n"
 			. '<noscript><link rel="stylesheet" href="' . esc_url( $href ) . '" /></noscript>' . "\n";
