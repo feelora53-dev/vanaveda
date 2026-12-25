@@ -752,7 +752,7 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 									<p class="font-title text-[16px] font-bold text-white leading-snug">
 										<?php echo esc_html( $item['author'] ); ?>
 									</p>
-									<p class="font-body text-[14px] text-[#A8C4A8] mt-1"><?php echo esc_html( $item['product'] ); ?></p>
+									<p class="font-body text-[14px] text-[#C8DFC8] mt-1"><?php echo esc_html( $item['product'] ); ?></p>
 								</div>
 							<?php endforeach; ?>
 						</div>

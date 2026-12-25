@@ -499,7 +499,7 @@
 .vv-auth-input-icon {
   position: absolute;
   left: 10px;
-  color: #7A8B7A;
+  color: #526052;
   pointer-events: none;
   font-size: 16px;
 }
@@ -557,7 +557,7 @@
   border: 0;
   border-radius: 7px;
   background: transparent;
-  color: #6B7B6B;
+  color: #526052;
   cursor: pointer;
 }
 
@@ -835,7 +835,7 @@
 
 .vv-auth-switch {
   margin: 8px 0 0;
-  color: #6B7B6B;
+  color: #526052;
   font-size: 11px;
   line-height: 1.35;
   text-align: center;
@@ -866,7 +866,7 @@
   margin: 18px 0 0;
   padding-top: 14px;
   border-top: 1px solid #EEF2EC;
-  color: #6E7E6E;
+  color: #526052;
   font-size: 12.5px;
   line-height: 1.45;
   text-align: center;
