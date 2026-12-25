@@ -260,9 +260,8 @@ function vanaveda_brand_mark( $size_class = 'w-9 h-9', $on_dark = false ) {
 	}
 	if ( '' !== $logo_src ) {
 		return sprintf(
-			'<img src="%s" alt="%s" width="48" height="46" class="%s object-contain shrink-0" style="%s">',
+			'<img src="%s" alt="" width="48" height="46" class="%s object-contain shrink-0" style="%s">',
 			esc_url( $logo_src ),
-			esc_attr( $brand_name ),
 			esc_attr( $size_class ),
 			esc_attr( $style_attr )
 		);
