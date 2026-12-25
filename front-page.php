@@ -752,7 +752,7 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 									<p class="font-title text-[16px] font-bold text-white leading-snug">
 										<?php echo esc_html( $item['author'] ); ?>
 									</p>
-									<p class="font-body text-[14px] text-[#C8DFC8] mt-1"><?php echo esc_html( $item['product'] ); ?></p>
+									<p class="font-body text-[14px] mt-1" style="color:#EAF3E8;"><?php echo esc_html( $item['product'] ); ?></p>
 								</div>
 							<?php endforeach; ?>
 						</div>
@@ -774,8 +774,8 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 					.vv-tav-avatar:focus-visible{outline:2px solid #fff;outline-offset:3px}
 					.vv-tav-body{height:230px}
 					@media (min-width:640px){.vv-tav-body{height:190px}}
-					.vv-tav-slide{opacity:0;pointer-events:none;transition:opacity 450ms ease}
-					.vv-tav-slide.is-active{opacity:1;pointer-events:auto}
+					.vv-tav-slide{opacity:0;visibility:hidden;pointer-events:none;transition:opacity 450ms ease,visibility 0s linear 450ms}
+					.vv-tav-slide.is-active{opacity:1;visibility:visible;pointer-events:auto;transition:opacity 450ms ease,visibility 0s}
 					.vv-tav-dot{height:3px;width:28px;border-radius:1px;background-color:#5C8A56;border:0;padding:0;cursor:pointer;transition:width 450ms ease,background-color 450ms ease}
 					.vv-tav-dot.is-active{width:48px;background-color:#fff}
 					</style>
