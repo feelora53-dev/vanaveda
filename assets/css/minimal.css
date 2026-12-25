@@ -5656,3 +5656,17 @@ select.vv-min-input {
     padding: 7px 9px;
   }
 }
+
+/* Accessible 24px Touch Targets for Pagination Dots */
+.vv-hero-dot,
+.vv-tav-dot,
+.vv-video-dot {
+  position: relative;
+}
+.vv-hero-dot::after,
+.vv-tav-dot::after,
+.vv-video-dot::after {
+  content: "";
+  position: absolute;
+  inset: -9px -6px;
+}

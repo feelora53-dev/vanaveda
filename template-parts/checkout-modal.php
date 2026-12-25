@@ -57,7 +57,7 @@ $states     = WC()->countries ? WC()->countries->get_states( 'IN' ) : array();
 		</div>
 
 		<!-- 3-Step Progress Pills -->
-		<div class="vv-cm-steps" role="tablist">
+		<div class="vv-cm-steps" role="group" aria-label="<?php esc_attr_e( 'Checkout steps', 'vanaveda' ); ?>">
 			<button type="button" class="vv-cm-step is-active" data-vv-cm-tab="1"><span>1</span> <?php esc_html_e( 'Mobile', 'vanaveda' ); ?></button>
 			<span class="vv-cm-step-sep">›</span>
 			<button type="button" class="vv-cm-step" data-vv-cm-tab="2"><span>2</span> <?php esc_html_e( 'Address', 'vanaveda' ); ?></button>

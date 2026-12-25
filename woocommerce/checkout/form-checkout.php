@@ -75,7 +75,7 @@ $initial_step     = $already_verified ? 2 : 1;
 				<div class="vv-checkout-left">
 					<section aria-label="<?php esc_attr_e( 'Checkout steps', 'vanaveda' ); ?>" class="vv-checkout-card">
 						<!-- 3-Step Progress Tabs -->
-						<div class="vv-wiz-tabs" role="tablist" aria-label="<?php esc_attr_e( 'Checkout progress', 'vanaveda' ); ?>">
+						<div class="vv-wiz-tabs" role="group" aria-label="<?php esc_attr_e( 'Checkout progress', 'vanaveda' ); ?>">
 							<button type="button" class="vv-wiz-tab <?php echo 1 === $initial_step ? 'is-active' : 'is-done'; ?>" data-vv-wiz-tab="1">
 								<span class="vv-wiz-num">1</span>
 								<span><?php esc_html_e( 'Mobile OTP', 'vanaveda' ); ?></span>

@@ -142,3 +142,19 @@ function vanaveda_enqueue_assets() {
 		wp_enqueue_script( 'vanaveda-account', VANAVEDA_URI . '/assets/js/account.js', array( 'vanaveda-app' ), $acc_js_ver, true );
 	}
 }
+
+add_filter( 'style_loader_tag', 'vanaveda_defer_non_critical_styles', 10, 4 );
+/**
+ * Load off-screen modal & drawer stylesheets asynchronously to reduce render-blocking CSS.
+ */
+function vanaveda_defer_non_critical_styles( $html, $handle, $href, $media ) {
+	if ( is_admin() ) {
+		return $html;
+	}
+	$async_handles = array( 'vanaveda-cart-drawer', 'vanaveda-checkout-modal', 'vanaveda-auth-modal' );
+	if ( in_array( $handle, $async_handles, true ) ) {
+		return '<link rel="stylesheet" id="' . esc_attr( $handle ) . '-css" href="' . esc_url( $href ) . '" media="print" onload="this.media=\'all\'" />' . "\n"
+			. '<noscript><link rel="stylesheet" href="' . esc_url( $href ) . '" /></noscript>' . "\n";
+	}
+	return $html;
+}

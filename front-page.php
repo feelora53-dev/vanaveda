@@ -759,7 +759,7 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 
 						<!-- Dashes -->
 						<?php if ( count( $review_items ) > 1 ) : ?>
-							<div class="flex items-center justify-center gap-2 mt-9" role="tablist">
+							<div class="flex items-center justify-center gap-2 mt-9" role="group" aria-label="<?php esc_attr_e( 'Review slides', 'vanaveda' ); ?>">
 								<?php foreach ( $review_items as $idx => $item ) : ?>
 									<button type="button" class="vv-tav-dot <?php echo 0 === $idx ? 'is-active' : ''; ?>" data-tav-dot="<?php echo esc_attr( $idx ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'Show review %d', 'vanaveda' ), $idx + 1 ) ); ?>"></button>
 								<?php endforeach; ?>
@@ -1046,7 +1046,7 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 
 				<!-- Hero-Style Capsule Pagination Dots -->
 				<?php if ( count( $video_cards ) > 1 ) : ?>
-					<div class="vv-video-dots" role="tablist" aria-label="<?php esc_attr_e( 'Video slide pagination', 'vanaveda' ); ?>">
+					<div class="vv-video-dots" role="group" aria-label="<?php esc_attr_e( 'Video slide pagination', 'vanaveda' ); ?>">
 						<?php foreach ( $video_cards as $vidx => $video ) : ?>
 							<button type="button" class="vv-video-dot<?php echo 0 === $vidx ? ' is-active' : ''; ?>" data-video-dot="<?php echo esc_attr( $vidx ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'Go to video %d', 'vanaveda' ), $vidx + 1 ) ); ?>" aria-current="<?php echo 0 === $vidx ? 'true' : 'false'; ?>"></button>
 						<?php endforeach; ?>
