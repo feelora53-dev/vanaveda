@@ -37,11 +37,12 @@ function vanaveda_enqueue_assets() {
 		$css_ver
 	);
 
-	$minimal_ver = file_exists( VANAVEDA_DIR . '/assets/css/minimal.css' ) ? (string) filemtime( VANAVEDA_DIR . '/assets/css/minimal.css' ) : VANAVEDA_VERSION;
+	$minimal_rel = file_exists( VANAVEDA_DIR . '/assets/css/minimal.min.css' ) ? '/assets/css/minimal.min.css' : '/assets/css/minimal.css';
+	$minimal_ver = file_exists( VANAVEDA_DIR . $minimal_rel ) ? (string) filemtime( VANAVEDA_DIR . $minimal_rel ) : VANAVEDA_VERSION;
 
 	wp_enqueue_style(
 		'vanaveda-minimal',
-		VANAVEDA_URI . '/assets/css/minimal.css',
+		VANAVEDA_URI . $minimal_rel,
 		array( 'vanaveda-theme' ),
 		$minimal_ver
 	);
