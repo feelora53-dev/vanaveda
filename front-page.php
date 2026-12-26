@@ -776,8 +776,10 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 					@media (min-width:640px){.vv-tav-body{height:190px}}
 					.vv-tav-slide{opacity:0;visibility:hidden;pointer-events:none;transition:opacity 450ms ease,visibility 0s linear 450ms}
 					.vv-tav-slide.is-active{opacity:1;visibility:visible;pointer-events:auto;transition:opacity 450ms ease,visibility 0s}
-					.vv-tav-dot{height:3px;width:28px;border-radius:1px;background-color:#5C8A56;border:0;padding:0;cursor:pointer;transition:width 450ms ease,background-color 450ms ease}
-					.vv-tav-dot.is-active{width:48px;background-color:#fff}
+					.vv-tav-dot{height:24px;width:28px;background:transparent;border:0;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:width 450ms ease}
+					.vv-tav-dot.is-active{width:48px}
+					.vv-tav-dot::before{content:"";display:block;width:100%;height:3px;border-radius:1px;background-color:#5C8A56;transition:background-color 450ms ease}
+					.vv-tav-dot.is-active::before{background-color:#fff}
 					</style>
 					<script>
 					(function(){
