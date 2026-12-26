@@ -40,6 +40,7 @@ function vanaveda_customize_register( $wp_customize ) {
 		'whatsapp_api_key'        => array( __( 'WhatsApp Cloud API Token (optional — auto-activates welcome & order msgs)', 'vanaveda' ), 'text', 'sanitize_text_field' ),
 		'whatsapp_phone_number_id'=> array( __( 'WhatsApp Phone Number ID (optional — from Meta Cloud API)', 'vanaveda' ), 'text', 'sanitize_text_field' ),
 		'whatsapp_welcome_coupon' => array( __( 'Welcome Popup Coupon Code (e.g. NAMO10)', 'vanaveda' ), 'text', 'sanitize_text_field' ),
+		'ai_gemini_api_key'       => array( __( 'Gemini API Key (optional — powers AI Vaidya natural chat)', 'vanaveda' ), 'text', 'sanitize_text_field' ),
 		'support_hours'           => array( __( 'Support Desk Hours', 'vanaveda' ), 'text', 'sanitize_text_field' ),
 		'instagram_url'           => array( __( 'Instagram URL', 'vanaveda' ), 'url', 'esc_url_raw' ),
 		'facebook_url'            => array( __( 'Facebook URL', 'vanaveda' ), 'url', 'esc_url_raw' ),

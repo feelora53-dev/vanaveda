@@ -61,6 +61,20 @@ $get_prod_card = static function ( $slug, $fallback_title, $fallback_img, $fallb
 };
 
 $cur_user  = wp_get_current_user();
+$wa_num    = preg_replace( '/[^0-9]/', '', (string) ( function_exists( 'vanaveda_setting' ) ? vanaveda_setting( 'whatsapp_number', '' ) : '' ) );
+$page_ctx  = array( 'type' => 'general' );
+if ( function_exists( 'is_product' ) && is_product() ) {
+	$page_ctx = array(
+		'type'         => 'product',
+		'productId'    => get_the_ID(),
+		'productTitle' => wp_strip_all_tags( get_the_title() ),
+	);
+} elseif ( ( function_exists( 'is_cart' ) && is_cart() ) || ( function_exists( 'is_checkout' ) && is_checkout() ) ) {
+	$page_ctx = array(
+		'type'      => 'cart',
+		'cartCount' => ( function_exists( 'WC' ) && WC()->cart ) ? WC()->cart->get_cart_contents_count() : 0,
+	);
+}
 $ai_config = array(
 	'consultUrl'  => esc_url( $consult_url ),
 	'shopUrl'     => esc_url( $shop_url ),
@@ -68,6 +82,8 @@ $ai_config = array(
 	'trackUrl'    => esc_url( $track_url ),
 	'accountUrl'  => esc_url( function_exists( 'vanaveda_account_url' ) ? vanaveda_account_url() : home_url( '/my-account/' ) ),
 	'addToCartUrl'=> esc_url( home_url( '/?wc-ajax=add_to_cart' ) ),
+	'waNumber'    => $wa_num,
+	'pageContext' => $page_ctx,
 	'isLoggedIn'  => is_user_logged_in(),
 	'userName'    => is_user_logged_in() ? ( $cur_user->display_name ?: $cur_user->user_login ) : '',
 	'painUrl'     => esc_url( $cat_url( 'pain-relief' ) ),
@@ -94,6 +110,22 @@ $ai_config = array(
 );
 ?>
 <div id="vv-ai-widget" class="vv-ai-widget" data-ai-config="<?php echo esc_attr( wp_json_encode( $ai_config ) ); ?>">
+	<!-- Launcher Smart Hint Pill (Feature 5) -->
+	<div id="vv-ai-hint" class="vv-ai-hint" hidden>
+		<button type="button" id="vv-ai-hint-open" class="vv-ai-hint-btn">
+			<?php
+			if ( 'product' === $page_ctx['type'] ) {
+				esc_html_e( 'Dosage & Offers?', 'vanaveda' );
+			} elseif ( 'cart' === $page_ctx['type'] ) {
+				esc_html_e( 'Order / COD Help?', 'vanaveda' );
+			} else {
+				esc_html_e( 'Ask AI Vaidya ✨', 'vanaveda' );
+			}
+			?>
+		</button>
+		<button type="button" id="vv-ai-hint-close" class="vv-ai-hint-close" aria-label="<?php esc_attr_e( 'Dismiss suggestion', 'vanaveda' ); ?>">×</button>
+	</div>
+
 	<!-- Floating Circular Vaidya Avatar Launcher -->
 	<button
 		type="button"
@@ -121,6 +153,9 @@ $ai_config = array(
 				</div>
 			</div>
 			<div class="flex items-center gap-1.5">
+				<?php if ( '' !== $wa_num ) : ?>
+					<button type="button" id="vv-ai-wa-handoff" class="vv-ai-wa-head-btn" title="<?php esc_attr_e( 'Continue this chat on WhatsApp', 'vanaveda' ); ?>"><?php esc_html_e( 'WhatsApp', 'vanaveda' ); ?></button>
+				<?php endif; ?>
 				<button type="button" id="vv-ai-clear" class="vv-ai-clear-btn" title="<?php esc_attr_e( 'Clear chat history', 'vanaveda' ); ?>"><?php esc_html_e( 'Clear', 'vanaveda' ); ?></button>
 				<button type="button" id="vv-ai-close" class="vv-ai-close" aria-label="<?php esc_attr_e( 'Close AI Vaidya chat', 'vanaveda' ); ?>">
 					<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -130,9 +165,24 @@ $ai_config = array(
 
 		<div id="vv-ai-messages" class="vv-ai-messages" aria-live="polite">
 			<div class="vv-ai-msg is-bot">
-				<p><?php esc_html_e( 'Namaste! Main aapka Namo Ayurveda AI Vaidya Assistant hoon. Apni health concern select karein ya neeche likhein:', 'vanaveda' ); ?></p>
+				<p>
+					<?php
+					if ( 'product' === $page_ctx['type'] && ! empty( $page_ctx['productTitle'] ) ) {
+						echo esc_html( sprintf( __( 'Namaste! Aap %s dekh rahe hain — iske ingredients, dosage ya combo offer ke baare me poochhein:', 'vanaveda' ), $page_ctx['productTitle'] ) );
+					} elseif ( 'cart' === $page_ctx['type'] ) {
+						esc_html_e( 'Namaste! Cart ya order me koi madad chahiye? COD, delivery time ya best combo poochhein:', 'vanaveda' );
+					} else {
+						esc_html_e( 'Namaste! Main aapka Namo Ayurveda AI Vaidya Assistant hoon. Apni health concern select karein ya neeche likhein:', 'vanaveda' );
+					}
+					?>
+				</p>
 			</div>
 			<div id="vv-ai-chips" class="vv-ai-chips">
+				<?php if ( 'product' === $page_ctx['type'] && ! empty( $page_ctx['productTitle'] ) ) : ?>
+					<button type="button" class="vv-ai-chip" data-ai-prompt="<?php echo esc_attr( 'Dosage, ingredients & benefits of ' . $page_ctx['productTitle'] ); ?>">
+						<span><?php echo esc_html( sprintf( __( 'About %s', 'vanaveda' ), $page_ctx['productTitle'] ) ); ?></span>
+					</button>
+				<?php endif; ?>
 				<button type="button" class="vv-ai-chip" data-ai-prompt="Joint &amp; Knee Pain">
 					<img src="<?php echo esc_url( $img_base . 'categories/pain-relief.jpg' ); ?>" alt="" class="vv-ai-chip-img" width="22" height="22">
 					<span><?php esc_html_e( 'Joint & Knee Pain', 'vanaveda' ); ?></span>
@@ -153,6 +203,9 @@ $ai_config = array(
 					<img src="<?php echo esc_url( $img_base . 'vaidya-male.jpg' ); ?>" alt="" class="vv-ai-chip-img" width="22" height="22">
 					<span><?php esc_html_e( 'Book Free Vaidya Call', 'vanaveda' ); ?></span>
 				</button>
+				<button type="button" class="vv-ai-chip vv-ai-chip-auth" data-ai-orders>
+					<span><?php esc_html_e( 'Order Status & Reorder', 'vanaveda' ); ?></span>
+				</button>
 				<button type="button" class="vv-ai-chip vv-ai-chip-auth" data-ai-auth>
 					<span><?php echo is_user_logged_in() ? esc_html__( 'My Account / Orders', 'vanaveda' ) : esc_html__( 'Login / Register (OTP)', 'vanaveda' ); ?></span>
 				</button>
@@ -167,6 +220,9 @@ $ai_config = array(
 				placeholder="<?php esc_attr_e( 'Ask about pain, digestion, dosage...', 'vanaveda' ); ?>"
 				class="vv-ai-input"
 			>
+			<button type="button" id="vv-ai-mic" class="vv-ai-mic" hidden aria-label="<?php esc_attr_e( 'Speak in Hindi or English', 'vanaveda' ); ?>" title="<?php esc_attr_e( 'Voice Input (Hindi / English)', 'vanaveda' ); ?>">
+				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+			</button>
 			<button type="submit" class="vv-ai-send" aria-label="<?php esc_attr_e( 'Send message', 'vanaveda' ); ?>">
 				<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
 			</button>
@@ -186,9 +242,21 @@ $ai_config = array(
 	var cfg = {};
 	try { cfg = JSON.parse(root.getAttribute('data-ai-config') || '{}'); } catch (e) {}
 
+	function hideHint(persist) {
+		var h = document.getElementById('vv-ai-hint');
+		if (h) {
+			h.classList.remove('is-visible');
+			h.setAttribute('hidden', '');
+		}
+		if (persist) {
+			try { sessionStorage.setItem('vv_ai_hint_dismissed', '1'); } catch (e) {}
+		}
+	}
+
 	function togglePanel(open) {
 		var show = typeof open === 'boolean' ? open : panel.hasAttribute('hidden');
 		if (show) {
+			hideHint(true);
 			panel.removeAttribute('hidden');
 			fab.setAttribute('aria-expanded', 'true');
 			setTimeout(function() { if (input) input.focus(); }, 60);
@@ -489,7 +557,34 @@ $ai_config = array(
 		);
 	}
 
-	function appendMsg(text, who, linkLabel, linkUrl, secLabel, secUrl, prodKey, skipSave) {
+	function openWhatsAppSummary() {
+		var waNum = (cfg.waNumber || '').replace(/\D/g, '');
+		if (!waNum) {
+			window.location.href = cfg.consultUrl || cfg.shopUrl || '/';
+			return;
+		}
+		var parts = ['Namaste Namo Ayurveda Team!'];
+		if (cfg.pageContext && cfg.pageContext.productTitle) {
+			parts.push('Product: ' + cfg.pageContext.productTitle);
+		}
+		if (bookState && bookState.concern) {
+			parts.push('Concern: ' + bookState.concern);
+		}
+		try {
+			var hist = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
+			if (Array.isArray(hist)) {
+				var userQs = hist.filter(function(m) { return m && m.who === 'user' && m.text; }).slice(-4).map(function(m) { return m.text; });
+				if (userQs.length) {
+					parts.push('My questions: ' + userQs.join(' | '));
+				}
+			}
+		} catch (e) {}
+		parts.push('Please guide me.');
+		var url = 'https://wa.me/' + waNum + '?text=' + encodeURIComponent(parts.join('\n'));
+		window.open(url, '_blank', 'noopener');
+	}
+
+	function appendMsg(text, who, linkLabel, linkUrl, secLabel, secUrl, prodKey, skipSave, customProds) {
 		if (!skipSave) {
 			saveHistoryItem({ text: text, who: who, linkLabel: linkLabel || '', linkUrl: linkUrl || '', secLabel: secLabel || '', secUrl: secUrl || '', prodKey: prodKey || '' });
 		}
@@ -498,7 +593,9 @@ $ai_config = array(
 		var p = document.createElement('p');
 		p.textContent = text;
 		wrap.appendChild(p);
-		var prods = (prodKey && cfg.products && cfg.products[prodKey]) ? cfg.products[prodKey] : [];
+		var prods = (Array.isArray(customProds) && customProds.length)
+			? customProds
+			: ((prodKey && cfg.products && cfg.products[prodKey]) ? cfg.products[prodKey] : []);
 		if (prods.length) {
 			var list = document.createElement('div');
 			list.className = 'vv-ai-prod-list';
@@ -580,6 +677,8 @@ $ai_config = array(
 				a2.textContent = secLabel;
 				if (secUrl === '__start_booking__') {
 					a2.addEventListener('click', function() { startBookingFlow(); });
+				} else if (secUrl === '__wa_handoff__') {
+					a2.addEventListener('click', function() { openWhatsAppSummary(); });
 				} else {
 					a2.addEventListener('click', function() { window.location.href = secUrl; });
 				}
@@ -1068,6 +1167,190 @@ $ai_config = array(
 		return null;
 	}
 
+	function reorderFromChat(orderId, phone, btn) {
+		btn.disabled = true;
+		btn.textContent = 'Adding items...';
+		var gCfg = window.vanavedaConfig || {};
+		var fd = new FormData();
+		fd.append('action', 'vanaveda_ai_reorder');
+		fd.append('nonce', gCfg.nonce || '');
+		fd.append('order_id', String(orderId));
+		if (phone) fd.append('phone', phone);
+		fetch(gCfg.ajaxUrl || '/wp-admin/admin-ajax.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+			.then(function(r) { return r.json(); })
+			.then(function(res) {
+				btn.disabled = false;
+				if (res && res.success && res.data) {
+					btn.textContent = 'Added to Cart ✓';
+					if (typeof res.data.cartCount !== 'undefined') {
+						document.querySelectorAll('.vv-cart-badge').forEach(function(b) {
+							b.textContent = String(res.data.cartCount);
+							b.hidden = Number(res.data.cartCount) <= 0;
+						});
+					}
+					if (window.VVCartDrawer && typeof window.VVCartDrawer.open === 'function') {
+						if (res.data.fragments && typeof window.VVCartDrawer.applyFragments === 'function') {
+							window.VVCartDrawer.applyFragments(res.data.fragments);
+						} else if (typeof window.VVCartDrawer.refresh === 'function') {
+							window.VVCartDrawer.refresh();
+						}
+						window.VVCartDrawer.open();
+					}
+					appendMsg('Order #' + orderId + ' ke items cart me add ho gaye hain!', 'bot', 'Open Cart / Checkout →', cfg.cartUrl || cfg.shopUrl, '', '', '');
+				} else {
+					btn.textContent = 'Reorder Same Items';
+					appendMsg((res && res.data && res.data.message) ? res.data.message : 'Reorder nahi ho paya.', 'bot', '', '', '', '', '');
+				}
+			})
+			.catch(function() {
+				btn.disabled = false;
+				btn.textContent = 'Reorder Same Items';
+			});
+	}
+
+	function renderOrderCards(orders, guestPhone) {
+		if (!orders || !orders.length) {
+			appendMsg('Koi matching order nahi mila. Order # aur billing mobile number check karein ya Track Order page dekhein:', 'bot', 'Track Order Page →', cfg.trackUrl, 'Talk on WhatsApp', '__wa_handoff__', '');
+			return;
+		}
+		var wrap = document.createElement('div');
+		wrap.className = 'vv-ai-msg is-bot';
+		var p = document.createElement('p');
+		p.textContent = 'Aapke recent order details:';
+		wrap.appendChild(p);
+		orders.forEach(function(ord) {
+			var card = document.createElement('div');
+			card.className = 'vv-ai-order-card';
+			var top = document.createElement('div');
+			top.className = 'vv-ai-order-top';
+			var num = document.createElement('strong');
+			num.textContent = 'Order #' + ord.orderNumber + ' (' + ord.total + ')';
+			var st = document.createElement('span');
+			st.className = 'vv-ai-order-status';
+			st.textContent = ord.statusLabel || ord.status;
+			top.appendChild(num);
+			top.appendChild(st);
+			card.appendChild(top);
+
+			var itemsTxt = (ord.items || []).map(function(it) { return it.name + ' ×' + it.qty; }).join(', ');
+			var meta = document.createElement('div');
+			meta.className = 'vv-ai-order-items';
+			meta.textContent = (ord.date ? ord.date + ' · ' : '') + itemsTxt;
+			card.appendChild(meta);
+
+			var acts = document.createElement('div');
+			acts.className = 'vv-ai-prod-actions';
+			var viewA = document.createElement('a');
+			viewA.href = ord.viewUrl || cfg.accountUrl || cfg.trackUrl;
+			viewA.className = 'vv-ai-pbtn';
+			viewA.style.textDecoration = 'none';
+			viewA.style.textAlign = 'center';
+			viewA.textContent = 'View Order';
+			acts.appendChild(viewA);
+
+			var reBtn = document.createElement('button');
+			reBtn.type = 'button';
+			reBtn.className = 'vv-ai-pbtn is-buy';
+			reBtn.textContent = 'Reorder Same Items';
+			reBtn.addEventListener('click', function() {
+				reorderFromChat(ord.id, guestPhone || '', reBtn);
+			});
+			acts.appendChild(reBtn);
+			card.appendChild(acts);
+			wrap.appendChild(card);
+		});
+		msgs.appendChild(wrap);
+		msgs.scrollTop = msgs.scrollHeight;
+	}
+
+	function startOrderStatusFlow() {
+		var gCfg = window.vanavedaConfig || {};
+		if (cfg.isLoggedIn) {
+			var fd = new FormData();
+			fd.append('action', 'vanaveda_ai_order_status');
+			fd.append('nonce', gCfg.nonce || '');
+			fetch(gCfg.ajaxUrl || '/wp-admin/admin-ajax.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+				.then(function(r) { return r.json(); })
+				.then(function(res) {
+					if (res && res.success && res.data) {
+						renderOrderCards(res.data.orders || [], '');
+					} else {
+						appendMsg('Orders load karne me dikkat aayi. Track Order page par check karein:', 'bot', 'Track Order →', cfg.trackUrl, '', '', '');
+					}
+				})
+				.catch(function() {
+					appendMsg('Network error. Track Order page par check karein:', 'bot', 'Track Order →', cfg.trackUrl, '', '', '');
+				});
+			return;
+		}
+		var wrap = document.createElement('div');
+		wrap.className = 'vv-ai-msg is-bot';
+		var p = document.createElement('p');
+		p.textContent = 'Apna Order Number aur billing Mobile number daalein (status & 1-click reorder ke liye):';
+		wrap.appendChild(p);
+		var of = document.createElement('form');
+		of.className = 'vv-ai-book-form';
+		of.noValidate = true;
+		var oIn = document.createElement('input');
+		oIn.type = 'text';
+		oIn.inputMode = 'numeric';
+		oIn.placeholder = 'Order Number (e.g. 1024) *';
+		oIn.className = 'vv-ai-book-input tabular-nums';
+		var mIn = document.createElement('input');
+		mIn.type = 'tel';
+		mIn.inputMode = 'numeric';
+		mIn.maxLength = 10;
+		mIn.placeholder = '10-digit Billing Mobile *';
+		mIn.className = 'vv-ai-book-input tabular-nums';
+		mIn.addEventListener('input', function() { this.value = this.value.replace(/\D/g, '').slice(0, 10); });
+		var errP = document.createElement('p');
+		errP.className = 'vv-ai-book-err';
+		errP.hidden = true;
+		var sub = document.createElement('button');
+		sub.type = 'submit';
+		sub.className = 'vv-ai-book-submit';
+		sub.textContent = 'Check Order Status →';
+		of.appendChild(oIn);
+		of.appendChild(mIn);
+		of.appendChild(errP);
+		of.appendChild(sub);
+		of.addEventListener('submit', function(ev) {
+			ev.preventDefault();
+			var oid = (oIn.value || '').replace(/\D/g, '');
+			var ph = (mIn.value || '').replace(/\D/g, '');
+			errP.hidden = true;
+			if (!oid) { errP.textContent = 'Order number daalein.'; errP.hidden = false; return; }
+			if (ph.length !== 10) { errP.textContent = 'Valid 10-digit mobile number daalein.'; errP.hidden = false; return; }
+			sub.disabled = true;
+			sub.textContent = 'Checking...';
+			var fd2 = new FormData();
+			fd2.append('action', 'vanaveda_ai_order_status');
+			fd2.append('nonce', gCfg.nonce || '');
+			fd2.append('order_id', oid);
+			fd2.append('phone', ph);
+			fetch(gCfg.ajaxUrl || '/wp-admin/admin-ajax.php', { method: 'POST', body: fd2, credentials: 'same-origin' })
+				.then(function(r) { return r.json(); })
+				.then(function(res) {
+					wrap.remove();
+					if (res && res.success && res.data) {
+						renderOrderCards(res.data.orders || [], ph);
+					} else {
+						appendMsg('Order nahi mila. Details check karke dubara try karein:', 'bot', 'Track Order →', cfg.trackUrl, 'Talk on WhatsApp', '__wa_handoff__', '');
+					}
+				})
+				.catch(function() {
+					sub.disabled = false;
+					sub.textContent = 'Check Order Status →';
+					errP.textContent = 'Network error. Please try again.';
+					errP.hidden = false;
+				});
+		});
+		wrap.appendChild(of);
+		msgs.appendChild(wrap);
+		msgs.scrollTop = msgs.scrollHeight;
+		setTimeout(function() { oIn.focus(); }, 60);
+	}
+
 	function handleQuery(text) {
 		var clean = (text || '').trim();
 		if (!clean) return;
@@ -1077,39 +1360,134 @@ $ai_config = array(
 			setTimeout(askBookingMode, 180);
 			return;
 		}
-		if (/(consult|vaidya|doctor|call|book|appointment)/.test(clean.toLowerCase())) {
+		var low = clean.toLowerCase();
+		if (/(consult|vaidya|doctor|call|book|appointment)/.test(low)) {
 			setTimeout(function() { startBookingFlow(); }, 180);
 			return;
 		}
-		if (/(login|register|signup|sign in|account)/.test(clean.toLowerCase())) {
+		if (/(login|register|signup|sign in|account)/.test(low)) {
 			setTimeout(startAuthFlow, 180);
 			return;
 		}
-		setTimeout(function() {
-			var res = replyFor(clean);
-			if (res) {
-				appendMsg(res[0], 'bot', res[1], res[2], res[3], res[4], res[5]);
-			} else {
-				appendMsg(
-					'Aapki concern samajhkar best Ayurvedic formulation aur dosage batane ke liye main abhi aapki Free Vaidya Consultation book kar sakta hoon:',
-					'bot',
-					'Explore Products', cfg.shopUrl,
-					'Book Free Vaidya →', '__start_booking__', ''
-				);
-			}
-		}, 220);
+		if (/(reorder|order status|my order|track order|mera order)/.test(low)) {
+			setTimeout(startOrderStatusFlow, 180);
+			return;
+		}
+		var typing = document.createElement('div');
+		typing.className = 'vv-ai-msg is-bot vv-ai-typing';
+		typing.textContent = 'Soch raha hoon...';
+		msgs.appendChild(typing);
+		msgs.scrollTop = msgs.scrollHeight;
+
+		var gCfg = window.vanavedaConfig || {};
+		var hist = [];
+		try { hist = JSON.parse(localStorage.getItem(HIST_KEY) || '[]').slice(-6); } catch (e) {}
+		var fd = new FormData();
+		fd.append('action', 'vanaveda_ai_chat');
+		fd.append('nonce', gCfg.nonce || '');
+		fd.append('message', clean);
+		fd.append('history', JSON.stringify(hist));
+		fd.append('page_context', JSON.stringify(cfg.pageContext || {}));
+
+		fetch(gCfg.ajaxUrl || '/wp-admin/admin-ajax.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+			.then(function(r) { return r.json(); })
+			.then(function(res) {
+				if (typing.parentNode) typing.remove();
+				if (res && res.success && res.data && res.data.reply) {
+					var d = res.data;
+					var priLbl = (d.products && d.products.length) ? 'Explore All Products →' : 'Explore Products';
+					var secLbl = d.suggestWhatsapp ? 'Talk on WhatsApp' : (d.suggestBooking ? 'Book Free Vaidya →' : '');
+					var secAct = d.suggestWhatsapp ? '__wa_handoff__' : (d.suggestBooking ? '__start_booking__' : '');
+					appendMsg(d.reply, 'bot', priLbl, cfg.shopUrl, secLbl, secAct, '', false, d.products || []);
+					return;
+				}
+				var fallback = replyFor(clean);
+				if (fallback) {
+					appendMsg(fallback[0], 'bot', fallback[1], fallback[2], fallback[3], fallback[4], fallback[5]);
+				} else {
+					appendMsg('Aapki concern samajhkar best Ayurvedic formulation batane ke liye main Free Vaidya Consultation book kar sakta hoon:', 'bot', 'Explore Products', cfg.shopUrl, 'Talk on WhatsApp', '__wa_handoff__', '');
+				}
+			})
+			.catch(function() {
+				if (typing.parentNode) typing.remove();
+				var fallback = replyFor(clean);
+				if (fallback) {
+					appendMsg(fallback[0], 'bot', fallback[1], fallback[2], fallback[3], fallback[4], fallback[5]);
+				} else {
+					appendMsg('Network slow lag raha hai. Aap WhatsApp par seedha Vaidya team se poochh sakte hain:', 'bot', 'Explore Products', cfg.shopUrl, 'Talk on WhatsApp', '__wa_handoff__', '');
+				}
+			});
 	}
 
 	fab.addEventListener('click', function() { togglePanel(); });
 	closeBtn.addEventListener('click', function() { togglePanel(false); });
 	var clearBtn = document.getElementById('vv-ai-clear');
 	if (clearBtn) clearBtn.addEventListener('click', clearHistory);
+	var waHeadBtn = document.getElementById('vv-ai-wa-handoff');
+	if (waHeadBtn) waHeadBtn.addEventListener('click', openWhatsAppSummary);
+	var hintWrap = document.getElementById('vv-ai-hint');
+	var hintOpen = document.getElementById('vv-ai-hint-open');
+	var hintClose = document.getElementById('vv-ai-hint-close');
+	if (hintOpen) hintOpen.addEventListener('click', function() { togglePanel(true); });
+	if (hintClose) hintClose.addEventListener('click', function() { hideHint(true); });
+	try {
+		if (hintWrap && sessionStorage.getItem('vv_ai_hint_dismissed') !== '1') {
+			setTimeout(function() {
+				if (panel.hasAttribute('hidden')) {
+					hintWrap.removeAttribute('hidden');
+					requestAnimationFrame(function() { hintWrap.classList.add('is-visible'); });
+				}
+			}, 3500);
+		}
+	} catch (e) {}
+
+	var micBtn = document.getElementById('vv-ai-mic');
+	var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+	if (micBtn && SpeechRec) {
+		micBtn.removeAttribute('hidden');
+		var rec = null;
+		var listening = false;
+		micBtn.addEventListener('click', function() {
+			if (listening && rec) {
+				try { rec.stop(); } catch (e) {}
+				return;
+			}
+			rec = new SpeechRec();
+			rec.lang = 'hi-IN';
+			rec.interimResults = false;
+			rec.maxAlternatives = 1;
+			listening = true;
+			micBtn.classList.add('is-listening');
+			var origPh = input.placeholder;
+			input.placeholder = 'Sun raha hoon... boliye';
+			rec.onresult = function(ev) {
+				var txt = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : '';
+				if (txt) {
+					input.value = '';
+					handleQuery(txt);
+				}
+			};
+			rec.onerror = function() {};
+			rec.onend = function() {
+				listening = false;
+				micBtn.classList.remove('is-listening');
+				input.placeholder = origPh;
+			};
+			try { rec.start(); } catch (e) { listening = false; micBtn.classList.remove('is-listening'); input.placeholder = origPh; }
+		});
+	}
+
 	document.addEventListener('keydown', function(e) {
 		if (e.key === 'Escape' && !panel.hasAttribute('hidden')) togglePanel(false);
 	});
 	root.querySelectorAll('[data-ai-prompt]').forEach(function(chip) {
 		chip.addEventListener('click', function() {
 			handleQuery(chip.getAttribute('data-ai-prompt'));
+		});
+	});
+	root.querySelectorAll('[data-ai-orders]').forEach(function(chip) {
+		chip.addEventListener('click', function() {
+			startOrderStatusFlow();
 		});
 	});
 	root.querySelectorAll('[data-ai-auth]').forEach(function(chip) {

@@ -1,0 +1,475 @@
+<?php
+/**
+ * Smart AI Vaidya Backend: Live WooCommerce Catalog Search, Optional Gemini AI,
+ * Live Order Status, and 1-Click Reorder.
+ *
+ * @package VanaVeda
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Invalidate cached AI product catalog when a product is created/updated.
+ */
+add_action( 'save_post_product', 'vanaveda_ai_clear_catalog_cache' );
+add_action( 'woocommerce_update_product', 'vanaveda_ai_clear_catalog_cache' );
+function vanaveda_ai_clear_catalog_cache() {
+	delete_transient( 'vv_ai_catalog_v1' );
+}
+
+/**
+ * Return compact live WooCommerce catalog for AI Vaidya recommendations.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function vanaveda_ai_get_live_catalog() {
+	if ( ! function_exists( 'wc_get_products' ) ) {
+		return array();
+	}
+
+	$cached = get_transient( 'vv_ai_catalog_v1' );
+	if ( is_array( $cached ) ) {
+		return $cached;
+	}
+
+	$products = wc_get_products(
+		array(
+			'status'  => 'publish',
+			'limit'   => 50,
+			'orderby' => 'menu_order',
+			'order'   => 'ASC',
+		)
+	);
+
+	$catalog = array();
+	foreach ( $products as $prod ) {
+		if ( ! $prod || ! $prod->is_visible() ) {
+			continue;
+		}
+		$pid     = $prod->get_id();
+		$raw_p   = $prod->get_price();
+		$price   = ( '' !== $raw_p && null !== $raw_p && (float) $raw_p > 0 && function_exists( 'vanaveda_format_inr' ) )
+			? vanaveda_format_inr( $raw_p )
+			: '';
+		$img     = '';
+		if ( function_exists( 'vanaveda_product_hover_url' ) ) {
+			$img = (string) vanaveda_product_hover_url( $prod );
+		}
+		if ( '' === $img && function_exists( 'vanaveda_product_image_url' ) ) {
+			$img = (string) vanaveda_product_image_url( $prod, 'medium_large' );
+		}
+
+		$cat_terms = get_the_terms( $pid, 'product_cat' );
+		$cats      = array();
+		if ( is_array( $cat_terms ) ) {
+			foreach ( $cat_terms as $term ) {
+				$cats[] = $term->name;
+			}
+		}
+
+		$short = wp_strip_all_tags( (string) $prod->get_short_description() );
+		if ( '' === $short ) {
+			$short = wp_strip_all_tags( (string) $prod->get_description() );
+		}
+		$short = mb_substr( preg_replace( '/\s+/', ' ', trim( $short ) ), 0, 220 );
+
+		$usage = wp_strip_all_tags( (string) get_post_meta( $pid, '_vanaveda_usage', true ) );
+		$ingr  = wp_strip_all_tags( (string) get_post_meta( $pid, '_vanaveda_ingredients', true ) );
+
+		$catalog[] = array(
+			'id'          => $pid,
+			'title'       => $prod->get_name(),
+			'slug'        => $prod->get_slug(),
+			'price'       => $price,
+			'canBuy'      => $prod->is_in_stock() && $prod->is_type( 'simple' ) && '' !== $price,
+			'img'         => $img,
+			'url'         => get_permalink( $pid ),
+			'categories'  => implode( ', ', $cats ),
+			'shortDesc'   => $short,
+			'usage'       => mb_substr( trim( $usage ), 0, 140 ),
+			'ingredients' => mb_substr( trim( $ingr ), 0, 140 ),
+		);
+	}
+
+	set_transient( 'vv_ai_catalog_v1', $catalog, 10 * MINUTE_IN_SECONDS );
+	return $catalog;
+}
+
+/**
+ * Score and match live WooCommerce products for a natural-language query.
+ *
+ * @param string $query    User message.
+ * @param array  $catalog  Live catalog.
+ * @param array  $page_ctx Page context.
+ * @return array<int, array<string, mixed>>
+ */
+function vanaveda_ai_match_products( $query, $catalog, $page_ctx = array() ) {
+	$q = mb_strtolower( trim( (string) $query ) );
+	if ( empty( $catalog ) ) {
+		return array();
+	}
+
+	$synonyms = array(
+		'pain'   => array( 'pain', 'joint', 'knee', 'back', 'neck', 'dard', 'ghutn', 'kamar', 'stiff', 'muscle', 'arthritis', 'jodo', 'zero pain', 'oil' ),
+		'digest' => array( 'gas', 'acid', 'acidity', 'constipat', 'kabj', 'pet', 'digest', 'bloating', 'stomach', 'churn', 'pachan', 'kabjkaatu' ),
+		'women'  => array( 'women', 'period', 'cycle', 'hormon', 'pcos', 'pcod', 'she-feel', 'she feel', 'lady', 'mahila', 'hair-free', 'hair free', 'ointment' ),
+		'combo'  => array( 'combo', 'kit', 'immun', 'energy', 'vitality', 'weak', 'kamjori', 'thakan', 'balina', 'awaji', 'offer', 'save', 'discount' ),
+	);
+
+	$active_groups = array();
+	foreach ( $synonyms as $group => $words ) {
+		foreach ( $words as $w ) {
+			if ( false !== mb_strpos( $q, $w ) ) {
+				$active_groups[ $group ] = true;
+				break;
+			}
+		}
+	}
+
+	$tokens    = array_filter( preg_split( '/[\s,?.!]+/', $q ), static function ( $t ) { return mb_strlen( $t ) >= 3; } );
+	$ctx_pid   = isset( $page_ctx['productId'] ) ? absint( $page_ctx['productId'] ) : 0;
+	$asks_curr = (bool) preg_match( '/(this|ye|iska|iske|is product|dosage|use|kaise|ingredients|fayde|benefit|price)/i', $q );
+
+	$scored = array();
+	foreach ( $catalog as $item ) {
+		$score = 0;
+		$hay   = mb_strtolower( $item['title'] . ' ' . $item['categories'] . ' ' . $item['shortDesc'] . ' ' . $item['ingredients'] );
+
+		if ( $ctx_pid && (int) $item['id'] === $ctx_pid && $asks_curr ) {
+			$score += 12;
+		}
+
+		foreach ( $tokens as $tok ) {
+			if ( false !== mb_strpos( mb_strtolower( $item['title'] ), $tok ) ) {
+				$score += 6;
+			} elseif ( false !== mb_strpos( $hay, $tok ) ) {
+				$score += 2;
+			}
+		}
+
+		foreach ( $active_groups as $group => $_ ) {
+			foreach ( $synonyms[ $group ] as $w ) {
+				if ( false !== mb_strpos( $hay, $w ) ) {
+					$score += 4;
+					break;
+				}
+			}
+		}
+
+		if ( $score > 0 ) {
+			$item['_score'] = $score;
+			$scored[]       = $item;
+		}
+	}
+
+	usort(
+		$scored,
+		static function ( $a, $b ) {
+			return $b['_score'] <=> $a['_score'];
+		}
+	);
+
+	return array_slice( $scored, 0, 3 );
+}
+
+/**
+ * Call Gemini API when an API key is configured in Customizer.
+ *
+ * @param string $query    User query.
+ * @param array  $history  Recent chat turns.
+ * @param array  $catalog  Live catalog.
+ * @param array  $page_ctx Current page context.
+ * @param string $api_key  Gemini API key.
+ * @return array<string, mixed>|null
+ */
+function vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_key ) {
+	if ( '' === $api_key ) {
+		return null;
+	}
+
+	$compact_catalog = array();
+	foreach ( $catalog as $item ) {
+		$compact_catalog[] = array(
+			'id'          => $item['id'],
+			'title'       => $item['title'],
+			'price'       => $item['price'],
+			'categories'  => $item['categories'],
+			'shortDesc'   => $item['shortDesc'],
+			'usage'       => $item['usage'],
+			'ingredients' => $item['ingredients'],
+		);
+	}
+
+	$ctx_note = 'Page: ' . ( isset( $page_ctx['type'] ) ? sanitize_text_field( $page_ctx['type'] ) : 'general' );
+	if ( ! empty( $page_ctx['productTitle'] ) ) {
+		$ctx_note .= ' | Viewing Product: ' . sanitize_text_field( $page_ctx['productTitle'] ) . ' (ID ' . absint( $page_ctx['productId'] ?? 0 ) . ')';
+	}
+
+	$brand  = function_exists( 'vanaveda_get_brand_name' ) ? vanaveda_get_brand_name() : 'Namo Ayurveda';
+	$system = "You are {$brand}'s friendly, trustworthy Ayurvedic Vaidya Assistant. "
+		. "Reply in concise, warm Hinglish (matching the user's language). Never invent medical claims or products outside the provided live catalog. "
+		. "Current context: {$ctx_note}. "
+		. 'Live Catalog JSON: ' . wp_json_encode( $compact_catalog ) . "\n"
+		. 'Return ONLY valid JSON with keys: '
+		. '{"reply":"concise helpful response (max 3 sentences)","product_ids":[up to 3 matching product IDs],"suggest_booking":boolean,"suggest_whatsapp":boolean}';
+
+	$contents = array();
+	if ( is_array( $history ) ) {
+		foreach ( array_slice( $history, -6 ) as $turn ) {
+			if ( empty( $turn['text'] ) ) {
+				continue;
+			}
+			$role       = ( isset( $turn['who'] ) && 'user' === $turn['who'] ) ? 'user' : 'model';
+			$contents[] = array(
+				'role'  => $role,
+				'parts' => array( array( 'text' => mb_substr( sanitize_text_field( $turn['text'] ), 0, 260 ) ) ),
+			);
+		}
+	}
+	$contents[] = array(
+		'role'  => 'user',
+		'parts' => array( array( 'text' => $query ) ),
+	);
+
+	$endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' . rawurlencode( $api_key );
+	$resp     = wp_remote_post(
+		$endpoint,
+		array(
+			'timeout' => 8,
+			'headers' => array( 'Content-Type' => 'application/json' ),
+			'body'    => wp_json_encode(
+				array(
+					'systemInstruction' => array(
+						'parts' => array( array( 'text' => $system ) ),
+					),
+					'contents'          => $contents,
+					'generationConfig'  => array(
+						'temperature'      => 0.4,
+						'maxOutputTokens'  => 350,
+						'responseMimeType' => 'application/json',
+					),
+				)
+			),
+		)
+	);
+
+	if ( is_wp_error( $resp ) || 200 !== wp_remote_retrieve_response_code( $resp ) ) {
+		return null;
+	}
+
+	$body = json_decode( wp_remote_retrieve_body( $resp ), true );
+	$raw  = $body['candidates'][0]['content']['parts'][0]['text'] ?? '';
+	$data = json_decode( trim( (string) $raw ), true );
+	if ( ! is_array( $data ) || empty( $data['reply'] ) ) {
+		return null;
+	}
+
+	$by_id = array();
+	foreach ( $catalog as $item ) {
+		$by_id[ (int) $item['id'] ] = $item;
+	}
+
+	$picked = array();
+	if ( ! empty( $data['product_ids'] ) && is_array( $data['product_ids'] ) ) {
+		foreach ( array_slice( $data['product_ids'], 0, 3 ) as $pid ) {
+			$pid = absint( $pid );
+			if ( isset( $by_id[ $pid ] ) ) {
+				$picked[] = $by_id[ $pid ];
+			}
+		}
+	}
+
+	return array(
+		'reply'           => sanitize_textarea_field( $data['reply'] ),
+		'products'        => $picked,
+		'suggestBooking'  => ! empty( $data['suggest_booking'] ),
+		'suggestWhatsapp' => ! empty( $data['suggest_whatsapp'] ),
+	);
+}
+
+add_action( 'wp_ajax_vanaveda_ai_chat', 'vanaveda_ajax_ai_chat' );
+add_action( 'wp_ajax_nopriv_vanaveda_ai_chat', 'vanaveda_ajax_ai_chat' );
+function vanaveda_ajax_ai_chat() {
+	check_ajax_referer( 'vanaveda_ajax_nonce', 'nonce' );
+
+	$query    = isset( $_POST['message'] ) ? sanitize_text_field( wp_unslash( $_POST['message'] ) ) : '';
+	$hist_raw = isset( $_POST['history'] ) ? wp_unslash( $_POST['history'] ) : '[]'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+	$ctx_raw  = isset( $_POST['page_context'] ) ? wp_unslash( $_POST['page_context'] ) : '{}'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+
+	$history  = json_decode( (string) $hist_raw, true );
+	$page_ctx = json_decode( (string) $ctx_raw, true );
+	if ( ! is_array( $history ) ) {
+		$history = array();
+	}
+	if ( ! is_array( $page_ctx ) ) {
+		$page_ctx = array();
+	}
+
+	if ( '' === trim( $query ) ) {
+		wp_send_json_error( array( 'message' => __( 'Please enter a message.', 'vanaveda' ) ) );
+	}
+
+	$catalog = vanaveda_ai_get_live_catalog();
+	$api_key = function_exists( 'vanaveda_setting' ) ? trim( (string) vanaveda_setting( 'ai_gemini_api_key', '' ) ) : '';
+
+	if ( '' !== $api_key ) {
+		$ai_res = vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_key );
+		if ( is_array( $ai_res ) ) {
+			wp_send_json_success( $ai_res );
+		}
+	}
+
+	$matches = vanaveda_ai_match_products( $query, $catalog, $page_ctx );
+	$q_low   = mb_strtolower( $query );
+
+	if ( ! empty( $matches ) ) {
+		$first = $matches[0];
+		if ( preg_match( '/(dosage|use|kaise|how to|kab|usage|timing)/i', $q_low ) && ! empty( $first['usage'] ) ) {
+			$reply = $first['title'] . ' use karne ka tarika: ' . $first['usage'];
+		} elseif ( preg_match( '/(ingredient|samagri|kya hai|made of|contain)/i', $q_low ) && ! empty( $first['ingredients'] ) ) {
+			$reply = $first['title'] . ' ke mukhya Ayurvedic ingredients: ' . $first['ingredients'];
+		} elseif ( ! empty( $first['shortDesc'] ) ) {
+			$reply = 'Aapki concern ke hisaab se ' . $first['title'] . ' sabse suitable hai — ' . $first['shortDesc'];
+		} else {
+			$reply = 'Aapki need ke hisaab se ye live Ayurvedic formulations sabse best rahengi:';
+		}
+
+		wp_send_json_success(
+			array(
+				'reply'           => $reply,
+				'products'        => $matches,
+				'suggestBooking'  => true,
+				'suggestWhatsapp' => false,
+			)
+		);
+	}
+
+	wp_send_json_success(
+		array(
+			'reply'           => 'Aapki concern samajhkar exact Ayurvedic formulation aur dosage batane ke liye aap Free Vaidya Consultation book kar sakte hain ya WhatsApp par seedha poochh sakte hain:',
+			'products'        => array(),
+			'suggestBooking'  => true,
+			'suggestWhatsapp' => true,
+		)
+	);
+}
+
+add_action( 'wp_ajax_vanaveda_ai_order_status', 'vanaveda_ajax_ai_order_status' );
+add_action( 'wp_ajax_nopriv_vanaveda_ai_order_status', 'vanaveda_ajax_ai_order_status' );
+function vanaveda_ajax_ai_order_status() {
+	check_ajax_referer( 'vanaveda_ajax_nonce', 'nonce' );
+
+	if ( ! function_exists( 'wc_get_orders' ) ) {
+		wp_send_json_error( array( 'message' => __( 'Order lookup is unavailable right now.', 'vanaveda' ) ) );
+	}
+
+	$orders = array();
+	if ( is_user_logged_in() ) {
+		$orders = wc_get_orders(
+			array(
+				'customer_id' => get_current_user_id(),
+				'limit'       => 2,
+				'orderby'     => 'date',
+				'order'       => 'DESC',
+			)
+		);
+	} else {
+		$order_id = isset( $_POST['order_id'] ) ? absint( preg_replace( '/\D/', '', (string) wp_unslash( $_POST['order_id'] ) ) ) : 0;
+		$phone    = isset( $_POST['phone'] ) ? preg_replace( '/\D/', '', (string) wp_unslash( $_POST['phone'] ) ) : '';
+		$phone10  = substr( $phone, -10 );
+		if ( $order_id && 10 === strlen( $phone10 ) ) {
+			$ord = wc_get_order( $order_id );
+			if ( $ord ) {
+				$bill10 = substr( preg_replace( '/\D/', '', (string) $ord->get_billing_phone() ), -10 );
+				if ( $bill10 === $phone10 ) {
+					$orders[] = $ord;
+				}
+			}
+		}
+	}
+
+	$out = array();
+	foreach ( $orders as $ord ) {
+		$items = array();
+		foreach ( $ord->get_items() as $item ) {
+			$pid   = $item->get_product_id();
+			$prod  = $item->get_product();
+			$items[] = array(
+				'id'     => $pid,
+				'name'   => $item->get_name(),
+				'qty'    => $item->get_quantity(),
+				'canBuy' => $prod && $prod->is_in_stock() && $prod->is_type( 'simple' ),
+			);
+		}
+		$date_obj = $ord->get_date_created();
+		$out[]    = array(
+			'id'          => $ord->get_id(),
+			'orderNumber' => $ord->get_order_number(),
+			'status'      => $ord->get_status(),
+			'statusLabel' => wc_get_order_status_name( $ord->get_status() ),
+			'date'        => $date_obj ? $date_obj->date_i18n( 'd M Y' ) : '',
+			'total'       => function_exists( 'vanaveda_format_inr' ) ? vanaveda_format_inr( $ord->get_total() ) : wp_strip_all_tags( $ord->get_formatted_order_total() ),
+			'viewUrl'     => $ord->get_view_order_url(),
+			'items'       => $items,
+		);
+	}
+
+	wp_send_json_success(
+		array(
+			'isLoggedIn' => is_user_logged_in(),
+			'orders'     => $out,
+		)
+	);
+}
+
+add_action( 'wp_ajax_vanaveda_ai_reorder', 'vanaveda_ajax_ai_reorder' );
+add_action( 'wp_ajax_nopriv_vanaveda_ai_reorder', 'vanaveda_ajax_ai_reorder' );
+function vanaveda_ajax_ai_reorder() {
+	check_ajax_referer( 'vanaveda_ajax_nonce', 'nonce' );
+
+	if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
+		wp_send_json_error( array( 'message' => __( 'Cart is unavailable.', 'vanaveda' ) ) );
+	}
+
+	$order_id = isset( $_POST['order_id'] ) ? absint( $_POST['order_id'] ) : 0;
+	$ord      = $order_id ? wc_get_order( $order_id ) : false;
+	if ( ! $ord ) {
+		wp_send_json_error( array( 'message' => __( 'Order not found.', 'vanaveda' ) ) );
+	}
+
+	$allowed = is_user_logged_in() && (int) $ord->get_customer_id() === get_current_user_id();
+	if ( ! $allowed ) {
+		$phone   = isset( $_POST['phone'] ) ? preg_replace( '/\D/', '', (string) wp_unslash( $_POST['phone'] ) ) : '';
+		$bill10  = substr( preg_replace( '/\D/', '', (string) $ord->get_billing_phone() ), -10 );
+		$allowed = ( '' !== $bill10 && substr( $phone, -10 ) === $bill10 );
+	}
+	if ( ! $allowed ) {
+		wp_send_json_error( array( 'message' => __( 'Unauthorized reorder request.', 'vanaveda' ) ) );
+	}
+
+	$added = 0;
+	foreach ( $ord->get_items() as $item ) {
+		$pid  = $item->get_product_id();
+		$vid  = $item->get_variation_id();
+		$qty  = max( 1, (int) $item->get_quantity() );
+		$prod = $item->get_product();
+		if ( $prod && $prod->is_in_stock() ) {
+			if ( WC()->cart->add_to_cart( $pid, $qty, $vid ) ) {
+				++$added;
+			}
+		}
+	}
+
+	if ( 0 === $added ) {
+		wp_send_json_error( array( 'message' => __( 'Items from this order are currently out of stock.', 'vanaveda' ) ) );
+	}
+
+	$fragments = function_exists( 'vanaveda_cart_drawer_inner_html' ) ? vanaveda_cart_drawer_inner_html() : '';
+	wp_send_json_success(
+		array(
+			'added'     => $added,
+			'cartCount' => WC()->cart->get_cart_contents_count(),
+			'fragments' => $fragments,
+		)
+	);
+}
