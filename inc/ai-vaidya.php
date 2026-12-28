@@ -231,18 +231,15 @@ function vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_ke
 		'parts' => array( array( 'text' => $query ) ),
 	);
 
-	$models   = array( 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash' );
+	$models   = array( 'gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite' );
 	$raw      = '';
-	$last_err = '';
+	$last_err = array();
 	foreach ( $models as $model ) {
 		$gen_cfg = array(
 			'temperature'      => 0.4,
 			'maxOutputTokens'  => 600,
 			'responseMimeType' => 'application/json',
 		);
-		if ( 0 === strpos( $model, 'gemini-2.5-' ) ) {
-			$gen_cfg['thinkingConfig'] = array( 'thinkingBudget' => 0 );
-		}
 		$payload = wp_json_encode(
 			array(
 				'systemInstruction' => array(
@@ -253,7 +250,7 @@ function vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_ke
 			)
 		);
 		if ( false === $payload ) {
-			$last_err = 'JSON encode failed';
+			$last_err[] = 'JSON encode failed';
 			break;
 		}
 		$endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' . $model . ':generateContent?key=' . rawurlencode( $api_key );
@@ -266,13 +263,13 @@ function vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_ke
 			)
 		);
 		if ( is_wp_error( $resp ) ) {
-			$last_err = $resp->get_error_message();
+			$last_err[] = $model . ': ' . $resp->get_error_message();
 			continue;
 		}
 		$code = (int) wp_remote_retrieve_response_code( $resp );
 		if ( 200 !== $code ) {
-			$err_body = json_decode( wp_remote_retrieve_body( $resp ), true );
-			$last_err = $model . ' HTTP ' . $code . ': ' . ( $err_body['error']['message'] ?? 'Unknown error' );
+			$err_body   = json_decode( wp_remote_retrieve_body( $resp ), true );
+			$last_err[] = $model . ' HTTP ' . $code . ': ' . ( $err_body['error']['message'] ?? 'Unknown error' );
 			continue;
 		}
 		$body = json_decode( wp_remote_retrieve_body( $resp ), true );
@@ -283,7 +280,7 @@ function vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_ke
 	}
 
 	if ( '' === trim( $raw ) ) {
-		return array( '_error' => $last_err ?: 'Empty Gemini response' );
+		return array( '_error' => ! empty( $last_err ) ? implode( ' | ', $last_err ) : 'Empty Gemini response' );
 	}
 
 	$clean_json = preg_replace( '/^```(?:json)?\s*|\s*```$/m', '', trim( $raw ) );
