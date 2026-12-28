@@ -110,36 +110,36 @@ $states     = WC()->countries ? WC()->countries->get_states( 'IN' ) : array();
 				<div class="vv-cm-grid-2">
 					<div class="vv-cm-field">
 						<label for="vv-cm-pin" class="vv-cm-lbl"><?php esc_html_e( 'Pincode *', 'vanaveda' ); ?></label>
-						<input id="vv-cm-pin" type="tel" inputmode="numeric" maxlength="6" placeholder="<?php esc_attr_e( '6-digit PIN', 'vanaveda' ); ?>" class="vv-cm-input tabular-nums">
+						<input id="vv-cm-pin" type="tel" inputmode="numeric" maxlength="6" autocomplete="postal-code" placeholder="<?php esc_attr_e( '6-digit PIN', 'vanaveda' ); ?>" class="vv-cm-input tabular-nums">
 						<span id="vv-cm-pin-msg" hidden class="vv-cm-pin-hint"></span>
 					</div>
 					<div class="vv-cm-field">
 						<label for="vv-cm-rec-phone" class="vv-cm-lbl"><?php esc_html_e( "Receiver's No. *", 'vanaveda' ); ?></label>
-						<input id="vv-cm-rec-phone" type="tel" inputmode="numeric" maxlength="10" placeholder="<?php esc_attr_e( '10-digit mobile', 'vanaveda' ); ?>" class="vv-cm-input tabular-nums">
+						<input id="vv-cm-rec-phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel" placeholder="<?php esc_attr_e( '10-digit mobile', 'vanaveda' ); ?>" class="vv-cm-input tabular-nums">
 					</div>
 					<div class="vv-cm-field">
 						<label for="vv-cm-fn" class="vv-cm-lbl"><?php esc_html_e( 'First name *', 'vanaveda' ); ?></label>
-						<input id="vv-cm-fn" type="text" placeholder="<?php esc_attr_e( 'First name', 'vanaveda' ); ?>" class="vv-cm-input">
+						<input id="vv-cm-fn" type="text" autocomplete="given-name" placeholder="<?php esc_attr_e( 'First name', 'vanaveda' ); ?>" class="vv-cm-input">
 					</div>
 					<div class="vv-cm-field">
 						<label for="vv-cm-ln" class="vv-cm-lbl"><?php esc_html_e( 'Last name *', 'vanaveda' ); ?></label>
-						<input id="vv-cm-ln" type="text" placeholder="<?php esc_attr_e( 'Last name', 'vanaveda' ); ?>" class="vv-cm-input">
+						<input id="vv-cm-ln" type="text" autocomplete="family-name" placeholder="<?php esc_attr_e( 'Last name', 'vanaveda' ); ?>" class="vv-cm-input">
 					</div>
 					<div class="vv-cm-field vv-cm-span-2">
 						<label for="vv-cm-a1" class="vv-cm-lbl"><?php esc_html_e( 'Flat, house number, building *', 'vanaveda' ); ?></label>
-						<input id="vv-cm-a1" type="text" placeholder="<?php esc_attr_e( 'House / Flat No., Building', 'vanaveda' ); ?>" class="vv-cm-input">
+						<input id="vv-cm-a1" type="text" autocomplete="address-line1" placeholder="<?php esc_attr_e( 'House / Flat No., Building', 'vanaveda' ); ?>" class="vv-cm-input">
 					</div>
 					<div class="vv-cm-field vv-cm-span-2">
 						<label for="vv-cm-a2" class="vv-cm-lbl"><?php esc_html_e( 'Area, street, sector, village *', 'vanaveda' ); ?></label>
-						<input id="vv-cm-a2" type="text" placeholder="<?php esc_attr_e( 'Area, Street, Landmark', 'vanaveda' ); ?>" class="vv-cm-input">
+						<input id="vv-cm-a2" type="text" autocomplete="address-line2" placeholder="<?php esc_attr_e( 'Area, Street, Landmark', 'vanaveda' ); ?>" class="vv-cm-input">
 					</div>
 					<div class="vv-cm-field">
 						<label for="vv-cm-city" class="vv-cm-lbl"><?php esc_html_e( 'City *', 'vanaveda' ); ?></label>
-						<input id="vv-cm-city" type="text" placeholder="<?php esc_attr_e( 'City', 'vanaveda' ); ?>" class="vv-cm-input">
+						<input id="vv-cm-city" type="text" autocomplete="address-level2" placeholder="<?php esc_attr_e( 'City', 'vanaveda' ); ?>" class="vv-cm-input">
 					</div>
 					<div class="vv-cm-field">
 						<label for="vv-cm-state" class="vv-cm-lbl"><?php esc_html_e( 'State *', 'vanaveda' ); ?></label>
-						<select id="vv-cm-state" class="vv-cm-input">
+						<select id="vv-cm-state" autocomplete="address-level1" class="vv-cm-input">
 							<option value=""><?php esc_html_e( 'Select state', 'vanaveda' ); ?></option>
 							<?php if ( is_array( $states ) ) :
 								foreach ( $states as $code => $sname ) : ?>
@@ -150,7 +150,7 @@ $states     = WC()->countries ? WC()->countries->get_states( 'IN' ) : array();
 					</div>
 					<div class="vv-cm-field">
 						<label for="vv-cm-email" class="vv-cm-lbl"><?php esc_html_e( 'E-mail (optional)', 'vanaveda' ); ?></label>
-						<input id="vv-cm-email" type="email" placeholder="you@example.com" class="vv-cm-input">
+						<input id="vv-cm-email" type="email" autocomplete="email" placeholder="you@example.com" class="vv-cm-input">
 					</div>
 					<div class="vv-cm-field">
 						<span class="vv-cm-lbl"><?php esc_html_e( 'Address type', 'vanaveda' ); ?></span>
