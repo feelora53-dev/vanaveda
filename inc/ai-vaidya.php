@@ -231,7 +231,7 @@ function vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_ke
 		'parts' => array( array( 'text' => $query ) ),
 	);
 
-	$models   = array( 'gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.5-flash-lite' );
+	$models   = array( 'gemini-3.5-flash-lite', 'gemini-3.8-flash' );
 	$raw      = '';
 	$last_err = array();
 	foreach ( $models as $model ) {
