@@ -1034,6 +1034,16 @@ function vanaveda_ajax_ai_save_profile() {
 		wp_send_json_error( array( 'message' => __( 'Please enter valid Name, 10-digit Mobile, Address, and 6-digit PIN.', 'vanaveda' ) ), 400 );
 	}
 
+	if ( function_exists( 'vanaveda_find_users_by_mobile' ) ) {
+		$phone_owners = vanaveda_find_users_by_mobile( $phone, $uid );
+		if ( is_wp_error( $phone_owners ) ) {
+			wp_send_json_error( array( 'message' => __( 'Could not verify mobile number availability. Please try again.', 'vanaveda' ) ), 503 );
+		}
+		if ( ! empty( $phone_owners ) ) {
+			wp_send_json_error( array( 'message' => __( 'This mobile number is already linked to another account. Please log in with that mobile number via OTP.', 'vanaveda' ) ), 409 );
+		}
+	}
+
 	$city  = '';
 	$state = '';
 	if ( function_exists( 'vanaveda_lookup_pincode' ) ) {

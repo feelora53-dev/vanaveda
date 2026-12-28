@@ -77,32 +77,155 @@ function vanaveda_parse_otp_identifier( $raw, $channel_hint = '' ) {
 }
 
 /**
- * Look up a WordPress customer account by Email or Mobile (billing_phone).
+ * Check whether a WP_User belongs strictly to permitted non-privileged customer roles
+ * and holds none of the explicitly denied administrative/privileged capabilities.
+ *
+ * @param mixed $user User object.
+ * @return bool
+ */
+function vanaveda_is_permitted_otp_user( $user ) {
+	if ( ! ( $user instanceof WP_User ) || ! $user->exists() ) {
+		return false;
+	}
+	if ( function_exists( 'is_super_admin' ) && is_super_admin( $user->ID ) ) {
+		return false;
+	}
+	$roles     = (array) $user->roles;
+	$permitted = array( 'customer', 'subscriber' );
+	if ( empty( $roles ) || empty( array_intersect( $roles, $permitted ) ) || ! empty( array_diff( $roles, $permitted ) ) ) {
+		return false;
+	}
+	$priv_caps = array(
+		'manage_options', 'manage_woocommerce', 'manage_network',
+		'list_users', 'create_users', 'edit_users', 'delete_users', 'promote_users', 'remove_users',
+		'install_plugins', 'activate_plugins', 'update_plugins', 'delete_plugins', 'edit_plugins',
+		'install_themes', 'switch_themes', 'edit_themes', 'edit_theme_options', 'update_core',
+		'edit_others_posts', 'edit_pages', 'edit_others_pages', 'publish_posts', 'publish_pages',
+		'unfiltered_html', 'upload_files', 'import', 'export',
+	);
+	foreach ( $priv_caps as $cap ) {
+		if ( user_can( $user, $cap ) ) {
+			return false;
+		}
+	}
+	return true;
+}
+
+/**
+ * Find all users (any role, no row cap) whose normalized billing_phone matches a 10-digit mobile number.
+ * Returns WP_Error on database query failure so callers fail closed.
+ *
+ * @param string $digits      10-digit mobile number.
+ * @param int    $exclude_uid Optional user ID to exclude.
+ * @return WP_User[]|WP_Error
+ */
+function vanaveda_find_users_by_mobile( $digits, $exclude_uid = 0 ) {
+	global $wpdb;
+	$digits = substr( preg_replace( '/\D/', '', (string) $digits ), -10 );
+	if ( 10 !== strlen( $digits ) ) {
+		return array();
+	}
+
+	$wpdb->last_error = '';
+	$like             = '%' . $wpdb->esc_like( substr( $digits, -4 ) ) . '%';
+	$rows             = $wpdb->get_results(
+		$wpdb->prepare(
+			"SELECT DISTINCT user_id, meta_value FROM {$wpdb->usermeta} WHERE meta_key = %s AND meta_value LIKE %s",
+			'billing_phone',
+			$like
+		)
+	);
+	if ( null === $rows || '' !== (string) $wpdb->last_error ) {
+		return new WP_Error( 'db_lookup_failed', __( 'Account lookup temporarily unavailable.', 'vanaveda' ) );
+	}
+	if ( empty( $rows ) ) {
+		return array();
+	}
+
+	$matched_ids = array();
+	$exclude_uid = absint( $exclude_uid );
+	foreach ( $rows as $row ) {
+		$uid = (int) $row->user_id;
+		if ( $exclude_uid > 0 && $uid === $exclude_uid ) {
+			continue;
+		}
+		$clean = substr( preg_replace( '/\D/', '', (string) $row->meta_value ), -10 );
+		if ( $clean === $digits ) {
+			$matched_ids[ $uid ] = true;
+		}
+	}
+
+	$matched = array();
+	foreach ( array_keys( $matched_ids ) as $uid ) {
+		$u = get_user_by( 'id', $uid );
+		if ( $u instanceof WP_User && $u->exists() ) {
+			$matched[] = $u;
+		}
+	}
+	return $matched;
+}
+
+/**
+ * Look up a unique permitted non-privileged WordPress customer account by Email or Mobile.
+ * Returns WP_Error on DB query failure, or false if not found / ambiguous / privileged.
  *
  * @param string $channel    'email' or 'mobile'.
  * @param string $identifier Normalized email or 10-digit mobile number.
- * @return WP_User|false
+ * @return WP_User|WP_Error|false
  */
 function vanaveda_find_user_by_otp_identifier( $channel, $identifier ) {
 	if ( 'email' === $channel ) {
-		return get_user_by( 'email', $identifier );
+		global $wpdb;
+		$wpdb->last_error = '';
+		$user             = get_user_by( 'email', $identifier );
+		if ( ! $user && '' !== (string) $wpdb->last_error ) {
+			return new WP_Error( 'db_lookup_failed', __( 'Account lookup temporarily unavailable.', 'vanaveda' ) );
+		}
+		return ( $user && vanaveda_is_permitted_otp_user( $user ) ) ? $user : false;
 	}
 
-	$candidates = array( $identifier, '+91' . $identifier, '91' . $identifier );
-	$users      = get_users(
-		array(
-			'meta_query' => array(
-				array(
-					'key'     => 'billing_phone',
-					'value'   => $candidates,
-					'compare' => 'IN',
-				),
-			),
-			'number'     => 1,
-		)
-	);
+	$users = vanaveda_find_users_by_mobile( $identifier );
+	if ( is_wp_error( $users ) ) {
+		return $users;
+	}
+	if ( 1 !== count( $users ) ) {
+		return false;
+	}
 
-	return ! empty( $users ) ? $users[0] : false;
+	return vanaveda_is_permitted_otp_user( $users[0] ) ? $users[0] : false;
+}
+
+/**
+ * Enforce per-IP rate limit on OTP send requests using REMOTE_ADDR only.
+ *
+ * @return true|WP_Error
+ */
+function vanaveda_otp_check_ip_rate_limit() {
+	$raw_ip = isset( $_SERVER['REMOTE_ADDR'] ) ? trim( (string) wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+	$ip     = filter_var( $raw_ip, FILTER_VALIDATE_IP );
+	if ( false === $ip ) {
+		$ip = 'unknown';
+	}
+	$salt   = function_exists( 'wp_salt' ) ? wp_salt( 'nonce' ) : ( defined( 'NONCE_SALT' ) ? NONCE_SALT : ABSPATH );
+	$key    = 'vv_otp_ip_' . substr( hash_hmac( 'sha256', 'otp_ip|' . $ip, $salt ), 0, 24 );
+	$window = 15 * MINUTE_IN_SECONDS;
+	$now    = time();
+	$state  = get_transient( $key );
+
+	if ( ! is_array( $state ) || empty( $state['reset'] ) || (int) $state['reset'] <= $now ) {
+		set_transient( $key, array( 'count' => 1, 'reset' => $now + $window ), $window );
+		return true;
+	}
+
+	$count = (int) ( $state['count'] ?? 0 );
+	if ( $count >= 10 ) {
+		$retry = max( 1, (int) $state['reset'] - $now );
+		return new WP_Error( 'otp_ip_limit', __( 'Too many OTP requests. Please wait a few minutes and try again.', 'vanaveda' ), array( 'retry_after' => $retry ) );
+	}
+
+	$state['count'] = $count + 1;
+	set_transient( $key, $state, max( 1, (int) $state['reset'] - $now ) );
+	return true;
 }
 
 /**
@@ -137,6 +260,7 @@ function vanaveda_dispatch_otp( $identifier, $context = 'login', $channel_hint =
 		array(
 			'hash'     => $hash,
 			'attempts' => 0,
+			'expires'  => time() + ( 10 * MINUTE_IN_SECONDS ),
 		),
 		10 * MINUTE_IN_SECONDS
 	);
@@ -173,13 +297,16 @@ function vanaveda_dispatch_otp( $identifier, $context = 'login', $channel_hint =
 
 		if ( ! $dispatched ) {
 			delete_transient( $cooldown_key );
+		} else {
+			set_transient( $limit_key, $send_count + 1, 15 * MINUTE_IN_SECONDS );
 		}
 
 		return array(
-			'channel'    => 'email',
-			'identifier' => $clean_id,
-			'dispatched' => (bool) $dispatched,
-			'configured' => true,
+			'channel'      => 'email',
+			'identifier'   => $clean_id,
+			'dispatched'   => (bool) $dispatched,
+			'configured'   => true,
+			'resends_left' => $dispatched ? max( 0, 3 - ( $send_count + 1 ) ) : max( 0, 3 - $send_count ),
 		);
 	}
 
@@ -227,6 +354,10 @@ function vanaveda_verify_otp( $identifier, $code, $context = 'login', $channel_h
 	if ( ! is_array( $record ) || empty( $record['hash'] ) ) {
 		return new WP_Error( 'otp_expired', __( 'OTP has expired or was not requested.', 'vanaveda' ) );
 	}
+	if ( ! empty( $record['expires'] ) && (int) $record['expires'] <= time() ) {
+		delete_transient( $key );
+		return new WP_Error( 'otp_expired', __( 'OTP has expired or was not requested.', 'vanaveda' ) );
+	}
 
 	if ( (int) $record['attempts'] >= 5 ) {
 		delete_transient( $key );
@@ -235,7 +366,15 @@ function vanaveda_verify_otp( $identifier, $code, $context = 'login', $channel_h
 
 	if ( ! wp_check_password( trim( (string) $code ), $record['hash'] ) ) {
 		$record['attempts'] = (int) $record['attempts'] + 1;
-		set_transient( $key, $record, 10 * MINUTE_IN_SECONDS );
+		if ( (int) $record['attempts'] >= 5 ) {
+			delete_transient( $key );
+			return new WP_Error( 'otp_locked', __( 'Too many incorrect attempts. Request a new OTP.', 'vanaveda' ) );
+		}
+		if ( empty( $record['expires'] ) ) {
+			$record['expires'] = time() + ( 5 * MINUTE_IN_SECONDS );
+		}
+		$ttl = max( 1, (int) $record['expires'] - time() );
+		set_transient( $key, $record, $ttl );
 		return new WP_Error( 'otp_mismatch', __( 'Invalid 6-digit OTP entered.', 'vanaveda' ) );
 	}
 
@@ -255,6 +394,12 @@ add_action( 'wp_ajax_nopriv_vanaveda_send_otp', 'vanaveda_ajax_send_otp' );
 function vanaveda_ajax_send_otp() {
 	check_ajax_referer( 'vanaveda_ajax_nonce', 'nonce' );
 
+	$ip_check = vanaveda_otp_check_ip_rate_limit();
+	if ( is_wp_error( $ip_check ) ) {
+		$err_data = (array) $ip_check->get_error_data();
+		wp_send_json_error( array( 'message' => $ip_check->get_error_message(), 'retryAfter' => (int) ( $err_data['retry_after'] ?? 60 ) ), 429 );
+	}
+
 	$identifier   = isset( $_POST['identifier'] ) ? sanitize_text_field( wp_unslash( $_POST['identifier'] ) ) : '';
 	$context      = isset( $_POST['context'] ) ? sanitize_key( wp_unslash( $_POST['context'] ) ) : 'login';
 	$channel_hint = isset( $_POST['channel'] ) ? sanitize_key( wp_unslash( $_POST['channel'] ) ) : '';
@@ -271,8 +416,32 @@ function vanaveda_ajax_send_otp() {
 		}
 		if ( 'email' === $parsed['channel'] ) {
 			$user = vanaveda_find_user_by_otp_identifier( 'email', $parsed['identifier'] );
+			if ( is_wp_error( $user ) ) {
+				wp_send_json_error( array( 'message' => __( 'Sign-in is temporarily unavailable. Please try again.', 'vanaveda' ) ), 503 );
+			}
 			if ( ! $user ) {
-				wp_send_json_error( array( 'message' => __( 'No customer account is registered with this email address.', 'vanaveda' ) ), 404 );
+				$clean_email  = $parsed['identifier'];
+				$hash_key     = md5( $context . '|email|' . $clean_email );
+				$cooldown_key = 'vv_otp_cd_' . $hash_key;
+				if ( get_transient( $cooldown_key ) ) {
+					wp_send_json_error( array( 'message' => __( 'Please wait 30 seconds before requesting another OTP.', 'vanaveda' ) ), 400 );
+				}
+				$limit_key  = 'vv_otp_sends_' . md5( 'email|' . $clean_email );
+				$send_count = (int) get_transient( $limit_key );
+				if ( $send_count >= 3 ) {
+					wp_send_json_error( array( 'message' => __( 'Maximum OTP resend limit (2) reached. Please try again after 15 minutes.', 'vanaveda' ) ), 400 );
+				}
+				set_transient( $cooldown_key, 1, 30 );
+				set_transient( $limit_key, $send_count + 1, 15 * MINUTE_IN_SECONDS );
+				wp_send_json_success(
+					array(
+						'channel'       => 'email',
+						'identifier'    => $clean_email,
+						'message'       => sprintf( __( 'If a customer account is registered with %s, a 6-digit OTP has been sent.', 'vanaveda' ), $clean_email ),
+						'customer_name' => '',
+						'resends_left'  => max( 0, 3 - ( $send_count + 1 ) ),
+					)
+				);
 			}
 		}
 	}
@@ -294,6 +463,23 @@ function vanaveda_ajax_send_otp() {
 	}
 
 	if ( ! $result['dispatched'] ) {
+		if ( 'login' === $context && 'email' === $result['channel'] ) {
+			$clean_email = $result['identifier'];
+			$hash_key    = md5( $context . '|email|' . $clean_email );
+			$limit_key   = 'vv_otp_sends_' . md5( 'email|' . $clean_email );
+			$send_count  = (int) get_transient( $limit_key );
+			set_transient( 'vv_otp_cd_' . $hash_key, 1, 30 );
+			set_transient( $limit_key, $send_count + 1, 15 * MINUTE_IN_SECONDS );
+			wp_send_json_success(
+				array(
+					'channel'       => 'email',
+					'identifier'    => $clean_email,
+					'message'       => sprintf( __( 'If a customer account is registered with %s, a 6-digit OTP has been sent.', 'vanaveda' ), $clean_email ),
+					'customer_name' => '',
+					'resends_left'  => max( 0, 3 - ( $send_count + 1 ) ),
+				)
+			);
+		}
 		$gw_err   = function_exists( 'get_transient' ) ? get_transient( 'vanaveda_last_sms_error' ) : '';
 		$fail_msg = ( 'email' === $result['channel'] )
 			? __( 'Could not send Email OTP. Please check your WordPress mail / SMTP configuration.', 'vanaveda' )
@@ -307,20 +493,8 @@ function vanaveda_ajax_send_otp() {
 		);
 	}
 
-	$cust_name = '';
-	if ( 'mobile' === $result['channel'] ) {
-		$existing_u = vanaveda_find_user_by_otp_identifier( 'mobile', $result['identifier'] );
-		if ( $existing_u ) {
-			$fn        = trim( get_user_meta( $existing_u->ID, 'billing_first_name', true ) . ' ' . get_user_meta( $existing_u->ID, 'billing_last_name', true ) );
-			$dn        = $fn ?: $existing_u->display_name;
-			if ( $dn && 0 !== strpos( $dn, '+91' ) && 0 !== strpos( $dn, 'vv_' ) ) {
-				$cust_name = $dn;
-			}
-		}
-	}
-
 	$success_msg = ( 'email' === $result['channel'] )
-		? sprintf( __( 'A 6-digit OTP has been sent to %s.', 'vanaveda' ), $result['identifier'] )
+		? sprintf( __( 'If a customer account is registered with %s, a 6-digit OTP has been sent.', 'vanaveda' ), $result['identifier'] )
 		: sprintf( __( 'A 6-digit OTP has been sent via SMS to +91 %s.', 'vanaveda' ), $result['identifier'] );
 
 	wp_send_json_success(
@@ -328,7 +502,7 @@ function vanaveda_ajax_send_otp() {
 			'channel'       => $result['channel'],
 			'identifier'    => $result['identifier'],
 			'message'       => $success_msg,
-			'customer_name' => $cust_name,
+			'customer_name' => '',
 			'resends_left'  => $result['resends_left'] ?? 2,
 		)
 	);
@@ -361,35 +535,67 @@ function vanaveda_ajax_verify_otp() {
 
 	if ( 'login' === $context && ! is_user_logged_in() ) {
 		$user = vanaveda_find_user_by_otp_identifier( $channel, $clean_id );
+		if ( is_wp_error( $user ) ) {
+			wp_send_json_error( array( 'message' => __( 'Sign-in is temporarily unavailable. Please try again.', 'vanaveda' ) ), 503 );
+		}
 		if ( ! $user && 'mobile' === $channel ) {
-			// Auto-register customer on first Mobile OTP login so no password/email is required.
-			$synth_email = 'mobile_' . $clean_id . '@phone.namoayurveda.local';
-			$new_uid     = 0;
-			if ( function_exists( 'wc_create_new_customer' ) ) {
-				$created = wc_create_new_customer( $synth_email, 'vv_' . $clean_id, wp_generate_password( 18, true, true ) );
-				if ( ! is_wp_error( $created ) ) {
-					$new_uid = (int) $created;
+			global $wpdb;
+			$lock_name        = 'vv_otp_reg_' . md5( $clean_id );
+			$wpdb->last_error = '';
+			$lock_res         = $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 2)', $lock_name ) );
+			$lock_acquired    = ( '1' === (string) $lock_res && '' === (string) $wpdb->last_error );
+			if ( ! $lock_acquired ) {
+				wp_send_json_error( array( 'message' => __( 'Sign-in is temporarily busy. Please try again.', 'vanaveda' ) ), 503 );
+			}
+			$db_failed = false;
+			try {
+				$user = vanaveda_find_user_by_otp_identifier( $channel, $clean_id );
+				if ( is_wp_error( $user ) ) {
+					$db_failed = true;
+				} elseif ( ! $user ) {
+					$any_existing = vanaveda_find_users_by_mobile( $clean_id );
+					if ( is_wp_error( $any_existing ) ) {
+						$db_failed = true;
+					} elseif ( empty( $any_existing ) ) {
+						$synth_email = 'mobile_' . $clean_id . '@phone.namoayurveda.local';
+						$new_uid     = 0;
+						if ( function_exists( 'wc_create_new_customer' ) ) {
+							$created = wc_create_new_customer( $synth_email, 'vv_' . $clean_id, wp_generate_password( 18, true, true ) );
+							if ( ! is_wp_error( $created ) ) {
+								$new_uid = (int) $created;
+							}
+						} else {
+							$created = wp_insert_user(
+								array(
+									'user_login'   => 'vv_' . $clean_id,
+									'user_pass'    => wp_generate_password( 18, true, true ),
+									'user_email'   => $synth_email,
+									'display_name' => '+91 ' . $clean_id,
+									'role'         => 'customer',
+								)
+							);
+							if ( ! is_wp_error( $created ) ) {
+								$new_uid = (int) $created;
+							}
+						}
+						if ( $new_uid > 0 ) {
+							update_user_meta( $new_uid, 'billing_phone', $clean_id );
+							$user = get_user_by( 'id', $new_uid );
+						}
+					}
 				}
-			} else {
-				$created = wp_insert_user(
-					array(
-						'user_login'   => 'vv_' . $clean_id,
-						'user_pass'    => wp_generate_password( 18, true, true ),
-						'user_email'   => $synth_email,
-						'display_name' => '+91 ' . $clean_id,
-						'role'         => 'customer',
-					)
-				);
-				if ( ! is_wp_error( $created ) ) {
-					$new_uid = (int) $created;
+			} finally {
+				$wpdb->last_error = '';
+				$rel              = $wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock_name ) );
+				if ( '1' !== (string) $rel || '' !== (string) $wpdb->last_error ) {
+					error_log( '[VanaVeda OTP] Failed to release registration lock.' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 				}
 			}
-			if ( $new_uid > 0 ) {
-				update_user_meta( $new_uid, 'billing_phone', $clean_id );
-				$user = get_user_by( 'id', $new_uid );
+			if ( $db_failed ) {
+				wp_send_json_error( array( 'message' => __( 'Sign-in is temporarily unavailable. Please try again.', 'vanaveda' ) ), 503 );
 			}
 		}
-		if ( $user ) {
+		if ( $user && ! is_wp_error( $user ) && vanaveda_is_permitted_otp_user( $user ) ) {
 			wp_set_current_user( $user->ID );
 			wp_set_auth_cookie( $user->ID, true, is_ssl() );
 			if ( function_exists( 'wc_set_customer_auth_cookie' ) ) {
@@ -408,10 +614,7 @@ function vanaveda_ajax_verify_otp() {
 				)
 			);
 		}
-		$not_found_msg = ( 'email' === $channel )
-			? __( 'No customer account is registered with this email address.', 'vanaveda' )
-			: __( 'Could not sign in with this mobile number. Please try again.', 'vanaveda' );
-		wp_send_json_error( array( 'message' => $not_found_msg ), 404 );
+		wp_send_json_error( array( 'message' => __( 'Could not sign in with this identifier. Please try again.', 'vanaveda' ) ), 403 );
 	}
 
 	if ( 'register' === $context ) {
