@@ -231,37 +231,63 @@ function vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_ke
 		'parts' => array( array( 'text' => $query ) ),
 	);
 
-	$endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' . rawurlencode( $api_key );
-	$resp     = wp_remote_post(
-		$endpoint,
+	$models   = array( 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash' );
+	$payload  = wp_json_encode(
 		array(
-			'timeout' => 8,
-			'headers' => array( 'Content-Type' => 'application/json' ),
-			'body'    => wp_json_encode(
-				array(
-					'systemInstruction' => array(
-						'parts' => array( array( 'text' => $system ) ),
-					),
-					'contents'          => $contents,
-					'generationConfig'  => array(
-						'temperature'      => 0.4,
-						'maxOutputTokens'  => 350,
-						'responseMimeType' => 'application/json',
-					),
-				)
+			'systemInstruction' => array(
+				'parts' => array( array( 'text' => $system ) ),
+			),
+			'contents'          => $contents,
+			'generationConfig'  => array(
+				'temperature'      => 0.4,
+				'maxOutputTokens'  => 400,
+				'responseMimeType' => 'application/json',
 			),
 		)
 	);
-
-	if ( is_wp_error( $resp ) || 200 !== wp_remote_retrieve_response_code( $resp ) ) {
-		return null;
+	$raw      = '';
+	$last_err = '';
+	foreach ( $models as $model ) {
+		$endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' . $model . ':generateContent?key=' . rawurlencode( $api_key );
+		$resp     = wp_remote_post(
+			$endpoint,
+			array(
+				'timeout' => 15,
+				'headers' => array( 'Content-Type' => 'application/json' ),
+				'body'    => $payload,
+			)
+		);
+		if ( is_wp_error( $resp ) ) {
+			$last_err = $resp->get_error_message();
+			continue;
+		}
+		$code = (int) wp_remote_retrieve_response_code( $resp );
+		if ( 200 !== $code ) {
+			$err_body = json_decode( wp_remote_retrieve_body( $resp ), true );
+			$last_err = $model . ' HTTP ' . $code . ': ' . ( $err_body['error']['message'] ?? 'Unknown error' );
+			continue;
+		}
+		$body = json_decode( wp_remote_retrieve_body( $resp ), true );
+		$raw  = (string) ( $body['candidates'][0]['content']['parts'][0]['text'] ?? '' );
+		if ( '' !== trim( $raw ) ) {
+			break;
+		}
 	}
 
-	$body = json_decode( wp_remote_retrieve_body( $resp ), true );
-	$raw  = $body['candidates'][0]['content']['parts'][0]['text'] ?? '';
-	$data = json_decode( trim( (string) $raw ), true );
+	if ( '' === trim( $raw ) ) {
+		return array( '_error' => $last_err ?: 'Empty Gemini response' );
+	}
+
+	$clean_json = preg_replace( '/^```(?:json)?\s*|\s*```$/m', '', trim( $raw ) );
+	$data       = json_decode( trim( (string) $clean_json ), true );
 	if ( ! is_array( $data ) || empty( $data['reply'] ) ) {
-		return null;
+		return array(
+			'reply'           => sanitize_textarea_field( wp_strip_all_tags( $raw ) ),
+			'products'        => array(),
+			'suggestBooking'  => false,
+			'suggestWhatsapp' => false,
+			'source'          => 'gemini',
+		);
 	}
 
 	$by_id = array();
@@ -284,6 +310,7 @@ function vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_ke
 		'products'        => $picked,
 		'suggestBooking'  => ! empty( $data['suggest_booking'] ),
 		'suggestWhatsapp' => ! empty( $data['suggest_whatsapp'] ),
+		'source'          => 'gemini',
 	);
 }
 
@@ -309,18 +336,36 @@ function vanaveda_ajax_ai_chat() {
 		wp_send_json_error( array( 'message' => __( 'Please enter a message.', 'vanaveda' ) ) );
 	}
 
-	$catalog = vanaveda_ai_get_live_catalog();
-	$api_key = function_exists( 'vanaveda_setting' ) ? trim( (string) vanaveda_setting( 'ai_gemini_api_key', '' ) ) : '';
+	$catalog  = vanaveda_ai_get_live_catalog();
+	$api_key  = function_exists( 'vanaveda_setting' ) ? trim( (string) vanaveda_setting( 'ai_gemini_api_key', '' ) ) : '';
+	$ai_error = '';
 
 	if ( '' !== $api_key ) {
 		$ai_res = vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_key );
-		if ( is_array( $ai_res ) ) {
+		if ( is_array( $ai_res ) && empty( $ai_res['_error'] ) ) {
 			wp_send_json_success( $ai_res );
+		}
+		if ( is_array( $ai_res ) && ! empty( $ai_res['_error'] ) ) {
+			$ai_error = $ai_res['_error'];
 		}
 	}
 
 	$matches = vanaveda_ai_match_products( $query, $catalog, $page_ctx );
 	$q_low   = mb_strtolower( $query );
+
+	if ( preg_match( '/^(hi|hii+|hello|helo|hey|namaste|namaskar)\b/i', trim( $query ) ) ) {
+		$resp_data = array(
+			'reply'           => 'Namaste! Main aapka Namo Ayurveda Vaidya Assistant hoon. Bataiye aapko kis health concern (joint pain, digestion/gas, women’s wellness, immunity) ya product ke baare me jaankari chahiye?',
+			'products'        => array(),
+			'suggestBooking'  => true,
+			'suggestWhatsapp' => false,
+			'source'          => 'fallback',
+		);
+		if ( $ai_error && current_user_can( 'manage_options' ) ) {
+			$resp_data['aiError'] = $ai_error;
+		}
+		wp_send_json_success( $resp_data );
+	}
 
 	if ( ! empty( $matches ) ) {
 		$first = $matches[0];
