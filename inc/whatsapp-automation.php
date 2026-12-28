@@ -218,6 +218,9 @@ function vanaveda_ajax_ai_quick_order() {
 	if ( ! wp_verify_nonce( $nonce, 'vanaveda_ajax_nonce' ) ) {
 		wp_send_json_error( array( 'message' => __( 'Security check failed. Please refresh.', 'vanaveda' ) ), 403 );
 	}
+	if ( ! is_user_logged_in() ) {
+		wp_send_json_error( array( 'message' => __( 'Please log in with Mobile OTP to place a Quick Order.', 'vanaveda' ) ), 401 );
+	}
 	if ( ! function_exists( 'wc_create_order' ) || ! function_exists( 'wc_get_product' ) ) {
 		wp_send_json_error( array( 'message' => __( 'Store checkout is unavailable.', 'vanaveda' ) ), 500 );
 	}
@@ -242,44 +245,6 @@ function vanaveda_ajax_ai_quick_order() {
 	$last  = $parts[1] ?? '';
 
 	$customer_id = get_current_user_id();
-	if ( 0 === $customer_id ) {
-		$existing = get_user_by( 'login', 'wa_' . $phone );
-		if ( ! $existing ) {
-			$found_users = get_users(
-				array(
-					'meta_key'   => 'billing_phone',
-					'meta_value' => $phone,
-					'number'     => 1,
-				)
-			);
-			$existing    = ! empty( $found_users ) ? $found_users[0] : false;
-		}
-		if ( $existing && isset( $existing->ID ) ) {
-			$customer_id = (int) $existing->ID;
-		} else {
-			$new_uid = wp_insert_user(
-				array(
-					'user_login'   => 'wa_' . $phone,
-					'user_pass'    => wp_generate_password( 16, true ),
-					'user_email'   => $phone . '@customer.namoayurveda.local',
-					'display_name' => $name,
-					'first_name'   => $first,
-					'last_name'    => $last,
-					'role'         => 'customer',
-				)
-			);
-			if ( ! is_wp_error( $new_uid ) ) {
-				$customer_id = (int) $new_uid;
-			}
-		}
-		if ( $customer_id > 0 ) {
-			wp_set_current_user( $customer_id );
-			wp_set_auth_cookie( $customer_id, true, is_ssl() );
-			if ( function_exists( 'wc_set_customer_auth_cookie' ) ) {
-				wc_set_customer_auth_cookie( $customer_id );
-			}
-		}
-	}
 
 	if ( $customer_id > 0 ) {
 		update_user_meta( $customer_id, 'first_name', $first );
