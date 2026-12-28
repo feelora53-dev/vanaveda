@@ -206,12 +206,13 @@ function vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_ke
 	}
 
 	$brand  = function_exists( 'vanaveda_get_brand_name' ) ? vanaveda_get_brand_name() : 'Namo Ayurveda';
-	$system = "You are {$brand}'s friendly, trustworthy Ayurvedic Vaidya Assistant. "
+	$system = "You are {$brand}'s friendly, action-capable Ayurvedic Vaidya Assistant. "
 		. "Reply in concise, warm Hinglish (matching the user's language). Never invent medical claims or products outside the provided live catalog. "
 		. "Current context: {$ctx_note}. "
 		. 'Live Catalog JSON: ' . wp_json_encode( $compact_catalog ) . "\n"
+		. "If the user explicitly asks you to DO something (e.g. add/remove product in cart, clear cart, open cart, open checkout, add to wishlist, open a product/shop page, book appointment, check/track orders), set the `action` object so the website executes it immediately! Otherwise set `action.type` to `none`.\n"
 		. 'Return ONLY valid JSON with keys: '
-		. '{"reply":"concise helpful response (max 3 sentences)","product_ids":[up to 3 matching product IDs],"suggest_booking":boolean,"suggest_whatsapp":boolean}';
+		. '{"reply":"concise helpful response (max 3 sentences)","product_ids":[up to 3 matching product IDs],"suggest_booking":boolean,"suggest_whatsapp":boolean,"action":{"type":"none|add_to_cart|remove_from_cart|clear_cart|open_cart|open_checkout|add_to_wishlist|navigate|start_booking|check_orders","product_id":0,"qty":1,"url":""}}';
 
 	$contents = array();
 	if ( is_array( $history ) ) {
@@ -310,13 +311,105 @@ function vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_ke
 		}
 	}
 
+	$action = array(
+		'type'       => 'none',
+		'product_id' => 0,
+		'qty'        => 1,
+		'url'        => '',
+	);
+	if ( ! empty( $data['action'] ) && is_array( $data['action'] ) ) {
+		$allowed_actions = array( 'none', 'add_to_cart', 'remove_from_cart', 'clear_cart', 'open_cart', 'open_checkout', 'add_to_wishlist', 'navigate', 'start_booking', 'check_orders' );
+		$atype           = sanitize_key( $data['action']['type'] ?? 'none' );
+		if ( in_array( $atype, $allowed_actions, true ) ) {
+			$action['type']       = $atype;
+			$action['product_id'] = absint( $data['action']['product_id'] ?? 0 );
+			$action['qty']        = max( 1, min( 10, absint( $data['action']['qty'] ?? 1 ) ) );
+			$action['url']        = esc_url_raw( (string) ( $data['action']['url'] ?? '' ) );
+		}
+	}
+
 	return array(
 		'reply'           => sanitize_textarea_field( $data['reply'] ),
 		'products'        => $picked,
 		'suggestBooking'  => ! empty( $data['suggest_booking'] ),
 		'suggestWhatsapp' => ! empty( $data['suggest_whatsapp'] ),
+		'action'          => $action,
 		'source'          => 'gemini',
 	);
+}
+
+/**
+ * Execute server-side cart/wishlist actions requested by the AI assistant.
+ *
+ * @param array $ai_res  Response payload from Gemini or fallback.
+ * @param array $catalog Live product catalog.
+ * @return array Modified response payload with cartCount, fragments, wishlistCount.
+ */
+function vanaveda_ai_execute_action( $ai_res, $catalog ) {
+	if ( empty( $ai_res['action']['type'] ) || 'none' === $ai_res['action']['type'] ) {
+		return $ai_res;
+	}
+
+	$act = $ai_res['action'];
+	$pid = absint( $act['product_id'] ?? 0 );
+	if ( ! $pid && ! empty( $ai_res['products'][0]['id'] ) ) {
+		$pid = absint( $ai_res['products'][0]['id'] );
+	}
+	$qty = max( 1, min( 10, absint( $act['qty'] ?? 1 ) ) );
+
+	if ( 'add_to_cart' === $act['type'] && $pid && function_exists( 'WC' ) && WC()->cart ) {
+		$prod = wc_get_product( $pid );
+		if ( $prod && $prod->is_in_stock() && $prod->is_type( 'simple' ) ) {
+			if ( WC()->cart->add_to_cart( $pid, $qty ) ) {
+				$ai_res['action']['product_id'] = $pid;
+				$ai_res['action']['executed']   = true;
+				$ai_res['cartCount']            = WC()->cart->get_cart_contents_count();
+				$ai_res['fragments']            = function_exists( 'vanaveda_cart_drawer_inner_html' ) ? vanaveda_cart_drawer_inner_html() : '';
+			}
+		} else {
+			$ai_res['action']['type'] = 'none';
+		}
+	} elseif ( 'remove_from_cart' === $act['type'] && $pid && function_exists( 'WC' ) && WC()->cart ) {
+		$removed = false;
+		foreach ( WC()->cart->get_cart() as $key => $item ) {
+			if ( (int) $item['product_id'] === $pid ) {
+				WC()->cart->remove_cart_item( $key );
+				$removed = true;
+			}
+		}
+		if ( $removed ) {
+			$ai_res['action']['executed'] = true;
+			$ai_res['cartCount']          = WC()->cart->get_cart_contents_count();
+			$ai_res['fragments']          = function_exists( 'vanaveda_cart_drawer_inner_html' ) ? vanaveda_cart_drawer_inner_html() : '';
+		}
+	} elseif ( 'clear_cart' === $act['type'] && function_exists( 'WC' ) && WC()->cart ) {
+		WC()->cart->empty_cart();
+		$ai_res['action']['executed'] = true;
+		$ai_res['cartCount']          = 0;
+		$ai_res['fragments']          = function_exists( 'vanaveda_cart_drawer_inner_html' ) ? vanaveda_cart_drawer_inner_html() : '';
+	} elseif ( 'add_to_wishlist' === $act['type'] && $pid && function_exists( 'vanaveda_get_wishlist_ids' ) && function_exists( 'vanaveda_save_wishlist_ids' ) ) {
+		$ids = vanaveda_get_wishlist_ids();
+		if ( ! in_array( $pid, $ids, true ) ) {
+			array_unshift( $ids, $pid );
+			vanaveda_save_wishlist_ids( $ids );
+		}
+		$ai_res['action']['executed'] = true;
+		$ai_res['wishlistCount']      = count( $ids );
+	} elseif ( 'navigate' === $act['type'] ) {
+		$target = (string) ( $act['url'] ?? '' );
+		if ( '' === $target && $pid ) {
+			$target = (string) get_permalink( $pid );
+		}
+		$home_host   = (string) wp_parse_url( home_url( '/' ), PHP_URL_HOST );
+		$target_host = (string) wp_parse_url( $target, PHP_URL_HOST );
+		if ( '' !== $target && ( '' === $target_host || $target_host === $home_host ) ) {
+			$ai_res['action']['url'] = esc_url_raw( $target );
+		} else {
+			$ai_res['action']['type'] = 'none';
+		}
+	}
+
+	return $ai_res;
 }
 
 add_action( 'wp_ajax_vanaveda_ai_chat', 'vanaveda_ajax_ai_chat' );
@@ -348,6 +441,7 @@ function vanaveda_ajax_ai_chat() {
 	if ( '' !== $api_key ) {
 		$ai_res = vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_key );
 		if ( is_array( $ai_res ) && empty( $ai_res['_error'] ) ) {
+			$ai_res = vanaveda_ai_execute_action( $ai_res, $catalog );
 			wp_send_json_success( $ai_res );
 		}
 		if ( is_array( $ai_res ) && ! empty( $ai_res['_error'] ) ) {

@@ -1437,10 +1437,47 @@ $ai_config = array(
 				if (typing.parentNode) typing.remove();
 				if (res && res.success && res.data && res.data.reply) {
 					var d = res.data;
-					var priLbl = (d.products && d.products.length) ? 'Explore All Products →' : 'Explore Products';
+					if (typeof d.cartCount !== 'undefined') {
+						document.querySelectorAll('.vv-cart-badge').forEach(function(b) {
+							b.textContent = String(d.cartCount);
+							b.hidden = Number(d.cartCount) <= 0;
+						});
+					}
+					if (typeof d.wishlistCount !== 'undefined') {
+						document.querySelectorAll('.vv-wishlist-badge').forEach(function(b) {
+							b.textContent = String(d.wishlistCount);
+							b.hidden = Number(d.wishlistCount) <= 0;
+						});
+					}
+					if (d.fragments && window.VVCartDrawer && typeof window.VVCartDrawer.applyFragments === 'function') {
+						window.VVCartDrawer.applyFragments(d.fragments);
+					}
+					var act = d.action || {};
+					var priLbl = (act.type === 'add_to_cart' && act.executed) ? 'Open Cart / Checkout →' : ((d.products && d.products.length) ? 'Explore All Products →' : 'Explore Products');
+					var priUrl = (act.type === 'add_to_cart' && act.executed) ? (cfg.cartUrl || cfg.shopUrl) : cfg.shopUrl;
 					var secLbl = d.suggestWhatsapp ? 'Talk on WhatsApp' : (d.suggestBooking ? 'Book Free Vaidya →' : '');
 					var secAct = d.suggestWhatsapp ? '__wa_handoff__' : (d.suggestBooking ? '__start_booking__' : '');
-					appendMsg(d.reply, 'bot', priLbl, cfg.shopUrl, secLbl, secAct, '', false, d.products || []);
+					appendMsg(d.reply, 'bot', priLbl, priUrl, secLbl, secAct, '', false, d.products || []);
+
+					if (act.type === 'add_to_cart' && act.executed && window.VVCartDrawer && typeof window.VVCartDrawer.open === 'function') {
+						setTimeout(function() { window.VVCartDrawer.open(); }, 350);
+					} else if (act.type === 'open_cart' && window.VVCartDrawer && typeof window.VVCartDrawer.open === 'function') {
+						setTimeout(function() { window.VVCartDrawer.open(); }, 250);
+					} else if (act.type === 'open_checkout') {
+						setTimeout(function() {
+							if (window.VVCheckoutModal && typeof window.VVCheckoutModal.open === 'function') {
+								window.VVCheckoutModal.open();
+							} else {
+								window.location.href = act.url || cfg.cartUrl;
+							}
+						}, 300);
+					} else if (act.type === 'navigate' && act.url) {
+						setTimeout(function() { window.location.href = act.url; }, 650);
+					} else if (act.type === 'start_booking') {
+						setTimeout(function() { startBookingFlow(); }, 250);
+					} else if (act.type === 'check_orders') {
+						setTimeout(startOrderStatusFlow, 250);
+					}
 					return;
 				}
 				var fallback = replyFor(clean);
