@@ -579,4 +579,136 @@
   document.addEventListener('error', function (e) {
     if (e.target && e.target.tagName === 'IMG') markImgLoaded(e.target);
   }, true);
+
+  // Behavioral Personalization Engine (Dwell-Time + Interest Prediction)
+  (function initPersonaEngine() {
+    var PKEY = 'vv_persona_v1';
+    function loadP() {
+      try {
+        var d = JSON.parse(localStorage.getItem(PKEY) || '{}');
+        if (!d || typeof d !== 'object') d = {};
+        if (!d.scores) d.scores = { pain: 0, digest: 0, women: 0, combo: 0 };
+        if (!Array.isArray(d.viewed)) d.viewed = [];
+        return d;
+      } catch (e) {
+        return { scores: { pain: 0, digest: 0, women: 0, combo: 0 }, viewed: [] };
+      }
+    }
+    function saveP(d) {
+      try {
+        d.lastUpdated = Date.now();
+        localStorage.setItem(PKEY, JSON.stringify(d));
+      } catch (e) {}
+    }
+    function detectConcern(txt) {
+      var s = String(txt || '').toLowerCase();
+      if (/(pain|joint|knee|dard|ghutn|kamar|zero-pain|zero pain)/.test(s)) return 'pain';
+      if (/(digest|gas|acid|kabj|churn|kabjkaatu|pet|stomach)/.test(s)) return 'digest';
+      if (/(women|she-feel|she feel|period|hormon|pcos|hair-free)/.test(s)) return 'women';
+      if (/(combo|kit|balina|awaji|immun|energy|offer)/.test(s)) return 'combo';
+      return '';
+    }
+    function track(concern, pts, prodTitle) {
+      var d = loadP();
+      if (concern && typeof d.scores[concern] === 'number') {
+        d.scores[concern] = Math.min(100, d.scores[concern] + (pts || 1));
+      }
+      if (prodTitle) {
+        var clean = String(prodTitle).trim();
+        if (clean) {
+          d.viewed = [clean].concat(d.viewed.filter(function (x) { return x !== clean; })).slice(0, 6);
+        }
+      }
+      saveP(d);
+    }
+    function getTopConcern(minScore) {
+      var d = loadP();
+      var best = '';
+      var bestVal = minScore || 2;
+      Object.keys(d.scores).forEach(function (k) {
+        if (d.scores[k] >= bestVal) {
+          bestVal = d.scores[k];
+          best = k;
+        }
+      });
+      return best;
+    }
+
+    window.VVPersona = {
+      track: track,
+      detectConcern: detectConcern,
+      getTopConcern: getTopConcern,
+      getSummary: function () {
+        var d = loadP();
+        return { topConcern: getTopConcern(2), scores: d.scores, viewed: d.viewed };
+      }
+    };
+
+    // Track current Product Page or URL keywords
+    var pathSlug = window.location.pathname || '';
+    var pageTitle = document.title || '';
+    var pageC = detectConcern(pathSlug + ' ' + pageTitle);
+    if (document.body && document.body.classList.contains('single-product')) {
+      var h1 = document.querySelector('h1');
+      track(pageC, 4, h1 ? h1.textContent : '');
+    } else if (pageC) {
+      track(pageC, 2, '');
+    }
+
+    // Track clicks on product cards / add-to-cart buttons
+    document.addEventListener('click', function (e) {
+      var addBtn = e.target.closest ? e.target.closest('.vv-add-to-cart, .single_add_to_cart_button, .vv-cd-upsell-btn') : null;
+      var card = e.target.closest ? e.target.closest('article, .vv-product-card, .vv-combo-card, a[href*="/product/"]') : null;
+      if (addBtn && card) {
+        var c1 = detectConcern(card.textContent || '');
+        var t1 = card.querySelector('h2, h3, .vv-card-title, .vv-combo-title');
+        track(c1, 5, t1 ? t1.textContent : '');
+      } else if (card) {
+        var c2 = detectConcern((card.textContent || '') + ' ' + (card.getAttribute('href') || ''));
+        if (c2) track(c2, 2, '');
+      }
+    });
+
+    // Dwell-time tracking (>= 3 seconds viewing a product card or combo section)
+    if ('IntersectionObserver' in window) {
+      var dwellTimers = new WeakMap();
+      var obs = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          var el = entry.target;
+          if (entry.isIntersecting) {
+            if (!dwellTimers.has(el)) {
+              var tid = window.setTimeout(function () {
+                var c = detectConcern(el.textContent || '');
+                if (c) track(c, 1, '');
+                obs.unobserve(el);
+              }, 3000);
+              dwellTimers.set(el, tid);
+            }
+          } else if (dwellTimers.has(el)) {
+            window.clearTimeout(dwellTimers.get(el));
+            dwellTimers.delete(el);
+          }
+        });
+      }, { threshold: 0.6 });
+      document.querySelectorAll('.vv-product-card, .vv-combo-card').forEach(function (el) { obs.observe(el); });
+    }
+
+    // Auto-personalize #shop-by-concern tab when returning with strong interest (score >= 4)
+    var topC = getTopConcern(4);
+    var concernWrap = document.getElementById('shop-by-concern');
+    if (topC && concernWrap) {
+      var tabs = concernWrap.querySelectorAll('[data-concern-filter]');
+      var matchedTab = null;
+      tabs.forEach(function (t) {
+        var f = (t.getAttribute('data-concern-filter') || '').toLowerCase();
+        if (topC === 'pain' && f.indexOf('pain') !== -1) matchedTab = t;
+        else if (topC === 'digest' && f.indexOf('digest') !== -1) matchedTab = t;
+        else if (topC === 'women' && f.indexOf('women') !== -1) matchedTab = t;
+        else if (topC === 'combo' && f.indexOf('combo') !== -1) matchedTab = t;
+      });
+      if (matchedTab && !matchedTab.classList.contains('is-active')) {
+        matchedTab.click();
+      }
+    }
+  })();
 })();

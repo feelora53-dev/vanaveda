@@ -1478,7 +1478,8 @@ $ai_config = array(
 		var liveCtx = Object.assign({}, cfg.pageContext || {}, {
 			url: window.location.pathname,
 			title: document.title || '',
-			pageText: pageSummary
+			pageText: pageSummary,
+			persona: (window.VVPersona && typeof window.VVPersona.getSummary === 'function') ? window.VVPersona.getSummary() : {}
 		});
 		var fd = new FormData();
 		fd.append('action', 'vanaveda_ai_chat');
@@ -1730,10 +1731,29 @@ $ai_config = array(
 		if (hintWrap && sessionStorage.getItem('vv_ai_hint_dismissed') !== '1') {
 			setTimeout(function() {
 				if (panel.hasAttribute('hidden')) {
+					var topInterest = (window.VVPersona && typeof window.VVPersona.getTopConcern === 'function') ? window.VVPersona.getTopConcern(2) : '';
+					if (hintOpen && topInterest && (!cfg.pageContext || cfg.pageContext.type !== 'product')) {
+						var hintMap = {
+							pain: 'Joint Pain Relief Guide ✨',
+							digest: 'Gas & Digestion Help ✨',
+							women: 'Women’s Wellness Tips ✨',
+							combo: 'Save 25% on Combos ✨'
+						};
+						if (hintMap[topInterest]) hintOpen.textContent = hintMap[topInterest];
+					}
 					hintWrap.removeAttribute('hidden');
 					requestAnimationFrame(function() { hintWrap.classList.add('is-visible'); });
 				}
 			}, 3500);
+			if (cfg.pageContext && cfg.pageContext.type === 'product' && hintOpen) {
+				setTimeout(function() {
+					if (panel.hasAttribute('hidden')) {
+						hintOpen.textContent = 'Dosage ya Combo Offer poochhein?';
+						hintWrap.removeAttribute('hidden');
+						requestAnimationFrame(function() { hintWrap.classList.add('is-visible'); });
+					}
+				}, 20000);
+			}
 		}
 	} catch (e) {}
 
