@@ -208,7 +208,7 @@
     }
   }
 
-  function openModal() {
+  function openModal(preferredStep) {
     modal.removeAttribute('hidden');
     document.documentElement.classList.add('vv-cm-lock');
     post('vanaveda_cm_state').then(function (res) {
@@ -221,7 +221,12 @@
       phoneVerified = !!state.verified;
       renderSummary(state);
       fillPrefill(state);
-      showStep(phoneVerified ? 2 : 1);
+      var targetStep = phoneVerified ? 2 : 1;
+      var pf = state.prefill || {};
+      if (preferredStep === 3 && phoneVerified && pf.first_name && pf.phone && pf.address_1 && pf.postcode && pf.city && pf.state) {
+        targetStep = 3;
+      }
+      showStep(targetStep);
     });
   }
 

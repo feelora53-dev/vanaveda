@@ -210,9 +210,9 @@ function vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_ke
 		. "Reply in concise, warm Hinglish (matching the user's language). Never invent medical claims or products outside the provided live catalog. "
 		. "Current context: {$ctx_note}. "
 		. 'Live Catalog JSON: ' . wp_json_encode( $compact_catalog ) . "\n"
-		. "If the user explicitly asks you to DO something (e.g. add/remove product in cart, clear cart, open cart, open checkout, add to wishlist, open a product/shop page, book appointment, check/track orders), set the `action` object so the website executes it immediately! Otherwise set `action.type` to `none`.\n"
+		. "If the user explicitly asks you to DO something (e.g. add/remove product in cart, clear cart, open cart, open checkout, order/buy a product and take them to payment, add to wishlist, open a product/shop page, login/register, book appointment, check/track orders), set the `action` object so the website executes it immediately! Use `order_product` whenever the user says to order/buy a product or take them to payment. Use `start_auth` when the user asks to login/register. Use `navigate` when the user asks to open a product or category page. Otherwise set `action.type` to `none`.\n"
 		. 'Return ONLY valid JSON with keys: '
-		. '{"reply":"concise helpful response (max 3 sentences)","product_ids":[up to 3 matching product IDs],"suggest_booking":boolean,"suggest_whatsapp":boolean,"action":{"type":"none|add_to_cart|remove_from_cart|clear_cart|open_cart|open_checkout|add_to_wishlist|navigate|start_booking|check_orders","product_id":0,"qty":1,"url":""}}';
+		. '{"reply":"concise helpful response (max 3 sentences)","product_ids":[up to 3 matching product IDs],"suggest_booking":boolean,"suggest_whatsapp":boolean,"action":{"type":"none|add_to_cart|remove_from_cart|clear_cart|open_cart|open_checkout|order_product|start_auth|add_to_wishlist|navigate|start_booking|check_orders","product_id":0,"qty":1,"url":""}}';
 
 	$contents = array();
 	if ( is_array( $history ) ) {
@@ -318,7 +318,7 @@ function vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_ke
 		'url'        => '',
 	);
 	if ( ! empty( $data['action'] ) && is_array( $data['action'] ) ) {
-		$allowed_actions = array( 'none', 'add_to_cart', 'remove_from_cart', 'clear_cart', 'open_cart', 'open_checkout', 'add_to_wishlist', 'navigate', 'start_booking', 'check_orders' );
+		$allowed_actions = array( 'none', 'add_to_cart', 'remove_from_cart', 'clear_cart', 'open_cart', 'open_checkout', 'order_product', 'start_auth', 'add_to_wishlist', 'navigate', 'start_booking', 'check_orders' );
 		$atype           = sanitize_key( $data['action']['type'] ?? 'none' );
 		if ( in_array( $atype, $allowed_actions, true ) ) {
 			$action['type']       = $atype;
@@ -357,7 +357,7 @@ function vanaveda_ai_execute_action( $ai_res, $catalog ) {
 	}
 	$qty = max( 1, min( 10, absint( $act['qty'] ?? 1 ) ) );
 
-	if ( 'add_to_cart' === $act['type'] && $pid && function_exists( 'WC' ) && WC()->cart ) {
+	if ( ( 'add_to_cart' === $act['type'] || 'order_product' === $act['type'] ) && $pid && function_exists( 'WC' ) && WC()->cart ) {
 		$prod = wc_get_product( $pid );
 		if ( $prod && $prod->is_in_stock() && $prod->is_type( 'simple' ) ) {
 			if ( WC()->cart->add_to_cart( $pid, $qty ) ) {
@@ -366,7 +366,7 @@ function vanaveda_ai_execute_action( $ai_res, $catalog ) {
 				$ai_res['cartCount']            = WC()->cart->get_cart_contents_count();
 				$ai_res['fragments']            = function_exists( 'vanaveda_cart_drawer_inner_html' ) ? array( '#vv-cart-drawer-inner' => vanaveda_cart_drawer_inner_html() ) : array();
 			}
-		} else {
+		} elseif ( 'add_to_cart' === $act['type'] ) {
 			$ai_res['action']['type'] = 'none';
 		}
 	} elseif ( 'remove_from_cart' === $act['type'] && $pid && function_exists( 'WC' ) && WC()->cart ) {
@@ -619,4 +619,142 @@ function vanaveda_ajax_ai_reorder() {
 			'fragments' => $fragments,
 		)
 	);
+}
+
+/**
+ * Return logged-in user's saved delivery profile for guided AI checkout.
+ *
+ * @return array<string, mixed>
+ */
+function vanaveda_ai_get_user_profile() {
+	$uid = get_current_user_id();
+	if ( ! $uid ) {
+		return array(
+			'isLoggedIn' => false,
+			'name'       => '',
+			'phone'      => '',
+			'address'    => '',
+			'postcode'   => '',
+			'city'       => '',
+			'state'      => '',
+			'hasAddress' => false,
+		);
+	}
+
+	$u          = wp_get_current_user();
+	$first      = trim( (string) get_user_meta( $uid, 'billing_first_name', true ) );
+	$last       = trim( (string) get_user_meta( $uid, 'billing_last_name', true ) );
+	$name       = trim( $first . ' ' . $last );
+	if ( '' === $name && $u ) {
+		$name = trim( (string) $u->display_name );
+		if ( preg_match( '/^[0-9]{10}$/', $name ) ) {
+			$name = '';
+		}
+	}
+	$raw_phone  = (string) get_user_meta( $uid, 'billing_phone', true );
+	if ( '' === $raw_phone ) {
+		$raw_phone = (string) get_user_meta( $uid, 'vv_mobile', true );
+	}
+	if ( '' === $raw_phone && $u && preg_match( '/^[6-9][0-9]{9}$/', $u->user_login ) ) {
+		$raw_phone = $u->user_login;
+	}
+	$phone      = substr( preg_replace( '/\D/', '', $raw_phone ), -10 );
+	$address    = trim( (string) get_user_meta( $uid, 'billing_address_1', true ) );
+	$postcode   = preg_replace( '/\D/', '', (string) get_user_meta( $uid, 'billing_postcode', true ) );
+	$city       = trim( (string) get_user_meta( $uid, 'billing_city', true ) );
+	$state      = trim( (string) get_user_meta( $uid, 'billing_state', true ) );
+	$has_addr   = ( '' !== $name && 10 === strlen( $phone ) && strlen( $address ) >= 6 && 6 === strlen( $postcode ) && '' !== $city && '' !== $state );
+
+	return array(
+		'isLoggedIn' => true,
+		'name'       => $name,
+		'phone'      => $phone,
+		'address'    => $address,
+		'postcode'   => $postcode,
+		'city'       => $city,
+		'state'      => $state,
+		'hasAddress' => $has_addr,
+	);
+}
+
+add_action( 'wp_ajax_vanaveda_ai_get_profile', 'vanaveda_ajax_ai_get_profile' );
+add_action( 'wp_ajax_nopriv_vanaveda_ai_get_profile', 'vanaveda_ajax_ai_get_profile' );
+function vanaveda_ajax_ai_get_profile() {
+	check_ajax_referer( 'vanaveda_ajax_nonce', 'nonce' );
+	wp_send_json_success( vanaveda_ai_get_user_profile() );
+}
+
+add_action( 'wp_ajax_vanaveda_ai_save_profile', 'vanaveda_ajax_ai_save_profile' );
+function vanaveda_ajax_ai_save_profile() {
+	check_ajax_referer( 'vanaveda_ajax_nonce', 'nonce' );
+
+	$uid = get_current_user_id();
+	if ( ! $uid ) {
+		wp_send_json_error( array( 'message' => __( 'Please login first.', 'vanaveda' ) ), 401 );
+	}
+
+	$name     = isset( $_POST['name'] ) ? sanitize_text_field( wp_unslash( $_POST['name'] ) ) : '';
+	$phone    = isset( $_POST['phone'] ) ? substr( preg_replace( '/\D/', '', (string) wp_unslash( $_POST['phone'] ) ), -10 ) : '';
+	$address  = isset( $_POST['address'] ) ? sanitize_text_field( wp_unslash( $_POST['address'] ) ) : '';
+	$postcode = isset( $_POST['pincode'] ) ? preg_replace( '/\D/', '', (string) wp_unslash( $_POST['pincode'] ) ) : '';
+
+	if ( strlen( $name ) < 2 || 10 !== strlen( $phone ) || strlen( $address ) < 6 || 6 !== strlen( $postcode ) ) {
+		wp_send_json_error( array( 'message' => __( 'Please enter valid Name, 10-digit Mobile, Address, and 6-digit PIN.', 'vanaveda' ) ), 400 );
+	}
+
+	$city  = '';
+	$state = '';
+	if ( function_exists( 'vanaveda_lookup_pincode' ) ) {
+		$pin_info = vanaveda_lookup_pincode( $postcode );
+		if ( is_array( $pin_info ) && empty( $pin_info['error'] ) ) {
+			$city  = sanitize_text_field( (string) ( $pin_info['city'] ?? '' ) );
+			$state = sanitize_text_field( (string) ( $pin_info['state'] ?? '' ) );
+		}
+	}
+	if ( '' === $city ) {
+		$city = 'India';
+	}
+	if ( '' === $state ) {
+		$state = 'DL';
+	}
+
+	$parts = preg_split( '/\s+/', trim( $name ), 2 );
+	$first = $parts[0] ?? $name;
+	$last  = $parts[1] ?? '';
+
+	update_user_meta( $uid, 'billing_first_name', $first );
+	update_user_meta( $uid, 'billing_last_name', $last );
+	update_user_meta( $uid, 'billing_phone', $phone );
+	update_user_meta( $uid, 'billing_address_1', $address );
+	update_user_meta( $uid, 'billing_postcode', $postcode );
+	update_user_meta( $uid, 'billing_city', $city );
+	update_user_meta( $uid, 'billing_state', $state );
+	update_user_meta( $uid, 'billing_country', 'IN' );
+
+	update_user_meta( $uid, 'shipping_first_name', $first );
+	update_user_meta( $uid, 'shipping_last_name', $last );
+	update_user_meta( $uid, 'shipping_address_1', $address );
+	update_user_meta( $uid, 'shipping_postcode', $postcode );
+	update_user_meta( $uid, 'shipping_city', $city );
+	update_user_meta( $uid, 'shipping_state', $state );
+	update_user_meta( $uid, 'shipping_country', 'IN' );
+
+	if ( function_exists( 'WC' ) && WC()->customer ) {
+		WC()->customer->set_billing_first_name( $first );
+		WC()->customer->set_billing_last_name( $last );
+		WC()->customer->set_billing_phone( $phone );
+		WC()->customer->set_billing_address_1( $address );
+		WC()->customer->set_billing_postcode( $postcode );
+		WC()->customer->set_billing_city( $city );
+		WC()->customer->set_billing_state( $state );
+		WC()->customer->set_shipping_first_name( $first );
+		WC()->customer->set_shipping_last_name( $last );
+		WC()->customer->set_shipping_address_1( $address );
+		WC()->customer->set_shipping_postcode( $postcode );
+		WC()->customer->set_shipping_city( $city );
+		WC()->customer->set_shipping_state( $state );
+		WC()->customer->save();
+	}
+
+	wp_send_json_success( vanaveda_ai_get_user_profile() );
 }

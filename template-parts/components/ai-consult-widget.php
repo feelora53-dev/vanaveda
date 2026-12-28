@@ -95,6 +95,8 @@ $ai_config = array(
 	'waNumber'    => $wa_num,
 	'pageContext' => $page_ctx,
 	'specialists' => $ai_specialists,
+	'savedProfile'=> function_exists( 'vanaveda_ai_get_user_profile' ) ? vanaveda_ai_get_user_profile() : array( 'isLoggedIn' => is_user_logged_in(), 'hasAddress' => false ),
+	'checkoutUrl' => esc_url( function_exists( 'wc_get_checkout_url' ) ? wc_get_checkout_url() : home_url( '/checkout/' ) ),
 	'isLoggedIn'  => is_user_logged_in(),
 	'userName'    => is_user_logged_in() ? ( $cur_user->display_name ?: $cur_user->user_login ) : '',
 	'painUrl'     => esc_url( $cat_url( 'pain-relief' ) ),
@@ -1472,11 +1474,15 @@ $ai_config = array(
 						} else if (act.type === 'open_checkout') {
 							setTimeout(function() {
 								if (window.VVCheckoutModal && typeof window.VVCheckoutModal.open === 'function') {
-									window.VVCheckoutModal.open();
+									window.VVCheckoutModal.open(3);
 								} else {
-									window.location.href = act.url || cfg.cartUrl;
+									window.location.href = act.url || cfg.checkoutUrl || cfg.cartUrl;
 								}
 							}, 300);
+						} else if (act.type === 'order_product') {
+							setTimeout(function() { startGuidedOrderToPayment(act); }, 250);
+						} else if (act.type === 'start_auth') {
+							setTimeout(function() { startAuthFlow(); }, 250);
 						} else if (act.type === 'navigate' && act.url) {
 							setTimeout(function() { window.location.href = act.url; }, 650);
 						} else if (act.type === 'start_booking') {
@@ -1503,6 +1509,151 @@ $ai_config = array(
 					appendMsg('Network slow lag raha hai. Aap WhatsApp par seedha Vaidya team se poochh sakte hain:', 'bot', 'Explore Products', cfg.shopUrl, 'Talk on WhatsApp', '__wa_handoff__', '');
 				}
 			});
+	}
+
+	function goToPaymentStep() {
+		if (window.VVCheckoutModal && typeof window.VVCheckoutModal.open === 'function') {
+			window.VVCheckoutModal.open(3);
+		} else {
+			window.location.href = cfg.checkoutUrl || cfg.cartUrl;
+		}
+	}
+
+	function startGuidedOrderToPayment(act) {
+		var gCfg = window.vanavedaConfig || {};
+		function continueWithProfile(prof) {
+			if (prof && prof.hasAddress) {
+				appendMsg(
+					'Aapki saved delivery details (' + prof.name + ' · ' + prof.postcode + ') maine auto-fill kar di hain — ab bas payment method select karke payment complete karein!',
+					'bot', 'Open Payment →', cfg.checkoutUrl || cfg.cartUrl, '', '', ''
+				);
+				setTimeout(goToPaymentStep, 450);
+				return;
+			}
+			var wrap = document.createElement('div');
+			wrap.className = 'vv-ai-msg is-bot';
+			var p = document.createElement('p');
+			p.textContent = 'Ek step baaki hai! Apni delivery details bharein — main inhe save karke aapko seedha Payment page par le jaunga:';
+			wrap.appendChild(p);
+
+			var gf = document.createElement('form');
+			gf.className = 'vv-ai-book-form';
+			gf.noValidate = true;
+
+			var nIn = document.createElement('input');
+			nIn.type = 'text';
+			nIn.placeholder = 'Full Name (alphabets only) *';
+			nIn.className = 'vv-ai-book-input';
+			nIn.value = (prof && prof.name) ? prof.name : (cfg.userName || '');
+			nIn.addEventListener('input', function() { this.value = this.value.replace(/[^A-Za-z\s.]/g, ''); });
+
+			var pIn = document.createElement('input');
+			pIn.type = 'tel';
+			pIn.inputMode = 'numeric';
+			pIn.maxLength = 10;
+			pIn.placeholder = '10-digit Mobile *';
+			pIn.className = 'vv-ai-book-input tabular-nums';
+			if (prof && prof.phone) pIn.value = prof.phone;
+			pIn.addEventListener('input', function() { this.value = this.value.replace(/\D/g, '').slice(0, 10); });
+
+			var aIn = document.createElement('input');
+			aIn.type = 'text';
+			aIn.placeholder = 'Full Delivery Address (House, Street, Area) *';
+			aIn.className = 'vv-ai-book-input';
+			if (prof && prof.address) aIn.value = prof.address;
+
+			var pinIn = document.createElement('input');
+			pinIn.type = 'tel';
+			pinIn.inputMode = 'numeric';
+			pinIn.maxLength = 6;
+			pinIn.placeholder = '6-digit PIN Code *';
+			pinIn.className = 'vv-ai-book-input tabular-nums';
+			if (prof && prof.postcode) pinIn.value = prof.postcode;
+			pinIn.addEventListener('input', function() { this.value = this.value.replace(/\D/g, '').slice(0, 6); });
+
+			var errP = document.createElement('p');
+			errP.className = 'vv-ai-book-err';
+			errP.hidden = true;
+
+			var sub = document.createElement('button');
+			sub.type = 'submit';
+			sub.className = 'vv-ai-book-submit';
+			sub.textContent = 'Save & Go to Payment →';
+
+			gf.appendChild(nIn);
+			gf.appendChild(pIn);
+			gf.appendChild(aIn);
+			gf.appendChild(pinIn);
+			gf.appendChild(errP);
+			gf.appendChild(sub);
+
+			gf.addEventListener('submit', function(ev) {
+				ev.preventDefault();
+				var nm = (nIn.value || '').trim();
+				var ph = (pIn.value || '').replace(/\D/g, '');
+				var ad = (aIn.value || '').trim();
+				var pn = (pinIn.value || '').replace(/\D/g, '');
+				errP.hidden = true;
+				if (!nm || !/^[A-Za-z\s.]{2,}$/.test(nm)) { errP.textContent = 'Valid naam daalein.'; errP.hidden = false; return; }
+				if (ph.length !== 10) { errP.textContent = 'Valid 10-digit mobile number daalein.'; errP.hidden = false; return; }
+				if (ad.length < 6) { errP.textContent = 'Poora delivery address daalein.'; errP.hidden = false; return; }
+				if (pn.length !== 6) { errP.textContent = 'Valid 6-digit PIN code daalein.'; errP.hidden = false; return; }
+
+				sub.disabled = true;
+				sub.textContent = 'Saving & Opening Payment...';
+				var fd = new FormData();
+				fd.append('action', 'vanaveda_ai_save_profile');
+				fd.append('nonce', gCfg.nonce || '');
+				fd.append('name', nm);
+				fd.append('phone', ph);
+				fd.append('address', ad);
+				fd.append('pincode', pn);
+				fetch(gCfg.ajaxUrl || '/wp-admin/admin-ajax.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+					.then(function(r) { return r.json(); })
+					.then(function(res) {
+						if (res && res.success && res.data) {
+							cfg.savedProfile = res.data;
+							wrap.remove();
+							appendMsg('Aapki details save ho gayi hain! Ab Payment method select karke order complete karein:', 'bot', 'Open Payment →', cfg.checkoutUrl || cfg.cartUrl, '', '', '');
+							setTimeout(goToPaymentStep, 350);
+						} else {
+							sub.disabled = false;
+							sub.textContent = 'Save & Go to Payment →';
+							errP.textContent = (res && res.data && res.data.message) ? res.data.message : 'Details save nahi ho payi.';
+							errP.hidden = false;
+						}
+					})
+					.catch(function() {
+						sub.disabled = false;
+						sub.textContent = 'Save & Go to Payment →';
+						errP.textContent = 'Network error. Please try again.';
+						errP.hidden = false;
+					});
+			});
+
+			wrap.appendChild(gf);
+			msgs.appendChild(wrap);
+			msgs.scrollTop = msgs.scrollHeight;
+			setTimeout(function() { (nIn.value ? (aIn.value ? pinIn : aIn) : nIn).focus(); }, 60);
+		}
+
+		if (!cfg.isLoggedIn) {
+			startAuthFlow(function() {
+				var fd = new FormData();
+				fd.append('action', 'vanaveda_ai_get_profile');
+				fd.append('nonce', gCfg.nonce || '');
+				fetch(gCfg.ajaxUrl || '/wp-admin/admin-ajax.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+					.then(function(r) { return r.json(); })
+					.then(function(res) {
+						var prof = (res && res.success && res.data) ? res.data : (cfg.savedProfile || {});
+						cfg.savedProfile = prof;
+						continueWithProfile(prof);
+					})
+					.catch(function() { continueWithProfile(cfg.savedProfile || {}); });
+			});
+			return;
+		}
+		continueWithProfile(cfg.savedProfile || {});
 	}
 
 	fab.addEventListener('click', function() { togglePanel(); });
