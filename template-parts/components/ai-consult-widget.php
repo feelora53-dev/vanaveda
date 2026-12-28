@@ -75,6 +75,16 @@ if ( function_exists( 'is_product' ) && is_product() ) {
 		'cartCount' => ( function_exists( 'WC' ) && WC()->cart ) ? WC()->cart->get_cart_contents_count() : 0,
 	);
 }
+$ai_specialists = array();
+if ( function_exists( 'vanaveda_get_specialists' ) ) {
+	foreach ( vanaveda_get_specialists() as $sp ) {
+		$ai_specialists[] = array(
+			'name'      => $sp['name'],
+			'role'      => $sp['role'],
+			'specialty' => $sp['specialty'],
+		);
+	}
+}
 $ai_config = array(
 	'consultUrl'  => esc_url( $consult_url ),
 	'shopUrl'     => esc_url( $shop_url ),
@@ -84,6 +94,7 @@ $ai_config = array(
 	'addToCartUrl'=> esc_url( home_url( '/?wc-ajax=add_to_cart' ) ),
 	'waNumber'    => $wa_num,
 	'pageContext' => $page_ctx,
+	'specialists' => $ai_specialists,
 	'isLoggedIn'  => is_user_logged_in(),
 	'userName'    => is_user_logged_in() ? ( $cur_user->display_name ?: $cur_user->user_login ) : '',
 	'painUrl'     => esc_url( $cat_url( 'pain-relief' ) ),
@@ -389,6 +400,7 @@ $ai_config = array(
 			['Name', bookState.name],
 			['Mobile', '+91 ' + bookState.phone],
 			['Concern', bookState.concern],
+			['Vaidya', bookState.specialist || 'Any Available Vaidya'],
 			['Mode', bookState.mode],
 			['Slot', bookState.slotLabel]
 		];
@@ -454,6 +466,7 @@ $ai_config = array(
 			fd.append('nonce', gCfg.nonce || '');
 			fd.append('patient_name', bookState.name);
 			fd.append('patient_phone', bookState.phone);
+			fd.append('specialist', bookState.specialist || '');
 			fd.append('specialty', bookState.concern || 'General Wellness');
 			fd.append('consult_mode', bookState.mode || 'Video Call');
 			fd.append('preferred_date', bookState.date || fmtDateISO(0));
@@ -467,7 +480,7 @@ $ai_config = array(
 						wrap.remove();
 						var ref = (res.data && res.data.referenceId) ? res.data.referenceId : 'CONFIRMED';
 						appendMsg(
-							'Booking Confirmed! Ref: ' + ref + ' — ' + bookState.name + ' (+91 ' + bookState.phone + ' · ' + bookState.concern + ' · ' + bookState.mode + ' · ' + bookState.slotLabel + '). Hamari Vaidya team aapse connect karegi!',
+							'Booking Confirmed! Ref: ' + ref + ' — ' + bookState.name + ' (+91 ' + bookState.phone + ' · ' + (bookState.specialist || 'Any Available Vaidya') + ' · ' + bookState.concern + ' · ' + bookState.mode + ' · ' + bookState.slotLabel + '). Hamari Vaidya team aapse connect karegi!',
 							'bot',
 							'View Consult Page', cfg.consultUrl,
 							'Book Another Slot', '__start_booking__', ''
@@ -496,8 +509,9 @@ $ai_config = array(
 
 	function startBookingFlow(presetConcern) {
 		bookState = {
-			step: presetConcern ? 'mode' : 'concern',
+			step: presetConcern ? 'specialist' : 'concern',
 			concern: presetConcern || '',
+			specialist: '',
 			mode: '',
 			date: '',
 			time: '',
@@ -511,18 +525,46 @@ $ai_config = array(
 					var val = pick.label || pick;
 					appendMsg(val, 'user');
 					bookState.concern = val;
-					askBookingMode();
+					askBookingSpecialist();
 				}
 			);
 		} else {
-			askBookingMode();
+			askBookingSpecialist();
 		}
+	}
+
+	function askBookingSpecialist() {
+		var specs = Array.isArray(cfg.specialists) ? cfg.specialists : [];
+		if (!specs.length) {
+			askBookingMode();
+			return;
+		}
+		bookState.step = 'specialist';
+		var pills = specs.map(function(sp) {
+			var sub = sp.specialty || sp.role || '';
+			return {
+				label: sub ? (sp.name + ' (' + sub + ')') : sp.name,
+				value: sp.name
+			};
+		});
+		pills.push({ label: 'Any Available Vaidya', value: '' });
+		appendBookPrompt(
+			'Kis Vaidya / Specialist ke saath appointment book karna chahenge?',
+			pills,
+			function(pick) {
+				var lbl = pick.label || pick;
+				appendMsg(lbl, 'user');
+				bookState.specialist = (typeof pick.value === 'string') ? pick.value : lbl;
+				askBookingMode();
+			}
+		);
 	}
 
 	function askBookingMode() {
 		bookState.step = 'mode';
+		var who = bookState.specialist ? (bookState.concern + ' · ' + bookState.specialist) : bookState.concern;
 		appendBookPrompt(
-			'Great (' + bookState.concern + ')! Aap kis mode se Vaidya se baat karna chahenge?',
+			'Great (' + who + ')! Aap kis mode se Vaidya se baat karna chahenge?',
 			['Video Call', 'Phone Call', 'WhatsApp Chat'],
 			function(pick) {
 				var val = pick.label || pick;
@@ -1357,7 +1399,7 @@ $ai_config = array(
 		appendMsg(clean, 'user');
 		if (bookState && bookState.step === 'concern') {
 			bookState.concern = clean;
-			setTimeout(askBookingMode, 180);
+			setTimeout(askBookingSpecialist, 180);
 			return;
 		}
 		var low = clean.toLowerCase();
