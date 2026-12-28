@@ -354,7 +354,7 @@ function vanaveda_ajax_ai_chat() {
 			wp_send_json_success( $ai_res );
 		}
 		if ( is_array( $ai_res ) && ! empty( $ai_res['_error'] ) ) {
-			$ai_error = $ai_res['_error'];
+			$ai_error = preg_replace( '/key=[^&\s]+/i', 'key=***', (string) $ai_res['_error'] );
 		}
 	}
 
@@ -369,10 +369,8 @@ function vanaveda_ajax_ai_chat() {
 			'suggestWhatsapp' => false,
 			'source'          => 'fallback',
 			'hasKey'          => ( '' !== $api_key ),
+			'aiStatus'        => $ai_error,
 		);
-		if ( $ai_error && current_user_can( 'manage_options' ) ) {
-			$resp_data['aiError'] = $ai_error;
-		}
 		wp_send_json_success( $resp_data );
 	}
 
@@ -395,10 +393,8 @@ function vanaveda_ajax_ai_chat() {
 			'suggestWhatsapp' => false,
 			'source'          => 'fallback',
 			'hasKey'          => ( '' !== $api_key ),
+			'aiStatus'        => $ai_error,
 		);
-		if ( $ai_error && current_user_can( 'manage_options' ) ) {
-			$resp_data['aiError'] = $ai_error;
-		}
 		wp_send_json_success( $resp_data );
 	}
 
@@ -409,10 +405,8 @@ function vanaveda_ajax_ai_chat() {
 		'suggestWhatsapp' => true,
 		'source'          => 'fallback',
 		'hasKey'          => ( '' !== $api_key ),
+		'aiStatus'        => $ai_error,
 	);
-	if ( $ai_error && current_user_can( 'manage_options' ) ) {
-		$resp_data['aiError'] = $ai_error;
-	}
 	wp_send_json_success( $resp_data );
 }
 
