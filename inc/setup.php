@@ -124,3 +124,21 @@ function vanaveda_block_author_enumeration() {
 		exit;
 	}
 }
+
+/**
+ * Send defensive HTTP security headers and Report-Only CSP on frontend responses.
+ */
+add_action( 'send_headers', 'vanaveda_send_security_headers' );
+function vanaveda_send_security_headers() {
+	if ( is_admin() || headers_sent() ) {
+		return;
+	}
+	header( 'X-Content-Type-Options: nosniff', true );
+	header( 'X-Frame-Options: SAMEORIGIN', true );
+	header( 'Referrer-Policy: strict-origin-when-cross-origin', true );
+	header( 'Permissions-Policy: camera=(), microphone=(self), geolocation=(), payment=(self)', true );
+	if ( is_ssl() ) {
+		header( 'Strict-Transport-Security: max-age=31536000', true );
+	}
+	header( "Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' https://s.w.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self' https://api.postalpincode.in; frame-ancestors 'self'; base-uri 'self'; form-action 'self';", true );
+}
