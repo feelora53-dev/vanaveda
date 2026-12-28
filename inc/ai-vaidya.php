@@ -193,6 +193,7 @@ function vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_ke
 			'id'          => $item['id'],
 			'title'       => $item['title'],
 			'price'       => $item['price'],
+			'url'         => $item['url'],
 			'categories'  => $item['categories'],
 			'shortDesc'   => $item['shortDesc'],
 			'usage'       => $item['usage'],
@@ -205,12 +206,32 @@ function vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_ke
 		$ctx_note .= ' | Viewing Product: ' . sanitize_text_field( $page_ctx['productTitle'] ) . ' (ID ' . absint( $page_ctx['productId'] ?? 0 ) . ')';
 	}
 
+	$store_urls = array(
+		'Shop All'       => function_exists( 'vanaveda_shop_url' ) ? vanaveda_shop_url() : home_url( '/shop/' ),
+		'Cart'           => function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : home_url( '/cart/' ),
+		'Checkout'       => function_exists( 'wc_get_checkout_url' ) ? wc_get_checkout_url() : home_url( '/checkout/' ),
+		'My Account'     => function_exists( 'vanaveda_account_url' ) ? vanaveda_account_url() : home_url( '/my-account/' ),
+		'Track Order'    => home_url( '/track-order/' ),
+		'Consult Vaidya' => function_exists( 'vanaveda_book_appointment_url' ) ? vanaveda_book_appointment_url() : home_url( '/book-appointment/' ),
+		'About Us'       => home_url( '/about-us/' ),
+		'Contact Us'     => home_url( '/contact/' ),
+	);
+	if ( function_exists( 'vanaveda_get_product_categories' ) ) {
+		foreach ( vanaveda_get_product_categories( 12 ) as $cat_term ) {
+			$clink = get_term_link( $cat_term );
+			if ( ! is_wp_error( $clink ) ) {
+				$store_urls[ 'Category: ' . $cat_term->name ] = $clink;
+			}
+		}
+	}
+
 	$brand  = function_exists( 'vanaveda_get_brand_name' ) ? vanaveda_get_brand_name() : 'Namo Ayurveda';
 	$system = "You are {$brand}'s friendly, action-capable Ayurvedic Vaidya Assistant. "
 		. "Reply in concise, warm Hinglish (matching the user's language). Never invent medical claims or products outside the provided live catalog. "
 		. "Current context: {$ctx_note}. "
+		. 'Store & Category URLs: ' . wp_json_encode( $store_urls ) . "\n"
 		. 'Live Catalog JSON: ' . wp_json_encode( $compact_catalog ) . "\n"
-		. "If the user explicitly asks you to DO something (e.g. add/remove product in cart, clear cart, open cart, open checkout, order/buy a product and take them to payment, add to wishlist, open a product/shop page, login/register, book appointment, check/track orders), set the `action` object so the website executes it immediately! Use `order_product` whenever the user says to order/buy a product or take them to payment. Use `start_auth` when the user asks to login/register. Use `navigate` when the user asks to open a product or category page. Otherwise set `action.type` to `none`.\n"
+		. "If the user explicitly asks you to DO something (e.g. add/remove product in cart, clear cart, open cart, open checkout, order/buy a product and take them to payment, add to wishlist, open a product/category/shop page, login/register, book appointment, check/track orders), set the `action` object so the website executes it immediately! Use `order_product` whenever the user says to order/buy a product or take them to payment. Use `start_auth` when the user asks to login/register. Use `navigate` when the user asks to open a product, category, or store page — and for `action.url`, ONLY copy an exact URL from `Store & Category URLs` or a product's `url` in `Live Catalog JSON` (NEVER invent `/collections/...` URLs!). Otherwise set `action.type` to `none`.\n"
 		. 'Return ONLY valid JSON with keys: '
 		. '{"reply":"concise helpful response (max 3 sentences)","product_ids":[up to 3 matching product IDs],"suggest_booking":boolean,"suggest_whatsapp":boolean,"action":{"type":"none|add_to_cart|remove_from_cart|clear_cart|open_cart|open_checkout|order_product|start_auth|add_to_wishlist|navigate|start_booking|check_orders","product_id":0,"qty":1,"url":""}}';
 
@@ -399,6 +420,15 @@ function vanaveda_ai_execute_action( $ai_res, $catalog ) {
 		$target = (string) ( $act['url'] ?? '' );
 		if ( '' === $target && $pid ) {
 			$target = (string) get_permalink( $pid );
+		}
+		if ( preg_match( '#/collections/([^/?]+)#i', $target, $m ) ) {
+			$cat_term = get_term_by( 'slug', sanitize_title( $m[1] ), 'product_cat' );
+			if ( $cat_term && ! is_wp_error( $cat_term ) ) {
+				$tlink = get_term_link( $cat_term );
+				if ( ! is_wp_error( $tlink ) ) {
+					$target = $tlink;
+				}
+			}
 		}
 		$home_host   = (string) wp_parse_url( home_url( '/' ), PHP_URL_HOST );
 		$target_host = (string) wp_parse_url( $target, PHP_URL_HOST );
