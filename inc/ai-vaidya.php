@@ -232,22 +232,30 @@ function vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_ke
 	);
 
 	$models   = array( 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash' );
-	$payload  = wp_json_encode(
-		array(
-			'systemInstruction' => array(
-				'parts' => array( array( 'text' => $system ) ),
-			),
-			'contents'          => $contents,
-			'generationConfig'  => array(
-				'temperature'      => 0.4,
-				'maxOutputTokens'  => 400,
-				'responseMimeType' => 'application/json',
-			),
-		)
-	);
 	$raw      = '';
 	$last_err = '';
 	foreach ( $models as $model ) {
+		$gen_cfg = array(
+			'temperature'      => 0.4,
+			'maxOutputTokens'  => 600,
+			'responseMimeType' => 'application/json',
+		);
+		if ( 0 === strpos( $model, 'gemini-2.5-' ) ) {
+			$gen_cfg['thinkingConfig'] = array( 'thinkingBudget' => 0 );
+		}
+		$payload = wp_json_encode(
+			array(
+				'systemInstruction' => array(
+					'parts' => array( array( 'text' => wp_check_invalid_utf8( $system, true ) ) ),
+				),
+				'contents'          => $contents,
+				'generationConfig'  => $gen_cfg,
+			)
+		);
+		if ( false === $payload ) {
+			$last_err = 'JSON encode failed';
+			break;
+		}
 		$endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' . $model . ':generateContent?key=' . rawurlencode( $api_key );
 		$resp     = wp_remote_post(
 			$endpoint,
@@ -360,6 +368,7 @@ function vanaveda_ajax_ai_chat() {
 			'suggestBooking'  => true,
 			'suggestWhatsapp' => false,
 			'source'          => 'fallback',
+			'hasKey'          => ( '' !== $api_key ),
 		);
 		if ( $ai_error && current_user_can( 'manage_options' ) ) {
 			$resp_data['aiError'] = $ai_error;
@@ -379,24 +388,32 @@ function vanaveda_ajax_ai_chat() {
 			$reply = 'Aapki need ke hisaab se ye live Ayurvedic formulations sabse best rahengi:';
 		}
 
-		wp_send_json_success(
-			array(
-				'reply'           => $reply,
-				'products'        => $matches,
-				'suggestBooking'  => true,
-				'suggestWhatsapp' => false,
-			)
+		$resp_data = array(
+			'reply'           => $reply,
+			'products'        => $matches,
+			'suggestBooking'  => true,
+			'suggestWhatsapp' => false,
+			'source'          => 'fallback',
+			'hasKey'          => ( '' !== $api_key ),
 		);
+		if ( $ai_error && current_user_can( 'manage_options' ) ) {
+			$resp_data['aiError'] = $ai_error;
+		}
+		wp_send_json_success( $resp_data );
 	}
 
-	wp_send_json_success(
-		array(
-			'reply'           => 'Aapki concern samajhkar exact Ayurvedic formulation aur dosage batane ke liye aap Free Vaidya Consultation book kar sakte hain ya WhatsApp par seedha poochh sakte hain:',
-			'products'        => array(),
-			'suggestBooking'  => true,
-			'suggestWhatsapp' => true,
-		)
+	$resp_data = array(
+		'reply'           => 'Aapki concern samajhkar exact Ayurvedic formulation aur dosage batane ke liye aap Free Vaidya Consultation book kar sakte hain ya WhatsApp par seedha poochh sakte hain:',
+		'products'        => array(),
+		'suggestBooking'  => true,
+		'suggestWhatsapp' => true,
+		'source'          => 'fallback',
+		'hasKey'          => ( '' !== $api_key ),
 	);
+	if ( $ai_error && current_user_can( 'manage_options' ) ) {
+		$resp_data['aiError'] = $ai_error;
+	}
+	wp_send_json_success( $resp_data );
 }
 
 add_action( 'wp_ajax_vanaveda_ai_order_status', 'vanaveda_ajax_ai_order_status' );
