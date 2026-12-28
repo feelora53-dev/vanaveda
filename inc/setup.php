@@ -142,3 +142,11 @@ function vanaveda_send_security_headers() {
 	}
 	header( "Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' https://s.w.org; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self' https://api.postalpincode.in; frame-ancestors 'self'; base-uri 'self'; form-action 'self';", true );
 }
+
+/**
+ * Remove public WordPress and WooCommerce generator metadata from HTML, feeds, and OPML.
+ */
+remove_action( 'wp_head', 'wp_generator' );
+add_filter( 'the_generator', '__return_empty_string' );
+remove_filter( 'get_the_generator_html', 'wc_generator_tag', 10 );
+remove_filter( 'get_the_generator_xhtml', 'wc_generator_tag', 10 );
