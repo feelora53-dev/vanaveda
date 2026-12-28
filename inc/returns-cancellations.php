@@ -73,6 +73,14 @@ function vanaveda_handle_return_request_submission() {
 		return;
 	}
 
+	$cooldown_key = 'vv_ret_cd_' . md5( $current_user . '|' . $order_id );
+	if ( get_transient( $cooldown_key ) ) {
+		if ( function_exists( 'wc_add_notice' ) ) {
+			wc_add_notice( __( 'Your request was just submitted. Please wait a minute before submitting another request for this order.', 'vanaveda' ), 'error' );
+		}
+		return;
+	}
+
 	$request_type = isset( $_POST['request_type'] ) ? sanitize_key( wp_unslash( $_POST['request_type'] ) ) : 'return';
 	$reason       = isset( $_POST['reason'] ) ? sanitize_text_field( wp_unslash( $_POST['reason'] ) ) : '';
 	$explanation  = isset( $_POST['explanation'] ) ? sanitize_textarea_field( wp_unslash( $_POST['explanation'] ) ) : '';
@@ -99,6 +107,11 @@ function vanaveda_handle_return_request_submission() {
 			'png'          => 'image/png',
 			'webp'         => 'image/webp',
 		);
+		$mime_to_type  = array(
+			'image/jpeg' => IMAGETYPE_JPEG,
+			'image/png'  => IMAGETYPE_PNG,
+			'image/webp' => defined( 'IMAGETYPE_WEBP' ) ? IMAGETYPE_WEBP : 18,
+		);
 
 		for ( $i = 0; $i < $count; $i++ ) {
 			if ( UPLOAD_ERR_OK !== (int) $files['error'][ $i ] ) {
@@ -107,8 +120,17 @@ function vanaveda_handle_return_request_submission() {
 			if ( (int) $files['size'][ $i ] > 5 * 1024 * 1024 ) {
 				continue;
 			}
+			$orig_name = sanitize_file_name( (string) $files['name'][ $i ] );
+			$ext       = strtolower( (string) pathinfo( $orig_name, PATHINFO_EXTENSION ) );
+			try {
+				$rand_hex = bin2hex( random_bytes( 12 ) );
+			} catch ( Throwable $e ) {
+				$rand_hex = sanitize_key( wp_generate_password( 24, false, false ) );
+			}
+			$rand_name = sanitize_file_name( 'vv-ret-' . $rand_hex . ( '' !== $ext ? '.' . $ext : '' ) );
+
 			$single = array(
-				'name'     => sanitize_file_name( $files['name'][ $i ] ),
+				'name'     => $rand_name,
 				'type'     => $files['type'][ $i ],
 				'tmp_name' => $files['tmp_name'][ $i ],
 				'error'    => $files['error'][ $i ],
@@ -122,16 +144,64 @@ function vanaveda_handle_return_request_submission() {
 				)
 			);
 			if ( empty( $upload['error'] ) && ! empty( $upload['file'] ) ) {
+				$uploaded_mime = (string) ( $upload['type'] ?? '' );
+				$expected_type = $mime_to_type[ $uploaded_mime ] ?? 0;
+				$img_info      = @getimagesize( $upload['file'] );
+				$editor        = function_exists( 'wp_get_image_editor' ) ? wp_get_image_editor( $upload['file'] ) : new WP_Error( 'no_editor', 'Image editor unavailable.' );
+				$ed_size       = ( ! is_wp_error( $editor ) ) ? $editor->get_size() : array();
+				$valid_image   = is_array( $img_info )
+					&& $expected_type > 0
+					&& ! empty( $img_info[0] ) && ! empty( $img_info[1] )
+					&& (int) ( $img_info[2] ?? 0 ) === $expected_type
+					&& strtolower( (string) ( $img_info['mime'] ?? '' ) ) === $uploaded_mime
+					&& ! is_wp_error( $editor )
+					&& ! empty( $ed_size['width'] ) && ! empty( $ed_size['height'] );
+
+				if ( $valid_image ) {
+					$reencoded = $editor->save( $upload['file'], $uploaded_mime );
+					if ( is_wp_error( $reencoded ) ) {
+						$valid_image = false;
+					}
+				}
+
+				if ( ! $valid_image ) {
+					wp_delete_file( $upload['file'] );
+					continue;
+				}
+
 				$att_id = wp_insert_attachment(
 					array(
-						'post_mime_type' => $upload['type'],
+						'post_mime_type' => $uploaded_mime,
+						'post_author'    => $current_user,
 						'post_title'     => sanitize_file_name( basename( $upload['file'] ) ),
 						'post_status'    => 'inherit',
 					),
 					$upload['file']
 				);
-				if ( ! is_wp_error( $att_id ) ) {
+				if ( $att_id && ! is_wp_error( $att_id ) ) {
+					$meta     = wp_generate_attachment_metadata( $att_id, $upload['file'] );
+					$meta_ok  = is_array( $meta ) && ! empty( $meta ) && ! is_wp_error( $meta );
+					$saved_ok = $meta_ok && ( false !== wp_update_attachment_metadata( $att_id, $meta ) || wp_get_attachment_metadata( $att_id ) === $meta );
+					if ( ! $saved_ok ) {
+						if ( is_array( $meta ) ) {
+							$upload_dir = trailingslashit( dirname( $upload['file'] ) );
+							if ( ! empty( $meta['sizes'] ) && is_array( $meta['sizes'] ) ) {
+								foreach ( $meta['sizes'] as $size_info ) {
+									if ( ! empty( $size_info['file'] ) ) {
+										wp_delete_file( $upload_dir . wp_basename( $size_info['file'] ) );
+									}
+								}
+							}
+							if ( ! empty( $meta['original_image'] ) ) {
+								wp_delete_file( $upload_dir . wp_basename( $meta['original_image'] ) );
+							}
+						}
+						wp_delete_attachment( $att_id, true );
+						continue;
+					}
 					$attachment_ids[] = $att_id;
+				} else {
+					wp_delete_file( $upload['file'] );
 				}
 			}
 		}
@@ -148,6 +218,10 @@ function vanaveda_handle_return_request_submission() {
 	);
 
 	if ( $post_id && ! is_wp_error( $post_id ) ) {
+		foreach ( $attachment_ids as $att_id ) {
+			wp_update_post( array( 'ID' => $att_id, 'post_parent' => $post_id ) );
+		}
+		set_transient( $cooldown_key, 1, MINUTE_IN_SECONDS );
 		update_post_meta( $post_id, '_vv_order_id', $order_id );
 		update_post_meta( $post_id, '_vv_request_type', $request_type );
 		update_post_meta( $post_id, '_vv_reason', $reason );
@@ -157,5 +231,9 @@ function vanaveda_handle_return_request_submission() {
 		$order->add_order_note( sprintf( __( 'Customer submitted %s request (%s).', 'vanaveda' ), $request_type, $reason ) );
 		wp_safe_redirect( add_query_arg( 'submitted', $post_id, vanaveda_account_url( 'return-request/' . $order_id ) ) );
 		exit;
+	} else {
+		foreach ( $attachment_ids as $att_id ) {
+			wp_delete_attachment( $att_id, true );
+		}
 	}
 }
