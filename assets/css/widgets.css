@@ -757,6 +757,23 @@ body.single-product .vv-ai-panel {
   font-style: italic;
 }
 
+.vv-ai-tour-highlight {
+  outline: 3px solid #305724 !important;
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+
+.vv-ai-tour-badge {
+  display: inline-block;
+  margin-bottom: 5px;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: #ECF3E9;
+  color: #22441E;
+  font-size: 11px;
+  font-weight: 700;
+}
+
 .vv-ai-prod-list {
   display: flex;
   flex-direction: column;

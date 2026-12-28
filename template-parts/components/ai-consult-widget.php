@@ -219,6 +219,9 @@ $ai_config = array(
 				<button type="button" class="vv-ai-chip vv-ai-chip-auth" data-ai-orders>
 					<span><?php esc_html_e( 'Order Status & Reorder', 'vanaveda' ); ?></span>
 				</button>
+				<button type="button" class="vv-ai-chip vv-ai-chip-auth" data-ai-tour>
+					<span><?php esc_html_e( 'Page Samjhao (Hindi Tour)', 'vanaveda' ); ?></span>
+				</button>
 				<button type="button" class="vv-ai-chip vv-ai-chip-auth" data-ai-auth>
 					<span><?php echo is_user_logged_in() ? esc_html__( 'My Account / Orders', 'vanaveda' ) : esc_html__( 'Login / Register (OTP)', 'vanaveda' ); ?></span>
 				</button>
@@ -281,6 +284,7 @@ $ai_config = array(
 				if (input) input.focus();
 			}, 60);
 		} else {
+			if (typeof stopPageTour === 'function') stopPageTour();
 			panel.setAttribute('hidden', '');
 			fab.setAttribute('aria-expanded', 'false');
 		}
@@ -1511,6 +1515,8 @@ $ai_config = array(
 							setTimeout(function() { startBookingFlow(); }, 250);
 						} else if (act.type === 'check_orders') {
 							setTimeout(startOrderStatusFlow, 250);
+						} else if (act.type === 'page_tour') {
+							setTimeout(startPageTour, 250);
 						}
 					} catch (actErr) {}
 					return;
@@ -1747,6 +1753,180 @@ $ai_config = array(
 	root.querySelectorAll('[data-ai-orders]').forEach(function(chip) {
 		chip.addEventListener('click', function() {
 			startOrderStatusFlow();
+		});
+	});
+	var tourTimer = null;
+	var tourActiveEl = null;
+
+	function stopPageTour() {
+		if (tourTimer) {
+			clearTimeout(tourTimer);
+			tourTimer = null;
+		}
+		if (tourActiveEl) {
+			tourActiveEl.classList.remove('vv-ai-tour-highlight');
+			tourActiveEl = null;
+		}
+		if (window.speechSynthesis) {
+			try { window.speechSynthesis.cancel(); } catch (e) {}
+		}
+	}
+
+	function speakHinglish(txt) {
+		if (!window.speechSynthesis || !txt) return;
+		try {
+			window.speechSynthesis.cancel();
+			var u = new SpeechSynthesisUtterance(txt);
+			u.lang = 'hi-IN';
+			u.rate = 1.0;
+			window.speechSynthesis.speak(u);
+		} catch (e) {}
+	}
+
+	function collectPageSections() {
+		var mainEl = document.querySelector('main') || document.body;
+		var candidates = Array.prototype.slice.call(mainEl.querySelectorAll(':scope > section, :scope > div > section, :scope > div'));
+		if (!candidates.length) {
+			candidates = Array.prototype.slice.call(document.querySelectorAll('main section'));
+		}
+		var out = [];
+		var seen = [];
+		candidates.forEach(function(el) {
+			if (out.length >= 6) return;
+			if (!el || el.closest('#vv-ai-widget, #vv-cart-drawer, #vv-auth-modal') || el.hasAttribute('hidden')) return;
+			var rect = el.getBoundingClientRect();
+			if (rect.height < 60) return;
+			if (seen.some(function(prev) { return prev.contains(el) || el.contains(prev); })) return;
+			var hEl = el.querySelector('h1, h2, h3');
+			var title = hEl ? (hEl.innerText || hEl.textContent || '').replace(/\s+/g, ' ').trim() : '';
+			var txt = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
+			if (txt.length < 35) return;
+			seen.push(el);
+			out.push({
+				el: el,
+				title: title || ('Section ' + (out.length + 1)),
+				text: txt.slice(0, 320)
+			});
+		});
+		return out;
+	}
+
+	function startPageTour() {
+		stopPageTour();
+		var items = collectPageSections();
+		if (!items.length) {
+			appendMsg('Is page par scroll karne layak sections nahi mile — par aap mujhse koi bhi sawaal poochh sakte hain!', 'bot', '', '', '', '', '');
+			return;
+		}
+		var typing = document.createElement('div');
+		typing.className = 'vv-ai-msg is-bot vv-ai-typing';
+		typing.textContent = 'Page padh kar Hinglish me samjha raha hoon...';
+		msgs.appendChild(typing);
+		msgs.scrollTop = msgs.scrollHeight;
+
+		var gCfg = window.vanavedaConfig || {};
+		var payload = items.map(function(it) { return { title: it.title, text: it.text }; });
+		var fd = new FormData();
+		fd.append('action', 'vanaveda_ai_explain_sections');
+		fd.append('nonce', gCfg.nonce || '');
+		fd.append('sections', JSON.stringify(payload));
+
+		fetch(gCfg.ajaxUrl || '/wp-admin/admin-ajax.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+			.then(function(r) { return r.json(); })
+			.then(function(res) {
+				if (typing.parentNode) typing.remove();
+				var explained = (res && res.success && res.data && Array.isArray(res.data.sections)) ? res.data.sections : payload;
+				var autoOn = false;
+
+				function renderTourStep(idx) {
+					if (tourTimer) { clearTimeout(tourTimer); tourTimer = null; }
+					if (idx >= items.length) {
+						stopPageTour();
+						appendMsg('Poora page tour complete ho gaya! Ab kisi bhi product ko cart me add karwana ho ya order karna ho toh bas bolo.', 'bot', '', '', '', '', '');
+						return;
+					}
+					if (tourActiveEl) tourActiveEl.classList.remove('vv-ai-tour-highlight');
+					tourActiveEl = items[idx].el;
+					tourActiveEl.classList.add('vv-ai-tour-highlight');
+					try { tourActiveEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+
+					var summary = (explained[idx] && explained[idx].summary) ? explained[idx].summary : (items[idx].title + ' — ' + items[idx].text.slice(0, 140));
+					var wrap = document.createElement('div');
+					wrap.className = 'vv-ai-msg is-bot';
+					var badge = document.createElement('span');
+					badge.className = 'vv-ai-tour-badge';
+					badge.textContent = 'Section ' + (idx + 1) + ' / ' + items.length + ' · ' + items[idx].title.slice(0, 32);
+					var p = document.createElement('p');
+					p.textContent = summary;
+					wrap.appendChild(badge);
+					wrap.appendChild(p);
+
+					var acts = document.createElement('div');
+					acts.className = 'vv-ai-prod-actions';
+
+					var nextBtn = document.createElement('button');
+					nextBtn.type = 'button';
+					nextBtn.className = 'vv-ai-pbtn is-buy';
+					nextBtn.textContent = (idx + 1 < items.length) ? 'Next Section →' : 'Finish Tour ✓';
+					nextBtn.addEventListener('click', function() {
+						autoOn = false;
+						renderTourStep(idx + 1);
+					});
+
+					var autoBtn = document.createElement('button');
+					autoBtn.type = 'button';
+					autoBtn.className = 'vv-ai-pbtn';
+					autoBtn.textContent = autoOn ? 'Pause Auto' : 'Auto Tour ▶';
+					autoBtn.addEventListener('click', function() {
+						autoOn = !autoOn;
+						autoBtn.textContent = autoOn ? 'Pause Auto' : 'Auto Tour ▶';
+						if (autoOn) {
+							tourTimer = setTimeout(function() { renderTourStep(idx + 1); }, 4500);
+						} else if (tourTimer) {
+							clearTimeout(tourTimer);
+							tourTimer = null;
+						}
+					});
+
+					var voiceBtn = document.createElement('button');
+					voiceBtn.type = 'button';
+					voiceBtn.className = 'vv-ai-pbtn';
+					voiceBtn.textContent = '🔊 Suno';
+					voiceBtn.addEventListener('click', function() { speakHinglish(summary); });
+
+					var stopBtn = document.createElement('button');
+					stopBtn.type = 'button';
+					stopBtn.className = 'vv-ai-pbtn';
+					stopBtn.textContent = 'Stop';
+					stopBtn.addEventListener('click', function() {
+						autoOn = false;
+						stopPageTour();
+					});
+
+					acts.appendChild(nextBtn);
+					acts.appendChild(autoBtn);
+					if (window.speechSynthesis) acts.appendChild(voiceBtn);
+					acts.appendChild(stopBtn);
+					wrap.appendChild(acts);
+					msgs.appendChild(wrap);
+					msgs.scrollTop = msgs.scrollHeight;
+
+					if (autoOn && idx + 1 < items.length) {
+						tourTimer = setTimeout(function() { renderTourStep(idx + 1); }, 5500);
+					}
+				}
+
+				renderTourStep(0);
+			})
+			.catch(function() {
+				if (typing.parentNode) typing.remove();
+				appendMsg('Page tour start nahi ho paya, par aap kisi bhi section ke baare me poochh sakte hain!', 'bot', '', '', '', '', '');
+			});
+	}
+
+	root.querySelectorAll('[data-ai-tour]').forEach(function(chip) {
+		chip.addEventListener('click', function() {
+			startPageTour();
 		});
 	});
 	root.querySelectorAll('[data-ai-auth]').forEach(function(chip) {
