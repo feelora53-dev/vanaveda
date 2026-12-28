@@ -364,7 +364,7 @@ function vanaveda_ai_execute_action( $ai_res, $catalog ) {
 				$ai_res['action']['product_id'] = $pid;
 				$ai_res['action']['executed']   = true;
 				$ai_res['cartCount']            = WC()->cart->get_cart_contents_count();
-				$ai_res['fragments']            = function_exists( 'vanaveda_cart_drawer_inner_html' ) ? vanaveda_cart_drawer_inner_html() : '';
+				$ai_res['fragments']            = function_exists( 'vanaveda_cart_drawer_inner_html' ) ? array( '#vv-cart-drawer-inner' => vanaveda_cart_drawer_inner_html() ) : array();
 			}
 		} else {
 			$ai_res['action']['type'] = 'none';
@@ -380,13 +380,13 @@ function vanaveda_ai_execute_action( $ai_res, $catalog ) {
 		if ( $removed ) {
 			$ai_res['action']['executed'] = true;
 			$ai_res['cartCount']          = WC()->cart->get_cart_contents_count();
-			$ai_res['fragments']          = function_exists( 'vanaveda_cart_drawer_inner_html' ) ? vanaveda_cart_drawer_inner_html() : '';
+			$ai_res['fragments']          = function_exists( 'vanaveda_cart_drawer_inner_html' ) ? array( '#vv-cart-drawer-inner' => vanaveda_cart_drawer_inner_html() ) : array();
 		}
 	} elseif ( 'clear_cart' === $act['type'] && function_exists( 'WC' ) && WC()->cart ) {
 		WC()->cart->empty_cart();
 		$ai_res['action']['executed'] = true;
 		$ai_res['cartCount']          = 0;
-		$ai_res['fragments']          = function_exists( 'vanaveda_cart_drawer_inner_html' ) ? vanaveda_cart_drawer_inner_html() : '';
+		$ai_res['fragments']          = function_exists( 'vanaveda_cart_drawer_inner_html' ) ? array( '#vv-cart-drawer-inner' => vanaveda_cart_drawer_inner_html() ) : array();
 	} elseif ( 'add_to_wishlist' === $act['type'] && $pid && function_exists( 'vanaveda_get_wishlist_ids' ) && function_exists( 'vanaveda_save_wishlist_ids' ) ) {
 		$ids = vanaveda_get_wishlist_ids();
 		if ( ! in_array( $pid, $ids, true ) ) {
@@ -611,7 +611,7 @@ function vanaveda_ajax_ai_reorder() {
 		wp_send_json_error( array( 'message' => __( 'Items from this order are currently out of stock.', 'vanaveda' ) ) );
 	}
 
-	$fragments = function_exists( 'vanaveda_cart_drawer_inner_html' ) ? vanaveda_cart_drawer_inner_html() : '';
+	$fragments = function_exists( 'vanaveda_cart_drawer_inner_html' ) ? array( '#vv-cart-drawer-inner' => vanaveda_cart_drawer_inner_html() ) : array();
 	wp_send_json_success(
 		array(
 			'added'     => $added,
