@@ -272,7 +272,14 @@ $ai_config = array(
 			hideHint(true);
 			panel.removeAttribute('hidden');
 			fab.setAttribute('aria-expanded', 'true');
-			setTimeout(function() { if (input) input.focus(); }, 60);
+			if (msgs) {
+				msgs.scrollTop = msgs.scrollHeight;
+				requestAnimationFrame(function() { msgs.scrollTop = msgs.scrollHeight; });
+			}
+			setTimeout(function() {
+				if (msgs) msgs.scrollTop = msgs.scrollHeight;
+				if (input) input.focus();
+			}, 60);
 		} else {
 			panel.setAttribute('hidden', '');
 			fab.setAttribute('aria-expanded', 'false');
