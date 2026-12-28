@@ -521,33 +521,60 @@ $ai_config = array(
 		msgs.scrollTop = msgs.scrollHeight;
 	}
 
-	function startBookingFlow(presetConcern) {
+	function matchSpecialistInText(txt) {
+		var s = String(txt || '').toLowerCase();
+		var specs = Array.isArray(cfg.specialists) ? cfg.specialists : [];
+		for (var i = 0; i < specs.length; i++) {
+			var nm = String(specs[i].name || '');
+			var words = nm.toLowerCase().replace(/\b(vaidya|dr\.?|doctor)\b/g, '').trim().split(/\s+/);
+			for (var j = 0; j < words.length; j++) {
+				if (words[j].length >= 4 && s.indexOf(words[j]) !== -1) return nm;
+			}
+		}
+		return '';
+	}
+
+	function startBookingFlow(presetConcern, presetSpecialist) {
+		var preSpec = presetSpecialist || '';
 		bookState = {
-			step: presetConcern ? 'specialist' : 'concern',
+			step: presetConcern ? (preSpec ? 'mode' : 'specialist') : 'concern',
 			concern: presetConcern || '',
-			specialist: '',
+			specialist: preSpec,
 			mode: '',
 			date: '',
 			time: '',
 			slotLabel: ''
 		};
 		if (!presetConcern) {
+			var msgTxt = preSpec
+				? ('Zaroor! ' + preSpec + ' ke saath appointment book karte hain. Kis health concern ke liye consult karna hai?')
+				: 'Zaroor! Main aapki Free Vaidya Consultation abhi book kar deta hoon. Kis health concern ke liye consult karna hai?';
 			appendBookPrompt(
-				'Zaroor! Main aapki Free Vaidya Consultation abhi book kar deta hoon. Kis health concern ke liye consult karna hai?',
+				msgTxt,
 				['Pain Relief', 'Digestive Wellness', 'Women’s Wellness', 'General Wellness'],
 				function(pick) {
 					var val = pick.label || pick;
 					appendMsg(val, 'user');
 					bookState.concern = val;
-					askBookingSpecialist();
+					if (bookState.specialist) {
+						askBookingMode();
+					} else {
+						askBookingSpecialist();
+					}
 				}
 			);
-		} else {
+		} else if (!preSpec) {
 			askBookingSpecialist();
+		} else {
+			askBookingMode();
 		}
 	}
 
 	function askBookingSpecialist() {
+		if (bookState && bookState.specialist) {
+			askBookingMode();
+			return;
+		}
 		var specs = Array.isArray(cfg.specialists) ? cfg.specialists : [];
 		if (!specs.length) {
 			askBookingMode();
@@ -1418,7 +1445,8 @@ $ai_config = array(
 		}
 		var low = clean.toLowerCase();
 		if (/(consult|vaidya|doctor|call|book|appointment)/.test(low)) {
-			setTimeout(function() { startBookingFlow(); }, 180);
+			var preSpec = matchSpecialistInText(clean);
+			setTimeout(function() { startBookingFlow('', preSpec); }, 180);
 			return;
 		}
 		if (/(login|register|signup|sign in|account)/.test(low)) {
@@ -1513,7 +1541,7 @@ $ai_config = array(
 							try { sessionStorage.setItem('vv_ai_reopen', '1'); } catch (e) {}
 							setTimeout(function() { window.location.href = act.url; }, 650);
 						} else if (act.type === 'start_booking') {
-							setTimeout(function() { startBookingFlow(); }, 250);
+							setTimeout(function() { startBookingFlow('', act.specialist || matchSpecialistInText(clean)); }, 250);
 						} else if (act.type === 'check_orders') {
 							setTimeout(startOrderStatusFlow, 250);
 						} else if (act.type === 'page_tour') {

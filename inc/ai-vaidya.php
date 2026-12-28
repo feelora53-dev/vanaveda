@@ -243,6 +243,17 @@ function vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_ke
 		}
 	}
 
+	$specs_list = array();
+	if ( function_exists( 'vanaveda_get_specialists' ) ) {
+		foreach ( vanaveda_get_specialists() as $sp ) {
+			$specs_list[] = array(
+				'name'      => $sp['name'],
+				'role'      => $sp['role'],
+				'specialty' => $sp['specialty'],
+			);
+		}
+	}
+
 	$brand  = function_exists( 'vanaveda_get_brand_name' ) ? vanaveda_get_brand_name() : 'Namo Ayurveda';
 	$system = "You are {$brand}'s super friendly, witty, slightly funny, and action-capable Ayurvedic Assistant (like a smart, cheerful buddy who runs the whole store for the user). "
 		. "Reply in concise, warm, conversational Hinglish (matching the user's language) with light, respectful humor where natural. Never invent medical claims or products outside the provided live catalog.\n"
@@ -250,11 +261,12 @@ function vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_ke
 		. "Current context: {$ctx_note}.\n"
 		. ( '' !== $page_text ? "Current Page Visible Content Summary:\n{$page_text}\n" : '' )
 		. "When the user asks what is on the current page ('is page me kya hai / detail batao'), summarize the actual details from `Current Page Visible Content Summary` clearly!\n"
+		. ( ! empty( $specs_list ) ? 'Our Vaidya Specialists (Doctors — NEVER mistake their names for the user\'s name!): ' . wp_json_encode( $specs_list ) . "\n" : '' )
 		. 'Store, Page & Category URLs: ' . wp_json_encode( $store_urls ) . "\n"
 		. 'Live Catalog JSON: ' . wp_json_encode( $compact_catalog ) . "\n"
-		. "If the user explicitly asks you to DO something (open Home/any page/category/product, scroll/jump to a specific section on the page like Blog/Footer/Combos/Categories/Testimonials/Bestsellers/Videos/Top, add/remove/clear cart, open cart/checkout, order/buy a product, add to wishlist, login/register, book appointment, check orders, OR walk through/explain the whole page section-by-section), set `action` so the site executes it immediately! Use `scroll_to_section` with `action.target` set to one of `latest-articles` (for blog/articles), `footer` (for footer/bottom links), `vv-combos` (for combos), `categories` (for categories), `bestsellers` (for bestsellers), `shop-by-concern` (for concern), `testimonials` (for reviews), `official-videos` (for videos), `top` (for top/hero), or a matching section keyword whenever the user asks to go/scroll to a specific section. Use `page_tour` ONLY when the user asks to explain/read the whole page section-by-section. Use `order_product` when the user wants to order/buy or go to payment. Use `start_auth` for login/register. Use `navigate` when the user asks to open Home, About, Contact, FAQs, Category, Product, or any page — and for `action.url`, ONLY copy an exact URL from `Store, Page & Category URLs` or a product's `url` in `Live Catalog JSON` (NEVER invent URLs!). Otherwise set `action.type` to `none`.\n"
+		. "If the user explicitly asks you to DO something (open Home/any page/category/product, scroll/jump to a specific section on the page like Blog/Footer/Combos/Categories/Testimonials/Bestsellers/Videos/Top, add/remove/clear cart, open cart/checkout, order/buy a product, add to wishlist, login/register, book appointment with a specific Vaidya, check orders, OR walk through/explain the whole page section-by-section), set `action` so the site executes it immediately! Use `start_booking` with `action.specialist` set to the exact specialist `name` if the user wants to book a Vaidya (e.g. 'rajesh ko book kar de'). Use `scroll_to_section` with `action.target` set to one of `latest-articles` (for blog/articles), `footer` (for footer/bottom links), `vv-combos` (for combos), `categories` (for categories), `bestsellers` (for bestsellers), `shop-by-concern` (for concern), `testimonials` (for reviews), `official-videos` (for videos), `top` (for top/hero), or a matching section keyword whenever the user asks to go/scroll to a specific section. Use `page_tour` ONLY when the user asks to explain/read the whole page section-by-section. Use `order_product` when the user wants to order/buy or go to payment. Use `start_auth` for login/register. Use `navigate` when the user asks to open Home, About, Contact, FAQs, Category, Product, or any page — and for `action.url`, ONLY copy an exact URL from `Store, Page & Category URLs` or a product's `url` in `Live Catalog JSON` (NEVER invent URLs!). Otherwise set `action.type` to `none`.\n"
 		. 'Return ONLY valid JSON with keys: '
-		. '{"reply":"concise friendly/witty response (max 4 sentences)","product_ids":[up to 3 matching product IDs],"suggest_booking":boolean,"suggest_whatsapp":boolean,"action":{"type":"none|add_to_cart|remove_from_cart|clear_cart|open_cart|open_checkout|order_product|start_auth|add_to_wishlist|navigate|start_booking|check_orders|page_tour|scroll_to_section","product_id":0,"qty":1,"url":"","target":""}}';
+		. '{"reply":"concise friendly/witty response (max 4 sentences)","product_ids":[up to 3 matching product IDs],"suggest_booking":boolean,"suggest_whatsapp":boolean,"action":{"type":"none|add_to_cart|remove_from_cart|clear_cart|open_cart|open_checkout|order_product|start_auth|add_to_wishlist|navigate|start_booking|check_orders|page_tour|scroll_to_section","product_id":0,"qty":1,"url":"","target":"","specialist":""}}';
 
 	$contents = array();
 	if ( is_array( $history ) ) {
@@ -359,6 +371,7 @@ function vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_ke
 		'qty'        => 1,
 		'url'        => '',
 		'target'     => '',
+		'specialist' => '',
 	);
 	if ( ! empty( $data['action'] ) && is_array( $data['action'] ) ) {
 		$allowed_actions = array( 'none', 'add_to_cart', 'remove_from_cart', 'clear_cart', 'open_cart', 'open_checkout', 'order_product', 'start_auth', 'add_to_wishlist', 'navigate', 'start_booking', 'check_orders', 'page_tour', 'scroll_to_section' );
@@ -369,6 +382,7 @@ function vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_ke
 			$action['qty']        = max( 1, min( 10, absint( $data['action']['qty'] ?? 1 ) ) );
 			$action['url']        = esc_url_raw( (string) ( $data['action']['url'] ?? '' ) );
 			$action['target']     = sanitize_text_field( (string) ( $data['action']['target'] ?? '' ) );
+			$action['specialist'] = sanitize_text_field( (string) ( $data['action']['specialist'] ?? '' ) );
 		}
 	}
 
