@@ -126,10 +126,10 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 				?>
 				<ul class="flex items-center gap-2 xl:gap-3 whitespace-nowrap">
 					<li>
-						<button type="button" data-mega-trigger="shop" aria-expanded="false" class="vv-nav-pill inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full font-body text-body-md <?php echo vanaveda_is_shop() ? 'text-primary font-semibold' : 'text-on-surface'; ?> hover:bg-surface-container transition-colors">
+						<a href="<?php echo esc_url( $shop_url ); ?>" data-mega-trigger="shop" aria-expanded="false" class="vv-nav-pill inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full font-body text-body-md <?php echo vanaveda_is_shop() ? 'text-primary font-semibold' : 'text-on-surface'; ?> hover:bg-surface-container transition-colors">
 							<span><?php esc_html_e( 'All Products', 'vanaveda' ); ?></span>
 							<?php echo vanaveda_icon( 'expand_more', 'text-[18px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-						</button>
+						</a>
 					</li>
 					<?php if ( '' !== $combo_slug ) : ?>
 						<li>
@@ -430,6 +430,9 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 		}
 		triggers.forEach(function (btn) {
 			btn.addEventListener('click', function (e) {
+				if (btn.tagName === 'A' && btn.getAttribute('href')) {
+					return;
+				}
 				e.stopPropagation();
 				var panel = panelFor(btn);
 				var isOpen = panel && !panel.hasAttribute('hidden');
