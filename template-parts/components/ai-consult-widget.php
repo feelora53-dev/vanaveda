@@ -1426,12 +1426,26 @@ $ai_config = array(
 		var gCfg = window.vanavedaConfig || {};
 		var hist = [];
 		try { hist = JSON.parse(localStorage.getItem(HIST_KEY) || '[]').slice(-6); } catch (e) {}
+		var pageSummary = '';
+		try {
+			var mainEl = document.querySelector('main') || document.body;
+			if (mainEl) {
+				var clone = mainEl.cloneNode(true);
+				clone.querySelectorAll('#vv-ai-widget, #vv-cart-drawer, #vv-auth-modal, script, style, noscript').forEach(function(n) { n.remove(); });
+				pageSummary = (clone.innerText || clone.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 1800);
+			}
+		} catch (e) {}
+		var liveCtx = Object.assign({}, cfg.pageContext || {}, {
+			url: window.location.pathname,
+			title: document.title || '',
+			pageText: pageSummary
+		});
 		var fd = new FormData();
 		fd.append('action', 'vanaveda_ai_chat');
 		fd.append('nonce', gCfg.nonce || '');
 		fd.append('message', clean);
 		fd.append('history', JSON.stringify(hist));
-		fd.append('page_context', JSON.stringify(cfg.pageContext || {}));
+		fd.append('page_context', JSON.stringify(liveCtx));
 
 		fetch(gCfg.ajaxUrl || '/wp-admin/admin-ajax.php', { method: 'POST', body: fd, credentials: 'same-origin' })
 			.then(function(r) { return r.json(); })
@@ -1484,6 +1498,7 @@ $ai_config = array(
 						} else if (act.type === 'start_auth') {
 							setTimeout(function() { startAuthFlow(); }, 250);
 						} else if (act.type === 'navigate' && act.url) {
+							try { sessionStorage.setItem('vv_ai_reopen', '1'); } catch (e) {}
 							setTimeout(function() { window.location.href = act.url; }, 650);
 						} else if (act.type === 'start_booking') {
 							setTimeout(function() { startBookingFlow(); }, 250);
@@ -1733,6 +1748,12 @@ $ai_config = array(
 		});
 	});
 	restoreHistory();
+	try {
+		if (sessionStorage.getItem('vv_ai_reopen') === '1') {
+			sessionStorage.removeItem('vv_ai_reopen');
+			setTimeout(function() { togglePanel(true); }, 250);
+		}
+	} catch (e) {}
 	form.addEventListener('submit', function(e) {
 		e.preventDefault();
 		var val = input.value;
