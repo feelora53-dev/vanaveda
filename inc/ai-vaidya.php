@@ -494,10 +494,209 @@ function vanaveda_ai_execute_action( $ai_res, $catalog ) {
 	return $ai_res;
 }
 
+/**
+ * Compute a keyed HMAC digest for transient keys so raw IPs/order IDs are never stored
+ * and offline IPv4 dictionary reversal is prevented.
+ *
+ * @param string $value Raw value to digest.
+ * @return string
+ */
+function vanaveda_ai_hmac_key( $value ) {
+	$salt = function_exists( 'wp_salt' ) ? wp_salt( 'nonce' ) : ( defined( 'NONCE_SALT' ) ? NONCE_SALT : ABSPATH );
+	return substr( hash_hmac( 'sha256', (string) $value, $salt ), 0, 24 );
+}
+
+/**
+ * Return a privacy-safe actor identifier using get_current_user_id() or REMOTE_ADDR only.
+ * Untrusted forwarded headers (X-Forwarded-For, HTTP_CLIENT_IP) are intentionally ignored.
+ *
+ * @return string
+ */
+function vanaveda_ai_rate_limit_actor() {
+	$uid = get_current_user_id();
+	if ( $uid > 0 ) {
+		return 'u_' . $uid;
+	}
+
+	$raw_ip = isset( $_SERVER['REMOTE_ADDR'] ) ? trim( (string) wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+	$ip     = filter_var( $raw_ip, FILTER_VALIDATE_IP );
+	if ( false === $ip ) {
+		$ip = 'unknown';
+	}
+
+	return 'ip_' . vanaveda_ai_hmac_key( 'ip|' . $ip );
+}
+
+/**
+ * Send a consistent HTTP 429 rate-limit JSON response.
+ *
+ * @param int    $retry_after Seconds until retry.
+ * @param string $message     Optional custom message.
+ */
+function vanaveda_ai_send_rate_limit_error( $retry_after = 60, $message = '' ) {
+	if ( '' === $message ) {
+		$message = __( 'Too many requests. Please wait a moment and try again.', 'vanaveda' );
+	}
+	wp_send_json_error(
+		array(
+			'message'    => $message,
+			'retryAfter' => max( 1, (int) $retry_after ),
+		),
+		429
+	);
+}
+
+/**
+ * Enforce a transient-based fixed-window rate limit per actor.
+ *
+ * @param string $bucket         Endpoint bucket identifier.
+ * @param int    $max_requests   Maximum allowed requests in window.
+ * @param int    $window_seconds Window duration in seconds.
+ * @param string $actor          Optional precomputed actor string.
+ */
+function vanaveda_ai_enforce_rate_limit( $bucket, $max_requests, $window_seconds, $actor = '' ) {
+	if ( '' === $actor ) {
+		$actor = vanaveda_ai_rate_limit_actor();
+	}
+	$key   = 'vv_ai_rl_' . sanitize_key( $bucket ) . '_' . vanaveda_ai_hmac_key( $actor );
+	$now   = time();
+	$state = get_transient( $key );
+
+	if ( ! is_array( $state ) || empty( $state['reset'] ) || (int) $state['reset'] <= $now ) {
+		$state = array(
+			'count' => 1,
+			'reset' => $now + (int) $window_seconds,
+		);
+		set_transient( $key, $state, (int) $window_seconds );
+		return;
+	}
+
+	$count = (int) ( $state['count'] ?? 0 );
+	if ( $count >= (int) $max_requests ) {
+		$retry_after = max( 1, (int) $state['reset'] - $now );
+		vanaveda_ai_send_rate_limit_error( $retry_after );
+	}
+
+	$state['count'] = $count + 1;
+	set_transient( $key, $state, max( 1, (int) $state['reset'] - $now ) );
+}
+
+/**
+ * Return remaining lockout seconds for a hashed transient key, or 0 if not locked.
+ *
+ * @param string $key Hashed transient key.
+ * @return int
+ */
+function vanaveda_ai_get_lockout_remaining( $key ) {
+	$now   = time();
+	$state = get_transient( $key );
+	if ( ! is_array( $state ) ) {
+		return 0;
+	}
+	if ( ! empty( $state['locked_until'] ) && (int) $state['locked_until'] > $now ) {
+		return (int) $state['locked_until'] - $now;
+	}
+	return 0;
+}
+
+/**
+ * Increment a failure counter transient with consistent window and lockout expiry.
+ *
+ * @param string $key            Hashed transient key.
+ * @param int    $threshold      Failures required to trigger lockout.
+ * @param int    $window_seconds Window and lockout duration in seconds.
+ */
+function vanaveda_ai_increment_failure_bucket( $key, $threshold, $window_seconds ) {
+	$now   = time();
+	$state = get_transient( $key );
+
+	if ( is_array( $state ) && ! empty( $state['locked_until'] ) && (int) $state['locked_until'] > $now ) {
+		return;
+	}
+
+	if ( ! is_array( $state ) || empty( $state['reset'] ) || (int) $state['reset'] <= $now || ( ! empty( $state['locked_until'] ) && (int) $state['locked_until'] <= $now ) ) {
+		$state = array(
+			'fails'        => 1,
+			'reset'        => $now + (int) $window_seconds,
+			'locked_until' => 0,
+		);
+		set_transient( $key, $state, (int) $window_seconds );
+		return;
+	}
+
+	$fails = (int) ( $state['fails'] ?? 0 ) + 1;
+	if ( $fails >= (int) $threshold ) {
+		$state['fails']        = $fails;
+		$state['locked_until'] = $now + (int) $window_seconds;
+		set_transient( $key, $state, (int) $window_seconds );
+		return;
+	}
+
+	$state['fails'] = $fails;
+	set_transient( $key, $state, max( 1, (int) $state['reset'] - $now ) );
+}
+
+/**
+ * Enforce per-actor+order and per-actor cross-order verification lockouts.
+ *
+ * @param int    $order_id Order ID.
+ * @param string $actor    Actor identifier.
+ */
+function vanaveda_ai_check_order_lockout( $order_id, $actor ) {
+	$order_id = absint( $order_id );
+	$checks   = array(
+		'vv_ai_ao_' . vanaveda_ai_hmac_key( $actor . '|' . $order_id ),
+		'vv_ai_af_' . vanaveda_ai_hmac_key( 'actor_fails|' . $actor ),
+	);
+	foreach ( $checks as $k ) {
+		$rem = vanaveda_ai_get_lockout_remaining( $k );
+		if ( $rem > 0 ) {
+			vanaveda_ai_send_rate_limit_error(
+				$rem,
+				__( 'Too many failed verification attempts. Please wait 15 minutes and try again.', 'vanaveda' )
+			);
+		}
+	}
+}
+
+/**
+ * Record a failed order verification across composite actor+order and per-actor buckets.
+ *
+ * @param int    $order_id Order ID.
+ * @param string $actor    Actor identifier.
+ */
+function vanaveda_ai_record_order_failure( $order_id, $actor ) {
+	$order_id = absint( $order_id );
+	$window   = 15 * MINUTE_IN_SECONDS;
+	vanaveda_ai_increment_failure_bucket( 'vv_ai_ao_' . vanaveda_ai_hmac_key( $actor . '|' . $order_id ), 5, $window );
+	vanaveda_ai_increment_failure_bucket( 'vv_ai_af_' . vanaveda_ai_hmac_key( 'actor_fails|' . $actor ), 10, $window );
+}
+
+/**
+ * Clear composite actor+order failure counter after valid verification.
+ *
+ * @param int    $order_id Order ID.
+ * @param string $actor    Actor identifier.
+ */
+function vanaveda_ai_clear_order_failures( $order_id, $actor ) {
+	$order_id = absint( $order_id );
+	if ( $order_id > 0 ) {
+		delete_transient( 'vv_ai_ao_' . vanaveda_ai_hmac_key( $actor . '|' . $order_id ) );
+	}
+}
+
 add_action( 'wp_ajax_vanaveda_ai_chat', 'vanaveda_ajax_ai_chat' );
 add_action( 'wp_ajax_nopriv_vanaveda_ai_chat', 'vanaveda_ajax_ai_chat' );
 function vanaveda_ajax_ai_chat() {
 	check_ajax_referer( 'vanaveda_ajax_nonce', 'nonce' );
+	$actor = vanaveda_ai_rate_limit_actor();
+	if ( is_user_logged_in() ) {
+		vanaveda_ai_enforce_rate_limit( 'chat_min', 30, MINUTE_IN_SECONDS, $actor );
+		vanaveda_ai_enforce_rate_limit( 'chat_hr', 240, HOUR_IN_SECONDS, $actor );
+	} else {
+		vanaveda_ai_enforce_rate_limit( 'chat_min', 20, MINUTE_IN_SECONDS, $actor );
+		vanaveda_ai_enforce_rate_limit( 'chat_hr', 120, HOUR_IN_SECONDS, $actor );
+	}
 
 	$query    = isset( $_POST['message'] ) ? sanitize_text_field( wp_unslash( $_POST['message'] ) ) : '';
 	$hist_raw = isset( $_POST['history'] ) ? wp_unslash( $_POST['history'] ) : '[]'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
@@ -615,6 +814,7 @@ add_action( 'wp_ajax_vanaveda_ai_order_status', 'vanaveda_ajax_ai_order_status' 
 add_action( 'wp_ajax_nopriv_vanaveda_ai_order_status', 'vanaveda_ajax_ai_order_status' );
 function vanaveda_ajax_ai_order_status() {
 	check_ajax_referer( 'vanaveda_ajax_nonce', 'nonce' );
+	$actor = vanaveda_ai_rate_limit_actor();
 
 	if ( ! function_exists( 'wc_get_orders' ) ) {
 		wp_send_json_error( array( 'message' => __( 'Order lookup is unavailable right now.', 'vanaveda' ) ) );
@@ -622,6 +822,7 @@ function vanaveda_ajax_ai_order_status() {
 
 	$orders = array();
 	if ( is_user_logged_in() ) {
+		vanaveda_ai_enforce_rate_limit( 'order_status_auth', 30, 5 * MINUTE_IN_SECONDS, $actor );
 		$orders = wc_get_orders(
 			array(
 				'customer_id' => get_current_user_id(),
@@ -631,16 +832,25 @@ function vanaveda_ajax_ai_order_status() {
 			)
 		);
 	} else {
+		vanaveda_ai_enforce_rate_limit( 'order_status_guest', 15, 5 * MINUTE_IN_SECONDS, $actor );
 		$order_id = isset( $_POST['order_id'] ) ? absint( preg_replace( '/\D/', '', (string) wp_unslash( $_POST['order_id'] ) ) ) : 0;
 		$phone    = isset( $_POST['phone'] ) ? preg_replace( '/\D/', '', (string) wp_unslash( $_POST['phone'] ) ) : '';
 		$phone10  = substr( $phone, -10 );
-		if ( $order_id && 10 === strlen( $phone10 ) ) {
-			$ord = wc_get_order( $order_id );
-			if ( $ord ) {
-				$bill10 = substr( preg_replace( '/\D/', '', (string) $ord->get_billing_phone() ), -10 );
-				if ( $bill10 === $phone10 ) {
-					$orders[] = $ord;
+		if ( $order_id ) {
+			vanaveda_ai_check_order_lockout( $order_id, $actor );
+			$verified = false;
+			if ( 10 === strlen( $phone10 ) ) {
+				$ord = wc_get_order( $order_id );
+				if ( $ord ) {
+					$bill10   = substr( preg_replace( '/\D/', '', (string) $ord->get_billing_phone() ), -10 );
+					$verified = ( 10 === strlen( $bill10 ) && hash_equals( $bill10, $phone10 ) );
 				}
+			}
+			if ( $verified ) {
+				vanaveda_ai_clear_order_failures( $order_id, $actor );
+				$orders[] = $ord;
+			} else {
+				vanaveda_ai_record_order_failure( $order_id, $actor );
 			}
 		}
 	}
@@ -683,6 +893,12 @@ add_action( 'wp_ajax_vanaveda_ai_reorder', 'vanaveda_ajax_ai_reorder' );
 add_action( 'wp_ajax_nopriv_vanaveda_ai_reorder', 'vanaveda_ajax_ai_reorder' );
 function vanaveda_ajax_ai_reorder() {
 	check_ajax_referer( 'vanaveda_ajax_nonce', 'nonce' );
+	$actor = vanaveda_ai_rate_limit_actor();
+	if ( is_user_logged_in() ) {
+		vanaveda_ai_enforce_rate_limit( 'reorder_auth', 30, 5 * MINUTE_IN_SECONDS, $actor );
+	} else {
+		vanaveda_ai_enforce_rate_limit( 'reorder_guest', 15, 5 * MINUTE_IN_SECONDS, $actor );
+	}
 
 	if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
 		wp_send_json_error( array( 'message' => __( 'Cart is unavailable.', 'vanaveda' ) ) );
@@ -690,18 +906,24 @@ function vanaveda_ajax_ai_reorder() {
 
 	$order_id = isset( $_POST['order_id'] ) ? absint( $_POST['order_id'] ) : 0;
 	$ord      = $order_id ? wc_get_order( $order_id ) : false;
-	if ( ! $ord ) {
-		wp_send_json_error( array( 'message' => __( 'Order not found.', 'vanaveda' ) ) );
-	}
+	$allowed  = is_user_logged_in() && $ord && (int) $ord->get_customer_id() === get_current_user_id();
 
-	$allowed = is_user_logged_in() && (int) $ord->get_customer_id() === get_current_user_id();
 	if ( ! $allowed ) {
+		if ( $order_id ) {
+			vanaveda_ai_check_order_lockout( $order_id, $actor );
+		}
 		$phone   = isset( $_POST['phone'] ) ? preg_replace( '/\D/', '', (string) wp_unslash( $_POST['phone'] ) ) : '';
-		$bill10  = substr( preg_replace( '/\D/', '', (string) $ord->get_billing_phone() ), -10 );
-		$allowed = ( '' !== $bill10 && substr( $phone, -10 ) === $bill10 );
-	}
-	if ( ! $allowed ) {
-		wp_send_json_error( array( 'message' => __( 'Unauthorized reorder request.', 'vanaveda' ) ) );
+		$phone10 = substr( $phone, -10 );
+		$bill10  = $ord ? substr( preg_replace( '/\D/', '', (string) $ord->get_billing_phone() ), -10 ) : '';
+		$allowed = ( $ord && 10 === strlen( $phone10 ) && 10 === strlen( $bill10 ) && hash_equals( $bill10, $phone10 ) );
+		if ( $allowed ) {
+			vanaveda_ai_clear_order_failures( $order_id, $actor );
+		} else {
+			if ( $order_id ) {
+				vanaveda_ai_record_order_failure( $order_id, $actor );
+			}
+			wp_send_json_error( array( 'message' => __( 'Unable to verify this order. Please check your Order ID and 10-digit mobile number.', 'vanaveda' ) ), 403 );
+		}
 	}
 
 	$added = 0;
@@ -873,6 +1095,12 @@ add_action( 'wp_ajax_vanaveda_ai_explain_sections', 'vanaveda_ajax_ai_explain_se
 add_action( 'wp_ajax_nopriv_vanaveda_ai_explain_sections', 'vanaveda_ajax_ai_explain_sections' );
 function vanaveda_ajax_ai_explain_sections() {
 	check_ajax_referer( 'vanaveda_ajax_nonce', 'nonce' );
+	$actor = vanaveda_ai_rate_limit_actor();
+	if ( is_user_logged_in() ) {
+		vanaveda_ai_enforce_rate_limit( 'explain_min', 25, MINUTE_IN_SECONDS, $actor );
+	} else {
+		vanaveda_ai_enforce_rate_limit( 'explain_min', 15, MINUTE_IN_SECONDS, $actor );
+	}
 
 	$raw_secs = isset( $_POST['sections'] ) ? wp_unslash( $_POST['sections'] ) : '[]'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 	$sections = json_decode( (string) $raw_secs, true );
