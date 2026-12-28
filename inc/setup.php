@@ -97,3 +97,30 @@ function vanaveda_woocommerce_admin_notice() {
 		echo '</p></div>';
 	}
 }
+
+/**
+ * Block unauthenticated / non-privileged user enumeration via REST API and ?author= queries.
+ */
+add_filter( 'rest_endpoints', 'vanaveda_restrict_user_rest_endpoints' );
+function vanaveda_restrict_user_rest_endpoints( $endpoints ) {
+	if ( ! current_user_can( 'list_users' ) ) {
+		unset( $endpoints['/wp/v2/users'] );
+		unset( $endpoints['/wp/v2/users/(?P<id>[\d]+)'] );
+	}
+	return $endpoints;
+}
+
+add_action( 'template_redirect', 'vanaveda_block_author_enumeration', 1 );
+function vanaveda_block_author_enumeration() {
+	if ( is_admin() || current_user_can( 'list_users' ) ) {
+		return;
+	}
+	if ( is_author() ) {
+		global $wp_query;
+		$wp_query->set_404();
+		status_header( 404 );
+		nocache_headers();
+		include get_query_template( '404' );
+		exit;
+	}
+}
