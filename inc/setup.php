@@ -150,3 +150,106 @@ remove_action( 'wp_head', 'wp_generator' );
 add_filter( 'the_generator', '__return_empty_string' );
 remove_filter( 'get_the_generator_html', 'wc_generator_tag', 10 );
 remove_filter( 'get_the_generator_xhtml', 'wc_generator_tag', 10 );
+
+/**
+ * Restrict REST API CORS headers strictly to the configured site origin.
+ */
+add_action( 'rest_api_init', 'vanaveda_harden_rest_cors', 15 );
+function vanaveda_harden_rest_cors() {
+	remove_filter( 'rest_pre_serve_request', 'rest_send_cors_headers' );
+	add_filter( 'rest_pre_serve_request', 'vanaveda_rest_send_strict_cors_headers', 10, 4 );
+}
+
+/**
+ * Emit CORS headers only when the request Origin exactly matches home_url().
+ *
+ * @param bool             $served  Whether request has already been served.
+ * @param WP_HTTP_Response $result  Result to send to the client.
+ * @param WP_REST_Request  $request Request used to generate the response.
+ * @param WP_REST_Server   $server  Server instance.
+ * @return bool
+ */
+function vanaveda_rest_send_strict_cors_headers( $served, $result = null, $request = null, $server = null ) {
+	$origin = function_exists( 'get_http_origin' ) ? get_http_origin() : '';
+	if ( ! $server instanceof WP_REST_Server ) {
+		$server = null;
+	}
+	$send_header = static function ( $key, $val ) use ( $server ) {
+		if ( $server ) {
+			$server->send_header( $key, $val );
+		} elseif ( ! headers_sent() ) {
+			header( "{$key}: {$val}", true );
+		}
+	};
+
+	$send_header( 'Vary', 'Origin' );
+	if ( '' === $origin || 'null' === $origin ) {
+		return $served;
+	}
+
+	$site_parts  = wp_parse_url( home_url() );
+	$site_origin = ( $site_parts['scheme'] ?? 'https' ) . '://' . ( $site_parts['host'] ?? '' ) . ( ! empty( $site_parts['port'] ) ? ':' . (int) $site_parts['port'] : '' );
+	$clean_orig  = untrailingslashit( esc_url_raw( $origin ) );
+
+	if ( '' !== $clean_orig && hash_equals( strtolower( $site_origin ), strtolower( $clean_orig ) ) && function_exists( 'rest_send_cors_headers' ) ) {
+		return rest_send_cors_headers( $served, $result, $request, $server );
+	}
+
+	return $served;
+}
+
+/**
+ * Shared transient-based fixed-window rate limiter using REMOTE_ADDR only (or user ID if logged in).
+ * Untrusted forwarded headers (X-Forwarded-For, HTTP_CLIENT_IP) are ignored.
+ * Limitation: standard WordPress transients are non-atomic under parallel millisecond bursts.
+ *
+ * @param string $bucket         Distinct bucket name per AJAX action.
+ * @param int    $max_requests   Maximum allowed requests per window.
+ * @param int    $window_seconds Window duration in seconds.
+ */
+function vanaveda_enforce_rate_limit( $bucket, $max_requests, $window_seconds ) {
+	$uid = get_current_user_id();
+	if ( $uid > 0 ) {
+		$actor = 'u_' . $uid;
+	} else {
+		$raw_ip = isset( $_SERVER['REMOTE_ADDR'] ) ? trim( (string) wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+		$ip     = filter_var( $raw_ip, FILTER_VALIDATE_IP );
+		if ( false === $ip ) {
+			$ip = 'unknown';
+		}
+		$actor = 'ip_' . $ip;
+	}
+
+	$salt  = function_exists( 'wp_salt' ) ? wp_salt( 'nonce' ) : ( defined( 'NONCE_SALT' ) ? NONCE_SALT : ABSPATH );
+	$hash  = substr( hash_hmac( 'sha256', $actor, $salt ), 0, 20 );
+	$key   = 'vv_rl_' . sanitize_key( $bucket ) . '_' . $hash;
+	$now   = time();
+	$state = get_transient( $key );
+
+	if ( ! is_array( $state ) || empty( $state['reset'] ) || (int) $state['reset'] <= $now ) {
+		set_transient(
+			$key,
+			array(
+				'count' => 1,
+				'reset' => $now + (int) $window_seconds,
+			),
+			(int) $window_seconds
+		);
+		return;
+	}
+
+	$count = (int) ( $state['count'] ?? 0 );
+	if ( $count >= (int) $max_requests ) {
+		$retry_after = max( 1, (int) $state['reset'] - $now );
+		wp_send_json_error(
+			array(
+				'message'    => __( 'Too many requests. Please wait a moment and try again.', 'vanaveda' ),
+				'retryAfter' => $retry_after,
+			),
+			429
+		);
+	}
+
+	$state['count'] = $count + 1;
+	set_transient( $key, $state, max( 1, (int) $state['reset'] - $now ) );
+}

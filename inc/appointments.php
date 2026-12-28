@@ -306,6 +306,9 @@ add_action( 'wp_ajax_vanaveda_book_appointment', 'vanaveda_ajax_book_appointment
 add_action( 'wp_ajax_nopriv_vanaveda_book_appointment', 'vanaveda_ajax_book_appointment' );
 function vanaveda_ajax_book_appointment() {
 	check_ajax_referer( 'vanaveda_ajax_nonce', 'nonce' );
+	if ( function_exists( 'vanaveda_enforce_rate_limit' ) ) {
+		vanaveda_enforce_rate_limit( 'book_appointment', 5, 15 * MINUTE_IN_SECONDS );
+	}
 
 	$specialist = isset( $_POST['specialist'] ) ? sanitize_text_field( wp_unslash( $_POST['specialist'] ) ) : '';
 	$specialty  = isset( $_POST['specialty'] ) ? sanitize_text_field( wp_unslash( $_POST['specialty'] ) ) : '';

@@ -70,6 +70,9 @@ add_action( 'wp_ajax_vanaveda_submit_question', 'vanaveda_ajax_submit_question' 
 add_action( 'wp_ajax_nopriv_vanaveda_submit_question', 'vanaveda_ajax_submit_question' );
 function vanaveda_ajax_submit_question() {
 	check_ajax_referer( 'vanaveda_ajax_nonce', 'nonce' );
+	if ( function_exists( 'vanaveda_enforce_rate_limit' ) ) {
+		vanaveda_enforce_rate_limit( 'submit_question', 5, 10 * MINUTE_IN_SECONDS );
+	}
 
 	$product_id = isset( $_POST['product_id'] ) ? absint( $_POST['product_id'] ) : 0;
 	$question   = isset( $_POST['question'] ) ? sanitize_textarea_field( wp_unslash( $_POST['question'] ) ) : '';

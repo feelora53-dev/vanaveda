@@ -159,6 +159,9 @@ function vanaveda_ajax_wa_welcome() {
 	if ( ! wp_verify_nonce( $nonce, 'vanaveda_ajax_nonce' ) ) {
 		wp_send_json_error( array( 'message' => __( 'Security check failed. Please refresh and try again.', 'vanaveda' ) ), 403 );
 	}
+	if ( function_exists( 'vanaveda_enforce_rate_limit' ) ) {
+		vanaveda_enforce_rate_limit( 'wa_welcome', 3, 15 * MINUTE_IN_SECONDS );
+	}
 
 	$raw_phone = isset( $_POST['phone'] ) ? sanitize_text_field( wp_unslash( $_POST['phone'] ) ) : '';
 	$phone10   = vanaveda_wa_normalize_phone( $raw_phone );

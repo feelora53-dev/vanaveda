@@ -169,6 +169,10 @@ add_action( 'wp_ajax_vanaveda_cm_place_order', 'vanaveda_ajax_cm_place_order' );
 add_action( 'wp_ajax_nopriv_vanaveda_cm_place_order', 'vanaveda_ajax_cm_place_order' );
 function vanaveda_ajax_cm_place_order() {
 	check_ajax_referer( 'vanaveda_ajax_nonce', 'nonce' );
+	if ( function_exists( 'vanaveda_enforce_rate_limit' ) ) {
+		vanaveda_enforce_rate_limit( 'cm_place_order_5m', 5, 5 * MINUTE_IN_SECONDS );
+		vanaveda_enforce_rate_limit( 'cm_place_order_1h', 10, HOUR_IN_SECONDS );
+	}
 
 	if ( ! function_exists( 'WC' ) || ! WC()->cart || WC()->cart->is_empty() ) {
 		wp_send_json_error( array( 'message' => __( 'Your cart is empty.', 'vanaveda' ) ), 400 );
