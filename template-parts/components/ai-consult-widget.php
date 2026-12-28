@@ -87,6 +87,7 @@ if ( function_exists( 'vanaveda_get_specialists' ) ) {
 }
 $ai_config = array(
 	'consultUrl'  => esc_url( $consult_url ),
+	'homeUrl'     => esc_url( home_url( '/' ) ),
 	'shopUrl'     => esc_url( $shop_url ),
 	'cartUrl'     => esc_url( function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : home_url( '/cart/' ) ),
 	'trackUrl'    => esc_url( $track_url ),
@@ -1517,6 +1518,8 @@ $ai_config = array(
 							setTimeout(startOrderStatusFlow, 250);
 						} else if (act.type === 'page_tour') {
 							setTimeout(startPageTour, 250);
+						} else if (act.type === 'scroll_to_section') {
+							setTimeout(function() { scrollToPageSection(act.target || clean); }, 250);
 						}
 					} catch (actErr) {}
 					return;
@@ -1924,6 +1927,66 @@ $ai_config = array(
 			});
 	}
 
+	function scrollToPageSection(rawTarget) {
+		stopPageTour();
+		var q = String(rawTarget || '').toLowerCase().trim();
+		var aliasMap = [
+			{ re: /(blog|article|lekh|post)/, id: 'latest-articles' },
+			{ re: /(footer|bottom|neeche|policy|policies)/, id: 'footer', sel: 'footer:not(article footer)' },
+			{ re: /(combo|deal|kit)/, id: 'vv-combos' },
+			{ re: /(categor|shreni)/, id: 'categories' },
+			{ re: /(bestseller|best seller|featured|popular)/, id: 'bestsellers' },
+			{ re: /(concern|problem|need)/, id: 'shop-by-concern' },
+			{ re: /(review|testimonial|customer|feedback)/, id: 'testimonials' },
+			{ re: /(video|reel)/, id: 'official-videos' },
+			{ re: /(top|hero|banner|uppar|start)/, id: 'top', sel: '#vv-hero-slider, main, header' }
+		];
+		var mappedId = q.replace(/^#/, '');
+		var el = null;
+		for (var i = 0; i < aliasMap.length; i++) {
+			if (aliasMap[i].re.test(q) || mappedId === aliasMap[i].id) {
+				mappedId = aliasMap[i].id;
+				if (aliasMap[i].sel) el = document.querySelector(aliasMap[i].sel);
+				if (!el && mappedId !== 'footer' && mappedId !== 'top') el = document.getElementById(mappedId);
+				break;
+			}
+		}
+		if (!el && mappedId) {
+			el = document.getElementById(mappedId);
+		}
+		if (!el && q) {
+			var secs = Array.prototype.slice.call(document.querySelectorAll('main section, footer'));
+			for (var j = 0; j < secs.length; j++) {
+				var h = secs[j].querySelector('h1, h2, h3');
+				var ht = h ? (h.innerText || h.textContent || '').toLowerCase() : '';
+				if (ht && ht.indexOf(q) !== -1) { el = secs[j]; break; }
+			}
+		}
+		if (el) {
+			if (mappedId === 'top') {
+				window.scrollTo({ top: 0, behavior: 'smooth' });
+			} else {
+				try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+				tourActiveEl = el;
+				el.classList.add('vv-ai-tour-highlight');
+				setTimeout(function() {
+					if (tourActiveEl === el) {
+						el.classList.remove('vv-ai-tour-highlight');
+						tourActiveEl = null;
+					}
+				}, 4000);
+			}
+			return;
+		}
+		if (cfg.homeUrl && mappedId) {
+			try {
+				sessionStorage.setItem('vv_ai_reopen', '1');
+				sessionStorage.setItem('vv_ai_scroll_target', mappedId);
+			} catch (e) {}
+			window.location.href = cfg.homeUrl + (mappedId === 'top' ? '' : '#' + mappedId);
+		}
+	}
+
 	root.querySelectorAll('[data-ai-tour]').forEach(function(chip) {
 		chip.addEventListener('click', function() {
 			startPageTour();
@@ -1938,7 +2001,12 @@ $ai_config = array(
 	try {
 		if (sessionStorage.getItem('vv_ai_reopen') === '1') {
 			sessionStorage.removeItem('vv_ai_reopen');
-			setTimeout(function() { togglePanel(true); }, 250);
+			var pendingScroll = sessionStorage.getItem('vv_ai_scroll_target') || '';
+			sessionStorage.removeItem('vv_ai_scroll_target');
+			setTimeout(function() {
+				togglePanel(true);
+				if (pendingScroll) scrollToPageSection(pendingScroll);
+			}, 300);
 		}
 	} catch (e) {}
 	form.addEventListener('submit', function(e) {

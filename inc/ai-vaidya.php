@@ -252,9 +252,9 @@ function vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_ke
 		. "When the user asks what is on the current page ('is page me kya hai / detail batao'), summarize the actual details from `Current Page Visible Content Summary` clearly!\n"
 		. 'Store, Page & Category URLs: ' . wp_json_encode( $store_urls ) . "\n"
 		. 'Live Catalog JSON: ' . wp_json_encode( $compact_catalog ) . "\n"
-		. "If the user explicitly asks you to DO something (open Home/any page/category/product, add/remove/clear cart, open cart/checkout, order/buy a product, add to wishlist, login/register, book appointment, check orders, OR walk through/scroll/explain the current page section-by-section), set `action` so the site executes it immediately! Use `page_tour` when the user asks to scroll & explain the current page section-by-section (e.g. 'page samjhao', 'scroll karke dikhao', 'hindi me batao'). Use `order_product` when the user wants to order/buy or go to payment. Use `start_auth` for login/register. Use `navigate` when the user asks to open Home, About, Contact, FAQs, Category, Product, or any page — and for `action.url`, ONLY copy an exact URL from `Store, Page & Category URLs` or a product's `url` in `Live Catalog JSON` (NEVER invent URLs!). Otherwise set `action.type` to `none`.\n"
+		. "If the user explicitly asks you to DO something (open Home/any page/category/product, scroll/jump to a specific section on the page like Blog/Footer/Combos/Categories/Testimonials/Bestsellers/Videos/Top, add/remove/clear cart, open cart/checkout, order/buy a product, add to wishlist, login/register, book appointment, check orders, OR walk through/explain the whole page section-by-section), set `action` so the site executes it immediately! Use `scroll_to_section` with `action.target` set to one of `latest-articles` (for blog/articles), `footer` (for footer/bottom links), `vv-combos` (for combos), `categories` (for categories), `bestsellers` (for bestsellers), `shop-by-concern` (for concern), `testimonials` (for reviews), `official-videos` (for videos), `top` (for top/hero), or a matching section keyword whenever the user asks to go/scroll to a specific section. Use `page_tour` ONLY when the user asks to explain/read the whole page section-by-section. Use `order_product` when the user wants to order/buy or go to payment. Use `start_auth` for login/register. Use `navigate` when the user asks to open Home, About, Contact, FAQs, Category, Product, or any page — and for `action.url`, ONLY copy an exact URL from `Store, Page & Category URLs` or a product's `url` in `Live Catalog JSON` (NEVER invent URLs!). Otherwise set `action.type` to `none`.\n"
 		. 'Return ONLY valid JSON with keys: '
-		. '{"reply":"concise friendly/witty response (max 4 sentences)","product_ids":[up to 3 matching product IDs],"suggest_booking":boolean,"suggest_whatsapp":boolean,"action":{"type":"none|add_to_cart|remove_from_cart|clear_cart|open_cart|open_checkout|order_product|start_auth|add_to_wishlist|navigate|start_booking|check_orders|page_tour","product_id":0,"qty":1,"url":""}}';
+		. '{"reply":"concise friendly/witty response (max 4 sentences)","product_ids":[up to 3 matching product IDs],"suggest_booking":boolean,"suggest_whatsapp":boolean,"action":{"type":"none|add_to_cart|remove_from_cart|clear_cart|open_cart|open_checkout|order_product|start_auth|add_to_wishlist|navigate|start_booking|check_orders|page_tour|scroll_to_section","product_id":0,"qty":1,"url":"","target":""}}';
 
 	$contents = array();
 	if ( is_array( $history ) ) {
@@ -358,15 +358,17 @@ function vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_ke
 		'product_id' => 0,
 		'qty'        => 1,
 		'url'        => '',
+		'target'     => '',
 	);
 	if ( ! empty( $data['action'] ) && is_array( $data['action'] ) ) {
-		$allowed_actions = array( 'none', 'add_to_cart', 'remove_from_cart', 'clear_cart', 'open_cart', 'open_checkout', 'order_product', 'start_auth', 'add_to_wishlist', 'navigate', 'start_booking', 'check_orders', 'page_tour' );
+		$allowed_actions = array( 'none', 'add_to_cart', 'remove_from_cart', 'clear_cart', 'open_cart', 'open_checkout', 'order_product', 'start_auth', 'add_to_wishlist', 'navigate', 'start_booking', 'check_orders', 'page_tour', 'scroll_to_section' );
 		$atype           = sanitize_key( $data['action']['type'] ?? 'none' );
 		if ( in_array( $atype, $allowed_actions, true ) ) {
 			$action['type']       = $atype;
 			$action['product_id'] = absint( $data['action']['product_id'] ?? 0 );
 			$action['qty']        = max( 1, min( 10, absint( $data['action']['qty'] ?? 1 ) ) );
 			$action['url']        = esc_url_raw( (string) ( $data['action']['url'] ?? '' ) );
+			$action['target']     = sanitize_text_field( (string) ( $data['action']['target'] ?? '' ) );
 		}
 	}
 
@@ -502,6 +504,34 @@ function vanaveda_ajax_ai_chat() {
 
 	$matches = vanaveda_ai_match_products( $query, $catalog, $page_ctx );
 	$q_low   = mb_strtolower( $query );
+
+	if ( preg_match( '/(section|footer|blog|article|combo|categor|bestseller|best\s*seller|concern|review|testimonial|video|reel|hero|top|neeche|uppar)/i', $q_low ) && preg_match( '/(le\s*(?:ke\s*)?ja|le\s*chal|scroll|dikha|open|chalo|jao|bhej)/i', $q_low ) ) {
+		$sec_map = array(
+			'/(blog|article|lekh)/i'             => array( 'latest-articles', 'Chaliye, main aapko seedha Blog / Articles section par le chalta hoon!' ),
+			'/(footer|neeche|bottom|polic)/i'    => array( 'footer', 'Chaliye, aapko page ke neeche Footer section par le chalta hoon!' ),
+			'/(combo|deal|kit)/i'                => array( 'vv-combos', 'Chaliye, Combo Deals section par chalte hain!' ),
+			'/(categor|shreni)/i'                => array( 'categories', 'Chaliye, Shop by Categories section dikhata hoon!' ),
+			'/(bestseller|best seller|featured)/i' => array( 'bestsellers', 'Chaliye, Best Sellers section par le chalta hoon!' ),
+			'/(concern|problem)/i'               => array( 'shop-by-concern', 'Chaliye, Shop by Concern section par chalte hain!' ),
+			'/(review|testimonial|feedback)/i'   => array( 'testimonials', 'Chaliye, Customer Reviews section par le chalta hoon!' ),
+			'/(video|reel)/i'                    => array( 'official-videos', 'Chaliye, Videos section dikhata hoon!' ),
+			'/(top|hero|uppar|start)/i'          => array( 'top', 'Chaliye, wapas page ke upar Hero section par chalte hain!' ),
+		);
+		foreach ( $sec_map as $pat => $info ) {
+			if ( preg_match( $pat, $q_low ) ) {
+				wp_send_json_success(
+					array(
+						'reply'           => $info[1],
+						'products'        => array(),
+						'suggestBooking'  => false,
+						'suggestWhatsapp' => false,
+						'action'          => array( 'type' => 'scroll_to_section', 'target' => $info[0] ),
+						'source'          => 'fallback',
+					)
+				);
+			}
+		}
+	}
 
 	if ( preg_match( '/^(hi|hii+|hello|helo|hey|namaste|namaskar)\b/i', trim( $query ) ) ) {
 		$resp_data = array(
