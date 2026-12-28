@@ -534,12 +534,14 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 						if ( is_wp_error( $cat_link ) ) {
 							continue;
 						}
-						$cat_img = vanaveda_term_image_url( $cat, 'woocommerce_thumbnail' );
+						$cat_rel = 'assets/images/categories/' . sanitize_file_name( $cat->slug ) . '.jpg';
+						$cat_abs = get_template_directory() . '/' . $cat_rel;
+						$cat_img = '';
+						if ( file_exists( $cat_abs ) ) {
+							$cat_img = add_query_arg( 'v', (string) filemtime( $cat_abs ), get_template_directory_uri() . '/' . $cat_rel );
+						}
 						if ( ! $cat_img ) {
-							$cat_rel = 'assets/images/categories/' . sanitize_file_name( $cat->slug ) . '.jpg';
-							if ( file_exists( get_template_directory() . '/' . $cat_rel ) ) {
-								$cat_img = get_template_directory_uri() . '/' . $cat_rel;
-							}
+							$cat_img = vanaveda_term_image_url( $cat, 'woocommerce_thumbnail' );
 						}
 						// Fallback: first product photo in this category (covers custom category slugs).
 						if ( ! $cat_img && vanaveda_wc_active() ) {
@@ -557,7 +559,7 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 						?>
 						<a href="<?php echo esc_url( $cat_link ); ?>" class="vv-cat-card">
 							<?php if ( $cat_img ) : ?>
-								<img src="<?php echo esc_url( $cat_img ); ?>" alt="<?php echo esc_attr( $cat->name ); ?>" width="56" height="56" class="vv-cat-icon">
+								<img src="<?php echo esc_url( $cat_img ); ?>" alt="<?php echo esc_attr( $cat->name ); ?>" width="108" height="108" class="vv-cat-icon">
 							<?php else : ?>
 								<?php echo vanaveda_icon( 'spa', 'vv-cat-icon text-primary' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 							<?php endif; ?>
