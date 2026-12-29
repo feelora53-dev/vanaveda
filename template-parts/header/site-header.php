@@ -309,6 +309,9 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 						<span class="sr-only"><?php esc_html_e( 'Search products', 'vanaveda' ); ?></span>
 						<?php echo vanaveda_icon( 'search', 'text-[19px] text-on-surface-variant absolute left-3.5 pointer-events-none' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 						<input id="vv-header-search-input" type="search" name="s" value="<?php echo esc_attr( $search_query ); ?>" autocomplete="off" placeholder="<?php esc_attr_e( 'Search oils, capsules, combos...', 'vanaveda' ); ?>" style="padding-left: 2.5rem; padding-right: 5.25rem;" class="vv-min-input w-full min-h-[42px] rounded-full text-sm">
+						<button type="button" id="vv-header-search-mic" hidden aria-label="<?php esc_attr_e( 'Voice search', 'vanaveda' ); ?>" title="<?php esc_attr_e( 'Speak to search products', 'vanaveda' ); ?>" style="right: 4.85rem; width: 2rem; height: 2rem;" class="absolute rounded-full inline-flex items-center justify-center text-on-surface-variant transition-colors">
+							<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+						</button>
 						<button type="submit" class="absolute right-1.5 px-3.5 py-1.5 vv-r-8 bg-primary text-white text-label-sm font-label hover:bg-secondary transition-colors">
 							<?php esc_html_e( 'Search', 'vanaveda' ); ?>
 						</button>
@@ -362,6 +365,9 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 		var searchItems = searchPanel ? Array.prototype.slice.call(searchPanel.querySelectorAll('.vv-search-item')) : [];
 		var searchLabel = document.getElementById('vv-search-results-label');
 		var searchEmpty = document.getElementById('vv-search-empty');
+		var searchMic = document.getElementById('vv-header-search-mic');
+		var searchRec = null;
+		var searchListening = false;
 
 		function setSearchExpanded(open) {
 			if (desktopSearchToggle) desktopSearchToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
@@ -369,6 +375,9 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 		}
 		function closeSearch() {
 			if (!searchPanel) return;
+			if (searchListening && searchRec) {
+				try { searchRec.stop(); } catch (e) {}
+			}
 			searchPanel.setAttribute('hidden', '');
 			setSearchExpanded(false);
 		}
@@ -517,6 +526,56 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 			searchInput.addEventListener('input', function () {
 				window.clearTimeout(searchDebounce);
 				searchDebounce = window.setTimeout(filterSearchResults, 150);
+			});
+		}
+		var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+		if (searchMic && searchInput && SpeechRec) {
+			searchMic.removeAttribute('hidden');
+			searchInput.style.paddingRight = '7.15rem';
+			var origSearchPh = searchInput.placeholder;
+			var resetMicUi = function () {
+				searchListening = false;
+				searchMic.style.color = '';
+				searchMic.style.backgroundColor = '';
+				searchMic.setAttribute('aria-pressed', 'false');
+				searchInput.placeholder = origSearchPh;
+			};
+			searchMic.addEventListener('click', function (e) {
+				e.preventDefault();
+				e.stopPropagation();
+				if (searchListening && searchRec) {
+					try { searchRec.stop(); } catch (err) {}
+					return;
+				}
+				searchRec = new SpeechRec();
+				searchRec.lang = 'en-IN';
+				searchRec.interimResults = true;
+				searchRec.maxAlternatives = 1;
+				searchListening = true;
+				searchMic.style.color = '#dc2626';
+				searchMic.style.backgroundColor = 'rgba(220, 38, 38, 0.1)';
+				searchMic.setAttribute('aria-pressed', 'true');
+				searchInput.placeholder = 'Listening... speak product name';
+				searchRec.onresult = function (ev) {
+					var raw = '';
+					if (ev.results) {
+						for (var i = 0; i < ev.results.length; i++) {
+							raw += (ev.results[i][0] ? ev.results[i][0].transcript : '');
+						}
+					}
+					var cleaned = raw.trim().replace(/[.?!,।]+$/g, '');
+					if (cleaned) {
+						searchInput.value = cleaned;
+						filterSearchResults();
+					}
+				};
+				searchRec.onerror = resetMicUi;
+				searchRec.onend = resetMicUi;
+				try {
+					searchRec.start();
+				} catch (err) {
+					resetMicUi();
+				}
 			});
 		}
 		function syncScrollState() {
