@@ -1836,8 +1836,22 @@ $ai_config = array(
 	});
 	var tourTimer = null;
 	var tourActiveEl = null;
+	var tourInFlight = false;
+	var tourToken = 0;
+	var tourAbort = null;
+	var tourTypingEl = null;
 
 	function stopPageTour() {
+		tourToken += 1;
+		tourInFlight = false;
+		if (tourAbort) {
+			try { tourAbort.abort(); } catch (e) {}
+			tourAbort = null;
+		}
+		if (tourTypingEl && tourTypingEl.parentNode) {
+			tourTypingEl.remove();
+			tourTypingEl = null;
+		}
 		if (tourTimer) {
 			clearTimeout(tourTimer);
 			tourTimer = null;
@@ -1891,15 +1905,21 @@ $ai_config = array(
 	}
 
 	function startPageTour() {
+		if (tourInFlight) return;
 		stopPageTour();
 		var items = collectPageSections();
 		if (!items.length) {
 			appendMsg('Is page par scroll karne layak sections nahi mile — par aap mujhse koi bhi sawaal poochh sakte hain!', 'bot', '', '', '', '', '');
 			return;
 		}
+		var myToken = ++tourToken;
+		tourInFlight = true;
+		tourAbort = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+
 		var typing = document.createElement('div');
 		typing.className = 'vv-ai-msg is-bot vv-ai-typing';
 		typing.textContent = 'Page padh kar Hinglish me samjha raha hoon...';
+		tourTypingEl = typing;
 		msgs.appendChild(typing);
 		msgs.scrollTop = msgs.scrollHeight;
 
@@ -1909,11 +1929,17 @@ $ai_config = array(
 		fd.append('action', 'vanaveda_ai_explain_sections');
 		fd.append('nonce', gCfg.nonce || '');
 		fd.append('sections', JSON.stringify(payload));
+		fd.append('page_path', (window.location && window.location.pathname) ? window.location.pathname : '/');
 
-		fetch(gCfg.ajaxUrl || '/wp-admin/admin-ajax.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+		var fetchOpts = { method: 'POST', body: fd, credentials: 'same-origin' };
+		if (tourAbort) fetchOpts.signal = tourAbort.signal;
+
+		fetch(gCfg.ajaxUrl || '/wp-admin/admin-ajax.php', fetchOpts)
 			.then(function(r) { return r.json(); })
 			.then(function(res) {
+				if (myToken !== tourToken) return;
 				if (typing.parentNode) typing.remove();
+				if (tourTypingEl === typing) tourTypingEl = null;
 				var explained = (res && res.success && res.data && Array.isArray(res.data.sections)) ? res.data.sections : payload;
 				var autoOn = false;
 
@@ -1997,9 +2023,18 @@ $ai_config = array(
 
 				renderTourStep(0);
 			})
-			.catch(function() {
+			.catch(function(err) {
+				if (myToken !== tourToken || (err && err.name === 'AbortError')) return;
 				if (typing.parentNode) typing.remove();
+				if (tourTypingEl === typing) tourTypingEl = null;
 				appendMsg('Page tour start nahi ho paya, par aap kisi bhi section ke baare me poochh sakte hain!', 'bot', '', '', '', '', '');
+			})
+			.finally(function() {
+				if (myToken === tourToken) {
+					tourInFlight = false;
+					tourAbort = null;
+					if (tourTypingEl === typing) tourTypingEl = null;
+				}
 			});
 	}
 

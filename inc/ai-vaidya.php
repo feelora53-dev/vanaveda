@@ -1255,14 +1255,48 @@ function vanaveda_ajax_ai_explain_sections() {
 		);
 	}
 
+	$raw_path         = isset( $_POST['page_path'] ) ? sanitize_text_field( wp_unslash( $_POST['page_path'] ) ) : '';
+	$page_path        = (string) wp_parse_url( $raw_path, PHP_URL_PATH );
+	$page_path        = ( '' !== $page_path && '/' === $page_path[0] ) ? $page_path : '';
+	$is_private_route = ( '' === $page_path )
+		|| (bool) preg_match( '#^/(cart|checkout|my-account|track-order|register)(/|$)#i', $page_path )
+		|| ( function_exists( 'is_cart' ) && is_cart() )
+		|| ( function_exists( 'is_checkout' ) && is_checkout() )
+		|| ( function_exists( 'is_account_page' ) && is_account_page() );
+	$cacheable        = ( ! is_user_logged_in() && ! $is_private_route );
+
+	$brand     = function_exists( 'vanaveda_get_brand_name' ) ? vanaveda_get_brand_name() : 'Namo Ayurveda';
+	$models    = array( 'gemini-3.5-flash-lite', 'gemini-3.8-flash' );
+	$cache_key = 'vv_ai_exp_v1_' . substr(
+		hash(
+			'sha256',
+			wp_json_encode(
+				array(
+					'v'        => 1,
+					'brand'    => $brand,
+					'models'   => $models,
+					'sections' => $clean,
+				)
+			)
+		),
+		0,
+		32
+	);
+
+	if ( $cacheable ) {
+		$cached_secs = get_transient( $cache_key );
+		if ( is_array( $cached_secs ) && count( $cached_secs ) === count( $clean ) ) {
+			wp_send_json_success( array( 'sections' => $cached_secs ) );
+		}
+	}
+
 	$api_key = function_exists( 'vanaveda_setting' ) ? trim( (string) vanaveda_setting( 'ai_gemini_api_key', '' ) ) : '';
 	if ( '' !== $api_key ) {
-		$brand  = function_exists( 'vanaveda_get_brand_name' ) ? vanaveda_get_brand_name() : 'Namo Ayurveda';
 		$prompt = "You are {$brand}'s friendly Hinglish guide. Explain each website section below in simple, easy-to-understand Hinglish (1-2 short sentences each) so someone who doesn't know English can easily understand what that section shows. Never mention tech/coding/WordPress.\n"
 			. 'Sections JSON: ' . wp_json_encode( $clean ) . "\n"
 			. 'Return ONLY valid JSON: {"summaries":[{"index":0,"summary":"..."}]}';
 
-		foreach ( array( 'gemini-3.5-flash-lite', 'gemini-3.8-flash' ) as $model ) {
+		foreach ( $models as $model ) {
 			$resp = wp_remote_post(
 				'https://generativelanguage.googleapis.com/v1beta/models/' . $model . ':generateContent?key=' . rawurlencode( $api_key ),
 				array(
@@ -1303,13 +1337,21 @@ function vanaveda_ajax_ai_explain_sections() {
 				$map = array();
 				foreach ( $data['summaries'] as $row ) {
 					if ( isset( $row['index'], $row['summary'] ) ) {
-						$map[ (int) $row['index'] ] = sanitize_textarea_field( (string) $row['summary'] );
+						$sum = sanitize_textarea_field( (string) $row['summary'] );
+						if ( '' !== trim( $sum ) ) {
+							$map[ (int) $row['index'] ] = $sum;
+						}
 					}
 				}
-				foreach ( $clean as $i => $item ) {
-					$clean[ $i ]['summary'] = $map[ $i ] ?? ( $item['title'] . ': ' . mb_substr( $item['text'], 0, 140 ) );
+				if ( ! empty( $map ) ) {
+					foreach ( $clean as $i => $item ) {
+						$clean[ $i ]['summary'] = $map[ $i ] ?? ( $item['title'] . ': ' . mb_substr( $item['text'], 0, 140 ) );
+					}
+					if ( $cacheable ) {
+						set_transient( $cache_key, $clean, DAY_IN_SECONDS );
+					}
+					wp_send_json_success( array( 'sections' => $clean ) );
 				}
-				wp_send_json_success( array( 'sections' => $clean ) );
 			}
 		}
 	}
