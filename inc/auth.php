@@ -63,3 +63,22 @@ function vanaveda_ajax_modal_register() {
 	check_ajax_referer( 'vanaveda_ajax_nonce', 'nonce' );
 	wp_send_json_error( array( 'message' => __( 'Password registration is disabled. Please use Mobile OTP.', 'vanaveda' ) ), 403 );
 }
+
+/**
+ * Rate-limit WordPress and WooCommerce password-reset requests per IP.
+ *
+ * @param WP_Error $errors Error object passed by lostpassword_post.
+ */
+add_action( 'lostpassword_post', 'vanaveda_rate_limit_lostpassword', 10, 1 );
+function vanaveda_rate_limit_lostpassword( $errors ) {
+	if ( ! ( $errors instanceof WP_Error ) ) {
+		return;
+	}
+	if ( ! function_exists( 'vanaveda_enforce_rate_limit' ) ) {
+		$errors->add( 'rate_limit_unavailable', __( 'Password recovery is temporarily unavailable. Please try again shortly.', 'vanaveda' ) );
+		return;
+	}
+	if ( vanaveda_enforce_rate_limit( 'lostpassword', 5, 15 * MINUTE_IN_SECONDS, true ) > 0 ) {
+		$errors->add( 'too_many_requests', __( 'Too many password reset requests. Please wait a few minutes and try again.', 'vanaveda' ) );
+	}
+}

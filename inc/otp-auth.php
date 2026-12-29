@@ -196,19 +196,23 @@ function vanaveda_find_user_by_otp_identifier( $channel, $identifier ) {
 }
 
 /**
- * Enforce per-IP rate limit on OTP send requests using REMOTE_ADDR only.
+ * Enforce per-IP rate limit on OTP requests using REMOTE_ADDR only.
  *
+ * @param string $bucket       Rate-limit bucket ('send' or 'verify').
+ * @param int    $max_requests Maximum requests allowed per window.
+ * @param int    $window       Window length in seconds.
  * @return true|WP_Error
  */
-function vanaveda_otp_check_ip_rate_limit() {
+function vanaveda_otp_check_ip_rate_limit( $bucket = 'send', $max_requests = 10, $window = 900 ) {
 	$raw_ip = isset( $_SERVER['REMOTE_ADDR'] ) ? trim( (string) wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
 	$ip     = filter_var( $raw_ip, FILTER_VALIDATE_IP );
 	if ( false === $ip ) {
 		$ip = 'unknown';
 	}
 	$salt   = function_exists( 'wp_salt' ) ? wp_salt( 'nonce' ) : ( defined( 'NONCE_SALT' ) ? NONCE_SALT : ABSPATH );
-	$key    = 'vv_otp_ip_' . substr( hash_hmac( 'sha256', 'otp_ip|' . $ip, $salt ), 0, 24 );
-	$window = 15 * MINUTE_IN_SECONDS;
+	$prefix = ( 'send' === $bucket ) ? 'vv_otp_ip_' : 'vv_otp_' . sanitize_key( $bucket ) . '_ip_';
+	$key    = $prefix . substr( hash_hmac( 'sha256', 'otp_ip|' . $bucket . '|' . $ip, $salt ), 0, 24 );
+	$window = max( 1, (int) $window );
 	$now    = time();
 	$state  = get_transient( $key );
 
@@ -218,7 +222,7 @@ function vanaveda_otp_check_ip_rate_limit() {
 	}
 
 	$count = (int) ( $state['count'] ?? 0 );
-	if ( $count >= 10 ) {
+	if ( $count >= (int) $max_requests ) {
 		$retry = max( 1, (int) $state['reset'] - $now );
 		return new WP_Error( 'otp_ip_limit', __( 'Too many OTP requests. Please wait a few minutes and try again.', 'vanaveda' ), array( 'retry_after' => $retry ) );
 	}
@@ -349,36 +353,71 @@ function vanaveda_verify_otp( $identifier, $code, $context = 'login', $channel_h
 	$clean_id = $parsed['identifier'];
 	$hash_key = md5( $context . '|' . $channel . '|' . $clean_id );
 	$key      = 'vv_otp_' . $hash_key;
-	$record   = get_transient( $key );
 
-	if ( ! is_array( $record ) || empty( $record['hash'] ) ) {
-		return new WP_Error( 'otp_expired', __( 'OTP has expired or was not requested.', 'vanaveda' ) );
+	global $wpdb;
+	$lock_name     = 'vv_otp_ver_' . $hash_key;
+	$lock_acquired = false;
+	$lock_wpdb     = $wpdb ?? null;
+	$lock_dbh      = ( isset( $wpdb->dbh ) ) ? $wpdb->dbh : null;
+
+	if ( is_object( $lock_wpdb ) && method_exists( $lock_wpdb, 'get_var' ) ) {
+		$prev_db_err          = (string) ( $lock_wpdb->last_error ?? '' );
+		$lock_wpdb->last_error = '';
+		$lock_res             = $lock_wpdb->get_var( $lock_wpdb->prepare( 'SELECT GET_LOCK(%s, 2)', $lock_name ) );
+		$lock_err             = (string) ( $lock_wpdb->last_error ?? '' );
+		$lock_acquired        = ( '1' === (string) $lock_res && '' === $lock_err );
+		if ( '' === $lock_err ) {
+			$lock_wpdb->last_error = $prev_db_err;
+		}
 	}
-	if ( ! empty( $record['expires'] ) && (int) $record['expires'] <= time() ) {
-		delete_transient( $key );
-		return new WP_Error( 'otp_expired', __( 'OTP has expired or was not requested.', 'vanaveda' ) );
+	if ( ! $lock_acquired ) {
+		return new WP_Error( 'otp_busy', __( 'Verification is temporarily busy. Please try again.', 'vanaveda' ) );
 	}
 
-	if ( (int) $record['attempts'] >= 5 ) {
-		delete_transient( $key );
-		return new WP_Error( 'otp_locked', __( 'Too many incorrect attempts. Request a new OTP.', 'vanaveda' ) );
-	}
+	try {
+		$record = get_transient( $key );
 
-	if ( ! wp_check_password( trim( (string) $code ), $record['hash'] ) ) {
-		$record['attempts'] = (int) $record['attempts'] + 1;
+		if ( ! is_array( $record ) || empty( $record['hash'] ) ) {
+			return new WP_Error( 'otp_expired', __( 'OTP has expired or was not requested.', 'vanaveda' ) );
+		}
+		if ( ! empty( $record['expires'] ) && (int) $record['expires'] <= time() ) {
+			delete_transient( $key );
+			return new WP_Error( 'otp_expired', __( 'OTP has expired or was not requested.', 'vanaveda' ) );
+		}
+
 		if ( (int) $record['attempts'] >= 5 ) {
 			delete_transient( $key );
 			return new WP_Error( 'otp_locked', __( 'Too many incorrect attempts. Request a new OTP.', 'vanaveda' ) );
 		}
-		if ( empty( $record['expires'] ) ) {
-			$record['expires'] = time() + ( 5 * MINUTE_IN_SECONDS );
-		}
-		$ttl = max( 1, (int) $record['expires'] - time() );
-		set_transient( $key, $record, $ttl );
-		return new WP_Error( 'otp_mismatch', __( 'Invalid 6-digit OTP entered.', 'vanaveda' ) );
-	}
 
-	delete_transient( $key );
+		if ( ! wp_check_password( trim( (string) $code ), $record['hash'] ) ) {
+			$record['attempts'] = (int) $record['attempts'] + 1;
+			if ( (int) $record['attempts'] >= 5 ) {
+				delete_transient( $key );
+				return new WP_Error( 'otp_locked', __( 'Too many incorrect attempts. Request a new OTP.', 'vanaveda' ) );
+			}
+			if ( empty( $record['expires'] ) ) {
+				$record['expires'] = time() + ( 5 * MINUTE_IN_SECONDS );
+			}
+			$ttl = max( 1, (int) $record['expires'] - time() );
+			set_transient( $key, $record, $ttl );
+			return new WP_Error( 'otp_mismatch', __( 'Invalid 6-digit OTP entered.', 'vanaveda' ) );
+		}
+
+		delete_transient( $key );
+	} finally {
+		$same_conn = isset( $wpdb ) && $wpdb === $lock_wpdb && ( null === $lock_dbh || ( isset( $wpdb->dbh ) && $wpdb->dbh === $lock_dbh ) );
+		if ( $same_conn ) {
+			$prev_rel_err          = (string) ( $wpdb->last_error ?? '' );
+			$wpdb->last_error      = '';
+			$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock_name ) );
+			if ( '' === (string) ( $wpdb->last_error ?? '' ) ) {
+				$wpdb->last_error = $prev_rel_err;
+			}
+		} else {
+			error_log( '[VanaVeda OTP] Database connection changed before RELEASE_LOCK.' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+		}
+	}
 
 	return array(
 		'channel'    => $channel,
@@ -516,6 +555,12 @@ add_action( 'wp_ajax_nopriv_vanaveda_verify_otp', 'vanaveda_ajax_verify_otp' );
 function vanaveda_ajax_verify_otp() {
 	check_ajax_referer( 'vanaveda_ajax_nonce', 'nonce' );
 
+	$ip_check = vanaveda_otp_check_ip_rate_limit( 'verify', 15, 5 * MINUTE_IN_SECONDS );
+	if ( is_wp_error( $ip_check ) ) {
+		$err_data = (array) $ip_check->get_error_data();
+		wp_send_json_error( array( 'message' => $ip_check->get_error_message(), 'retryAfter' => (int) ( $err_data['retry_after'] ?? 60 ) ), 429 );
+	}
+
 	$identifier   = isset( $_POST['identifier'] ) ? sanitize_text_field( wp_unslash( $_POST['identifier'] ) ) : '';
 	$code         = isset( $_POST['code'] ) ? sanitize_text_field( wp_unslash( $_POST['code'] ) ) : '';
 	$context      = isset( $_POST['context'] ) ? sanitize_key( wp_unslash( $_POST['context'] ) ) : 'login';
@@ -527,7 +572,8 @@ function vanaveda_ajax_verify_otp() {
 
 	$verified = vanaveda_verify_otp( $identifier, $code, $context, $channel_hint );
 	if ( is_wp_error( $verified ) ) {
-		wp_send_json_error( array( 'message' => $verified->get_error_message() ), 400 );
+		$status = ( 'otp_busy' === $verified->get_error_code() ) ? 503 : 400;
+		wp_send_json_error( array( 'message' => $verified->get_error_message() ), $status );
 	}
 
 	$channel  = $verified['channel'];
