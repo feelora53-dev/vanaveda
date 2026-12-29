@@ -264,11 +264,7 @@
   if (mobileInput) {
     mobileInput.addEventListener('input', function () {
       this.value = this.value.replace(/\D/g, '').slice(0, 10);
-      if (this.value.length === 10) {
-        sendOtp(false);
-      } else {
-        showMsg('', false);
-      }
+      showMsg('', false);
     });
   }
 

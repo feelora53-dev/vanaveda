@@ -28,7 +28,7 @@ $brand_name = vanaveda_get_brand_name();
 
 			<div class="vv-auth-heading">
 				<h3 id="vv-auth-title" class="vv-auth-title" data-auth-title><?php esc_html_e( 'Login with Mobile OTP', 'vanaveda' ); ?></h3>
-				<p class="vv-auth-subtitle" data-auth-subtitle><?php esc_html_e( 'Enter your 10-digit mobile number — OTP will be sent automatically.', 'vanaveda' ); ?></p>
+				<p class="vv-auth-subtitle" data-auth-subtitle><?php esc_html_e( 'Enter your 10-digit mobile number and click Continue to receive OTP.', 'vanaveda' ); ?></p>
 			</div>
 
 			<div id="vv-auth-pane-login" class="vv-auth-pane">
