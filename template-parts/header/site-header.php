@@ -90,7 +90,7 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 		<span class="w-[15px] sm:w-28 shrink-0" aria-hidden="true"></span>
 		<div class="flex items-center justify-center gap-1.5 text-center min-w-0 flex-1">
 			<?php echo vanaveda_icon( 'eco', 'text-[14px] shrink-0 text-[#C6E7BC]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-			<p class="font-body text-[11px] sm:text-label-sm leading-snug tracking-wide truncate min-w-0">
+			<p class="font-body text-[11px] sm:text-label-sm leading-snug tracking-wide min-w-0">
 				<?php echo esc_html( $announcement ); ?>
 			</p>
 		</div>
