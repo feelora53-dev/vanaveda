@@ -202,9 +202,101 @@ function vanaveda_appointment_column_content( $column, $post_id ) {
 }
 
 /**
+ * Invalidate cached specialists transient and per-request static cache.
+ */
+function vanaveda_clear_specialists_cache() {
+	delete_transient( 'vv_specialists_v1' );
+	if ( function_exists( 'vanaveda_request_cache_gen' ) ) {
+		vanaveda_request_cache_gen( 'specialists', true );
+	}
+}
+
+/**
+ * Invalidate specialists cache on non-autosave, non-revision vv_specialist saves.
+ *
+ * @param int $post_id Post ID.
+ */
+function vanaveda_maybe_clear_specialists_on_save( $post_id ) {
+	if ( ( function_exists( 'wp_is_post_autosave' ) && wp_is_post_autosave( $post_id ) ) || ( function_exists( 'wp_is_post_revision' ) && wp_is_post_revision( $post_id ) ) ) {
+		return;
+	}
+	vanaveda_clear_specialists_cache();
+}
+
+/**
+ * Invalidate specialists cache when a vv_specialist post is deleted, trashed, or restored.
+ *
+ * @param int $post_id Post ID.
+ */
+function vanaveda_maybe_clear_specialists_on_post_event( $post_id ) {
+	if ( 'vv_specialist' === get_post_type( $post_id ) ) {
+		vanaveda_clear_specialists_cache();
+	}
+}
+
+/**
+ * Invalidate specialists cache when relevant vv_specialist metadata changes.
+ *
+ * @param int|array $meta_id  Meta ID or array of meta IDs.
+ * @param int       $post_id  Post ID.
+ * @param string    $meta_key Meta key.
+ */
+function vanaveda_maybe_clear_specialists_on_meta( $meta_id, $post_id, $meta_key ) {
+	$key = (string) $meta_key;
+	if ( '_thumbnail_id' !== $key && 0 !== strpos( $key, '_vv_spec_' ) ) {
+		return;
+	}
+	if ( 'vv_specialist' === get_post_type( $post_id ) ) {
+		vanaveda_clear_specialists_cache();
+	}
+}
+
+add_action( 'save_post_vv_specialist', 'vanaveda_maybe_clear_specialists_on_save' );
+add_action( 'before_delete_post', 'vanaveda_maybe_clear_specialists_on_post_event' );
+add_action( 'trashed_post', 'vanaveda_maybe_clear_specialists_on_post_event' );
+add_action( 'untrashed_post', 'vanaveda_maybe_clear_specialists_on_post_event' );
+add_action( 'added_post_meta', 'vanaveda_maybe_clear_specialists_on_meta', 10, 3 );
+add_action( 'updated_post_meta', 'vanaveda_maybe_clear_specialists_on_meta', 10, 3 );
+add_action( 'deleted_post_meta', 'vanaveda_maybe_clear_specialists_on_meta', 10, 3 );
+
+/**
  * Fetch published Vaidya / Specialist profiles dynamically from WordPress (`vv_specialist` CPT).
  */
 function vanaveda_get_specialists() {
+	static $cache    = null;
+	static $last_gen = -1;
+	$gen             = function_exists( 'vanaveda_request_cache_gen' ) ? vanaveda_request_cache_gen( 'specialists' ) : 0;
+	if ( $gen !== $last_gen ) {
+		$cache    = null;
+		$last_gen = $gen;
+	}
+
+	if ( null !== $cache ) {
+		return $cache;
+	}
+
+	$cached = get_transient( 'vv_specialists_v1' );
+	if ( is_array( $cached ) ) {
+		$valid = true;
+		foreach ( $cached as $sp ) {
+			if (
+				! is_array( $sp )
+				|| ! isset( $sp['id'], $sp['name'], $sp['role'], $sp['specialty'], $sp['exp'], $sp['langs'], $sp['fee'], $sp['duration'], $sp['modes'], $sp['bio'], $sp['photo'] )
+				|| ! is_numeric( $sp['id'] )
+			) {
+				$valid = false;
+				break;
+			}
+		}
+		if ( $valid ) {
+			$cache = $cached;
+			return $cache;
+		}
+		delete_transient( 'vv_specialists_v1' );
+	} elseif ( false !== $cached ) {
+		delete_transient( 'vv_specialists_v1' );
+	}
+
 	$posts = get_posts(
 		array(
 			'post_type'      => 'vv_specialist',
@@ -216,15 +308,19 @@ function vanaveda_get_specialists() {
 			),
 		)
 	);
+	if ( ! is_array( $posts ) ) {
+		return array();
+	}
 
 	$list = array();
 	foreach ( $posts as $p ) {
-		$photo = get_the_post_thumbnail_url( $p->ID, 'medium' );
+		$role_meta = trim( (string) get_post_meta( $p->ID, '_vv_spec_role', true ) );
+		$photo     = get_the_post_thumbnail_url( $p->ID, 'medium' );
 		if ( ! $photo ) {
 			$photo = get_the_post_thumbnail_url( $p->ID, 'thumbnail' );
 		}
 		if ( ! $photo ) {
-			$is_female = (bool) preg_match( '/\b(meera|ananya|priya|sunita|neha|women|female|dr\.?\s*(?:ms|mrs))\b/i', $p->post_title . ' ' . get_post_meta( $p->ID, '_vv_spec_role', true ) );
+			$is_female = (bool) preg_match( '/\b(meera|ananya|priya|sunita|neha|women|female|dr\.?\s*(?:ms|mrs))\b/i', $p->post_title . ' ' . $role_meta );
 			$rel_img   = $is_female ? '/assets/images/vaidya-female.jpg' : '/assets/images/vaidya-male.jpg';
 			if ( file_exists( get_template_directory() . $rel_img ) ) {
 				$photo = add_query_arg( 'v', (string) filemtime( get_template_directory() . $rel_img ), get_template_directory_uri() . $rel_img );
@@ -234,7 +330,7 @@ function vanaveda_get_specialists() {
 		$list[]  = array(
 			'id'        => (int) $p->ID,
 			'name'      => $p->post_title,
-			'role'      => trim( (string) get_post_meta( $p->ID, '_vv_spec_role', true ) ),
+			'role'      => $role_meta,
 			'specialty' => trim( (string) get_post_meta( $p->ID, '_vv_spec_specialty', true ) ),
 			'exp'       => trim( (string) get_post_meta( $p->ID, '_vv_spec_exp', true ) ),
 			'langs'     => trim( (string) get_post_meta( $p->ID, '_vv_spec_langs', true ) ),
@@ -245,6 +341,8 @@ function vanaveda_get_specialists() {
 			'photo'     => $photo ? (string) $photo : '',
 		);
 	}
+	$cache = $list;
+	set_transient( 'vv_specialists_v1', $list, HOUR_IN_SECONDS );
 	return $list;
 }
 

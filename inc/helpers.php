@@ -2045,3 +2045,245 @@ function vanaveda_get_homepage_grids( $categories, $concern_cats, $combo_slug, $
 		'cat_fallback_imgs' => $cat_fallback_imgs,
 	);
 }
+
+/**
+ * Invalidate cached homepage testimonials transient.
+ */
+function vanaveda_clear_homepage_testimonials_cache() {
+	delete_transient( 'vv_home_testimonials_v1' );
+}
+
+/**
+ * Invalidate homepage testimonials cache when a product review comment changes.
+ *
+ * @param int $comment_id Comment ID.
+ */
+function vanaveda_maybe_clear_home_testimonials_on_comment( $comment_id ) {
+	$comment = get_comment( $comment_id );
+	if ( ! $comment ) {
+		return;
+	}
+	if ( ( '' === $comment->comment_type || 'review' === $comment->comment_type ) && 'product' === get_post_type( (int) $comment->comment_post_ID ) ) {
+		vanaveda_clear_homepage_testimonials_cache();
+	}
+}
+
+/**
+ * Invalidate homepage testimonials cache when product review rating metadata changes.
+ *
+ * @param int|array $meta_id    Meta ID or array of meta IDs.
+ * @param int       $comment_id Comment ID.
+ * @param string    $meta_key   Meta key.
+ */
+function vanaveda_maybe_clear_home_testimonials_on_comment_meta( $meta_id, $comment_id, $meta_key ) {
+	if ( 'rating' !== $meta_key ) {
+		return;
+	}
+	$comment = get_comment( $comment_id );
+	if ( ! $comment ) {
+		return;
+	}
+	if ( 'review' === $comment->comment_type && 'product' === get_post_type( (int) $comment->comment_post_ID ) ) {
+		vanaveda_clear_homepage_testimonials_cache();
+	}
+}
+
+/**
+ * Invalidate homepage testimonials cache when a product is saved (non-autosave, non-revision).
+ *
+ * @param int $post_id Post ID.
+ */
+function vanaveda_maybe_clear_home_testimonials_on_product_save( $post_id ) {
+	if ( ( function_exists( 'wp_is_post_autosave' ) && wp_is_post_autosave( $post_id ) ) || ( function_exists( 'wp_is_post_revision' ) && wp_is_post_revision( $post_id ) ) ) {
+		return;
+	}
+	vanaveda_clear_homepage_testimonials_cache();
+}
+
+/**
+ * Invalidate homepage testimonials cache when a product is deleted, trashed, or restored.
+ *
+ * @param int $post_id Post ID.
+ */
+function vanaveda_maybe_clear_home_testimonials_on_product_event( $post_id ) {
+	if ( 'product' === get_post_type( $post_id ) ) {
+		vanaveda_clear_homepage_testimonials_cache();
+	}
+}
+
+add_action( 'comment_post', 'vanaveda_maybe_clear_home_testimonials_on_comment' );
+add_action( 'edit_comment', 'vanaveda_maybe_clear_home_testimonials_on_comment' );
+add_action( 'wp_set_comment_status', 'vanaveda_maybe_clear_home_testimonials_on_comment' );
+add_action( 'delete_comment', 'vanaveda_maybe_clear_home_testimonials_on_comment' );
+add_action( 'trashed_comment', 'vanaveda_maybe_clear_home_testimonials_on_comment' );
+add_action( 'untrashed_comment', 'vanaveda_maybe_clear_home_testimonials_on_comment' );
+add_action( 'added_comment_meta', 'vanaveda_maybe_clear_home_testimonials_on_comment_meta', 10, 3 );
+add_action( 'updated_comment_meta', 'vanaveda_maybe_clear_home_testimonials_on_comment_meta', 10, 3 );
+add_action( 'deleted_comment_meta', 'vanaveda_maybe_clear_home_testimonials_on_comment_meta', 10, 3 );
+add_action( 'save_post_product', 'vanaveda_maybe_clear_home_testimonials_on_product_save' );
+add_action( 'before_delete_post', 'vanaveda_maybe_clear_home_testimonials_on_product_event' );
+add_action( 'trashed_post', 'vanaveda_maybe_clear_home_testimonials_on_product_event' );
+add_action( 'untrashed_post', 'vanaveda_maybe_clear_home_testimonials_on_product_event' );
+add_action( 'customize_save_after', 'vanaveda_clear_homepage_testimonials_cache' );
+
+/**
+ * Load homepage testimonials from live approved product reviews (batched product lookup) or sample fallback, cached in vv_home_testimonials_v1.
+ *
+ * @return array{items: array<int, array<string, mixed>>, using_sample: bool}
+ */
+function vanaveda_get_homepage_testimonials() {
+	$t_count   = max( 1, (int) vanaveda_setting( 'testimonials_count', 6 ) );
+	$t_sample  = (string) vanaveda_setting( 'testimonials_sample', '' );
+	$wc_active = vanaveda_wc_active();
+	$sig       = md5(
+		wp_json_encode(
+			array(
+				'count'  => $t_count,
+				'sample' => $t_sample,
+				'wc'     => $wc_active ? 1 : 0,
+			)
+		)
+	);
+
+	$cached = get_transient( 'vv_home_testimonials_v1' );
+	if (
+		is_array( $cached )
+		&& isset( $cached['sig'], $cached['items'], $cached['using_sample'] )
+		&& $cached['sig'] === $sig
+		&& is_array( $cached['items'] )
+		&& is_bool( $cached['using_sample'] )
+	) {
+		$valid = true;
+		foreach ( $cached['items'] as $item ) {
+			if ( ! is_array( $item ) || ! isset( $item['quote'], $item['author'], $item['initial'], $item['product'], $item['rating'] ) ) {
+				$valid = false;
+				break;
+			}
+		}
+		if ( $valid ) {
+			return array(
+				'items'        => $cached['items'],
+				'using_sample' => $cached['using_sample'],
+			);
+		}
+		delete_transient( 'vv_home_testimonials_v1' );
+	} elseif ( false !== $cached ) {
+		delete_transient( 'vv_home_testimonials_v1' );
+	}
+
+	$review_items = array();
+	$query_failed = false;
+
+	if ( $wc_active ) {
+		$reviews = get_comments(
+			array(
+				'status'    => 'approve',
+				'post_type' => 'product',
+				'type'      => 'review',
+				'number'    => $t_count,
+			)
+		);
+
+		if ( ! is_array( $reviews ) ) {
+			$query_failed = true;
+		} elseif ( ! empty( $reviews ) && function_exists( 'wc_get_products' ) ) {
+			$prod_ids = array();
+			foreach ( $reviews as $rev ) {
+				$pid = isset( $rev->comment_post_ID ) ? (int) $rev->comment_post_ID : 0;
+				if ( $pid > 0 ) {
+					$prod_ids[ $pid ] = $pid;
+				}
+			}
+
+			$products_by_id = array();
+			if ( ! empty( $prod_ids ) ) {
+				$loaded_products = wc_get_products(
+					array(
+						'include' => array_values( $prod_ids ),
+						'limit'   => count( $prod_ids ),
+					)
+				);
+				if ( is_array( $loaded_products ) ) {
+					foreach ( $loaded_products as $loaded_prod ) {
+						if ( is_object( $loaded_prod ) && method_exists( $loaded_prod, 'get_id' ) ) {
+							$products_by_id[ (int) $loaded_prod->get_id() ] = $loaded_prod;
+						}
+					}
+				}
+			}
+
+			foreach ( $reviews as $rev ) {
+				$pid    = isset( $rev->comment_post_ID ) ? (int) $rev->comment_post_ID : 0;
+				$r_prod = $products_by_id[ $pid ] ?? null;
+				if ( ! $r_prod ) {
+					continue;
+				}
+				$author         = trim( (string) $rev->comment_author );
+				$review_items[] = array(
+					'quote'   => wp_trim_words( wp_strip_all_tags( $rev->comment_content ), 40 ),
+					'author'  => $author,
+					'initial' => function_exists( 'mb_substr' ) ? mb_strtoupper( mb_substr( $author, 0, 1 ) ) : strtoupper( substr( $author, 0, 1 ) ),
+					'product' => $r_prod->get_name(),
+					'rating'  => (int) get_comment_meta( $rev->comment_ID, 'rating', true ),
+				);
+			}
+			$review_items = array_slice( $review_items, 0, 5 );
+		}
+	}
+
+	$using_sample = false;
+	if ( empty( $review_items ) ) {
+		$sample_rows = vanaveda_parse_lines( $t_sample );
+		if ( empty( $sample_rows ) ) {
+			$sample_rows = array(
+				array( 'Priya Sharma', 'She-Feel Capsule', '5', 'I used She-Feel Capsule for two months as guided. The results are gentle and visible. Happy with the quality and quick delivery.', 'priya-sharma.jpg' ),
+				array( 'Rakesh Verma', 'Zero Pain Oil', '5', 'After long hours of driving my knee pain was daily. Regular massage with Zero Pain Oil gave real relief. Packaging was sealed and neat.', 'rakesh-verma.jpg' ),
+				array( 'Neha Gupta', 'She-Feel Combo (Ointment & Oil)', '5', 'The She-Feel combo is easy to use and came well packed. I have been following it for six weeks and I am happy with the results and guidance.', 'neha-gupta.jpg' ),
+				array( 'Sunita Devi', 'Kabjkaatu Churn', '4', 'Kabjkaatu Churn helped my digestion and morning routine. Taste is herbal but easy to take with warm water.', 'sunita-devi.jpg' ),
+				array( 'Amit Kumar', 'Zero Pain Capsule', '5', 'Ordered Zero Pain Capsule for my father. He felt better within a few weeks. Support team also guided dosage on WhatsApp.', 'amit-kumar.jpg' ),
+			);
+		}
+		foreach ( array_slice( $sample_rows, 0, 5 ) as $srow ) {
+			$s_name  = trim( (string) ( $srow[0] ?? '' ) );
+			$s_prod  = trim( (string) ( $srow[1] ?? '' ) );
+			$s_rate  = max( 1, min( 5, (int) ( $srow[2] ?? 5 ) ) );
+			$s_quote = trim( (string) ( $srow[3] ?? '' ) );
+			$s_photo = trim( (string) ( $srow[4] ?? '' ) );
+			if ( '' === $s_name || '' === $s_quote ) {
+				continue;
+			}
+			$s_photo_url = '';
+			if ( '' !== $s_photo ) {
+				$base_uri    = defined( 'VANAVEDA_URI' ) ? VANAVEDA_URI : get_template_directory_uri();
+				$s_photo_url = preg_match( '#^https?://#i', $s_photo ) ? $s_photo : $base_uri . '/assets/images/testimonials/' . basename( $s_photo );
+			}
+			$review_items[] = array(
+				'quote'   => $s_quote,
+				'author'  => $s_name,
+				'initial' => function_exists( 'mb_substr' ) ? mb_strtoupper( mb_substr( $s_name, 0, 1 ) ) : strtoupper( substr( $s_name, 0, 1 ) ),
+				'product' => $s_prod,
+				'rating'  => $s_rate,
+				'photo'   => $s_photo_url,
+				'sample'  => true,
+			);
+		}
+		$using_sample = ! empty( $review_items );
+	}
+
+	$result = array(
+		'items'        => $review_items,
+		'using_sample' => $using_sample,
+	);
+	if ( ! $query_failed ) {
+		set_transient(
+			'vv_home_testimonials_v1',
+			array(
+				'sig'          => $sig,
+				'items'        => $review_items,
+				'using_sample' => $using_sample,
+			),
+			30 * MINUTE_IN_SECONDS
+		);
+	}
+	return $result;
+}
