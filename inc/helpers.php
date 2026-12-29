@@ -58,19 +58,97 @@ function vanaveda_discount_pct( $regular, $sale ) {
 }
 
 /**
+ * Track per-request cache generation counters so invalidation hooks reset static caches too.
+ *
+ * @param string $bucket Cache bucket name.
+ * @param bool   $bump   Whether to increment the generation counter.
+ * @return int
+ */
+function vanaveda_request_cache_gen( $bucket, $bump = false ) {
+	static $gens = array();
+	if ( ! isset( $gens[ $bucket ] ) ) {
+		$gens[ $bucket ] = 0;
+	}
+	if ( $bump ) {
+		++$gens[ $bucket ];
+	}
+	return $gens[ $bucket ];
+}
+
+/**
+ * Invalidate cached page URLs transient and per-request static cache.
+ */
+function vanaveda_clear_page_urls_cache() {
+	delete_transient( 'vv_page_urls_v1' );
+	vanaveda_request_cache_gen( 'page_urls', true );
+}
+
+/**
+ * Invalidate cached page URLs when a published/non-autosave page is saved.
+ *
+ * @param int $post_id Post ID.
+ */
+function vanaveda_maybe_clear_page_urls_on_save( $post_id ) {
+	if ( ( function_exists( 'wp_is_post_autosave' ) && wp_is_post_autosave( $post_id ) ) || ( function_exists( 'wp_is_post_revision' ) && wp_is_post_revision( $post_id ) ) ) {
+		return;
+	}
+	vanaveda_clear_page_urls_cache();
+}
+
+/**
+ * Invalidate cached page URLs when a page is deleted, trashed, or restored.
+ *
+ * @param int $post_id Post ID.
+ */
+function vanaveda_maybe_clear_page_urls_on_post_event( $post_id ) {
+	if ( 'page' === get_post_type( $post_id ) ) {
+		vanaveda_clear_page_urls_cache();
+	}
+}
+
+add_action( 'save_post_page', 'vanaveda_maybe_clear_page_urls_on_save' );
+add_action( 'before_delete_post', 'vanaveda_maybe_clear_page_urls_on_post_event' );
+add_action( 'trashed_post', 'vanaveda_maybe_clear_page_urls_on_post_event' );
+add_action( 'untrashed_post', 'vanaveda_maybe_clear_page_urls_on_post_event' );
+add_action( 'permalink_structure_changed', 'vanaveda_clear_page_urls_cache' );
+
+/**
  * Get the URL of a Page using a specific page template, with a sensible fallback.
  */
 function vanaveda_get_page_url( $template_file, $fallback_slug = '' ) {
-	static $cache = array();
-	$cache_key    = $template_file . '|' . $fallback_slug;
+	static $cache    = array();
+	static $last_gen = -1;
+	$gen             = vanaveda_request_cache_gen( 'page_urls' );
+	if ( $gen !== $last_gen ) {
+		$cache    = array();
+		$last_gen = $gen;
+	}
+
+	$cache_key = $template_file . '|' . $fallback_slug;
 	if ( isset( $cache[ $cache_key ] ) ) {
 		return $cache[ $cache_key ];
 	}
+
+	$stored = get_transient( 'vv_page_urls_v1' );
+	if ( false !== $stored && ! is_array( $stored ) ) {
+		delete_transient( 'vv_page_urls_v1' );
+		$stored = array();
+	} elseif ( ! is_array( $stored ) ) {
+		$stored = array();
+	}
+
+	if ( isset( $stored[ $cache_key ] ) && is_string( $stored[ $cache_key ] ) && '' !== $stored[ $cache_key ] ) {
+		$cache[ $cache_key ] = $stored[ $cache_key ];
+		return $cache[ $cache_key ];
+	}
+
 	if ( $fallback_slug ) {
 		$by_path = get_page_by_path( $fallback_slug );
 		if ( $by_path && 'publish' === $by_path->post_status ) {
-			$url = get_permalink( $by_path->ID );
-			$cache[ $cache_key ] = $url;
+			$url                   = get_permalink( $by_path->ID );
+			$cache[ $cache_key ]   = $url;
+			$stored[ $cache_key ]  = $url;
+			set_transient( 'vv_page_urls_v1', $stored, HOUR_IN_SECONDS );
 			return $url;
 		}
 	}
@@ -88,7 +166,9 @@ function vanaveda_get_page_url( $template_file, $fallback_slug = '' ) {
 	} else {
 		$url = home_url( '/' );
 	}
-	$cache[ $cache_key ] = $url;
+	$cache[ $cache_key ]  = $url;
+	$stored[ $cache_key ] = $url;
+	set_transient( 'vv_page_urls_v1', $stored, HOUR_IN_SECONDS );
 	return $url;
 }
 
@@ -867,12 +947,156 @@ function vanaveda_parse_lines( $raw ) {
 }
 
 /**
+ * Invalidate cached product category and combo slug transients and static caches.
+ */
+function vanaveda_clear_category_caches() {
+	delete_transient( 'vv_combo_cat_slug_v1' );
+	delete_transient( 'vv_prod_cats_v1' );
+	vanaveda_request_cache_gen( 'combo_slug', true );
+	vanaveda_request_cache_gen( 'prod_cats', true );
+}
+
+/**
+ * Invalidate category caches when product_cat terms are assigned or removed.
+ *
+ * @param int    $object_id Object ID.
+ * @param array  $terms     Term IDs.
+ * @param array  $tt_ids    Term taxonomy IDs.
+ * @param string $taxonomy  Taxonomy slug.
+ */
+function vanaveda_maybe_clear_category_caches_on_terms( $object_id, $terms, $tt_ids, $taxonomy ) {
+	if ( 'product_cat' === $taxonomy ) {
+		vanaveda_clear_category_caches();
+	}
+}
+
+/**
+ * Invalidate category caches when a product is saved (non-autosave, non-revision).
+ *
+ * @param int $post_id Post ID.
+ */
+function vanaveda_maybe_clear_category_caches_on_product_save( $post_id ) {
+	if ( ( function_exists( 'wp_is_post_autosave' ) && wp_is_post_autosave( $post_id ) ) || ( function_exists( 'wp_is_post_revision' ) && wp_is_post_revision( $post_id ) ) ) {
+		return;
+	}
+	vanaveda_clear_category_caches();
+}
+
+/**
+ * Invalidate category caches when a product or variation is deleted, trashed, or restored.
+ *
+ * @param int $post_id Post ID.
+ */
+function vanaveda_maybe_clear_category_caches_on_product_event( $post_id ) {
+	if ( in_array( get_post_type( $post_id ), array( 'product', 'product_variation' ), true ) ) {
+		vanaveda_clear_category_caches();
+	}
+}
+
+add_action( 'created_product_cat', 'vanaveda_clear_category_caches' );
+add_action( 'edited_product_cat', 'vanaveda_clear_category_caches' );
+add_action( 'delete_product_cat', 'vanaveda_clear_category_caches' );
+add_action( 'set_object_terms', 'vanaveda_maybe_clear_category_caches_on_terms', 10, 4 );
+add_action( 'save_post_product', 'vanaveda_maybe_clear_category_caches_on_product_save' );
+add_action( 'before_delete_post', 'vanaveda_maybe_clear_category_caches_on_product_event' );
+add_action( 'trashed_post', 'vanaveda_maybe_clear_category_caches_on_product_event' );
+add_action( 'untrashed_post', 'vanaveda_maybe_clear_category_caches_on_product_event' );
+add_action( 'woocommerce_update_product', 'vanaveda_clear_category_caches' );
+add_action( 'woocommerce_product_set_stock', 'vanaveda_clear_category_caches' );
+add_action( 'woocommerce_variation_set_stock', 'vanaveda_clear_category_caches' );
+add_action( 'customize_save_after', 'vanaveda_clear_category_caches' );
+
+/**
+ * Resolve bundled category image asset URL with request and transient caching.
+ *
+ * @param string $slug Category slug.
+ * @return string
+ */
+function vanaveda_get_category_asset_image_url( $slug ) {
+	static $cache    = array();
+	static $last_gen = -1;
+	$gen             = vanaveda_request_cache_gen( 'cat_asset_imgs' );
+	if ( $gen !== $last_gen ) {
+		$cache    = array();
+		$last_gen = $gen;
+	}
+
+	$safe_slug = sanitize_file_name( (string) $slug );
+	if ( '' === $safe_slug ) {
+		return '';
+	}
+	if ( isset( $cache[ $safe_slug ] ) ) {
+		return $cache[ $safe_slug ];
+	}
+
+	$stored = get_transient( 'vv_cat_asset_imgs_v1' );
+	if ( false !== $stored && ! is_array( $stored ) ) {
+		delete_transient( 'vv_cat_asset_imgs_v1' );
+		$stored = array();
+	} elseif ( ! is_array( $stored ) ) {
+		$stored = array();
+	}
+
+	if ( isset( $stored[ $safe_slug ] ) && is_string( $stored[ $safe_slug ] ) ) {
+		$cache[ $safe_slug ] = $stored[ $safe_slug ];
+		return $cache[ $safe_slug ];
+	}
+
+	$img_rel              = 'assets/images/categories/' . $safe_slug . '.jpg';
+	$img_url              = file_exists( get_template_directory() . '/' . $img_rel ) ? get_template_directory_uri() . '/' . $img_rel : '';
+	$cache[ $safe_slug ]  = $img_url;
+	$stored[ $safe_slug ] = $img_url;
+	set_transient( 'vv_cat_asset_imgs_v1', $stored, HOUR_IN_SECONDS );
+	return $img_url;
+}
+
+/**
  * Get store product categories dynamically (top-level, non-empty).
  */
 function vanaveda_get_product_categories( $limit = 8, $parent = 0 ) {
 	if ( ! taxonomy_exists( 'product_cat' ) ) {
 		return array();
 	}
+
+	static $cache    = array();
+	static $last_gen = -1;
+	$gen             = vanaveda_request_cache_gen( 'prod_cats' );
+	if ( $gen !== $last_gen ) {
+		$cache    = array();
+		$last_gen = $gen;
+	}
+
+	$map_key = (int) $limit . '|' . (int) $parent;
+	if ( isset( $cache[ $map_key ] ) ) {
+		return $cache[ $map_key ];
+	}
+
+	$stored = get_transient( 'vv_prod_cats_v1' );
+	if ( false !== $stored && ! is_array( $stored ) ) {
+		delete_transient( 'vv_prod_cats_v1' );
+		$stored = array();
+	} elseif ( ! is_array( $stored ) ) {
+		$stored = array();
+	}
+
+	if ( isset( $stored[ $map_key ] ) ) {
+		$valid = is_array( $stored[ $map_key ] );
+		if ( $valid ) {
+			foreach ( $stored[ $map_key ] as $cached_term ) {
+				if ( ! ( $cached_term instanceof WP_Term ) ) {
+					$valid = false;
+					break;
+				}
+			}
+		}
+		if ( $valid ) {
+			$cache[ $map_key ] = $stored[ $map_key ];
+			return $cache[ $map_key ];
+		}
+		delete_transient( 'vv_prod_cats_v1' );
+		$stored = array();
+	}
+
 	$terms = get_terms(
 		array(
 			'taxonomy'   => 'product_cat',
@@ -886,8 +1110,8 @@ function vanaveda_get_product_categories( $limit = 8, $parent = 0 ) {
 	if ( is_wp_error( $terms ) ) {
 		return array();
 	}
-	$uncat = get_term_by( 'slug', 'uncategorized', 'product_cat' );
-	return array_values(
+	$uncat  = get_term_by( 'slug', 'uncategorized', 'product_cat' );
+	$result = array_values(
 		array_filter(
 			$terms,
 			static function ( $term ) use ( $uncat ) {
@@ -901,6 +1125,11 @@ function vanaveda_get_product_categories( $limit = 8, $parent = 0 ) {
 			}
 		)
 	);
+
+	$cache[ $map_key ]  = $result;
+	$stored[ $map_key ] = $result;
+	set_transient( 'vv_prod_cats_v1', $stored, HOUR_IN_SECONDS );
+	return $result;
 }
 
 /**
@@ -1240,14 +1469,36 @@ function vanaveda_get_press_links() {
  * Resolve the combo-deals product category slug from Customizer.
  */
 function vanaveda_get_combo_category_slug() {
-	$slug = trim( (string) vanaveda_setting( 'combos_category', '' ) );
+	static $cached_slug = null;
+	static $last_gen    = -1;
+	$gen                = vanaveda_request_cache_gen( 'combo_slug' );
+	if ( $gen !== $last_gen ) {
+		$cached_slug = null;
+		$last_gen    = $gen;
+	}
+
+	if ( null !== $cached_slug ) {
+		return $cached_slug;
+	}
+
+	$stored = get_transient( 'vv_combo_cat_slug_v1' );
+	if ( is_string( $stored ) ) {
+		$cached_slug = $stored;
+		return $cached_slug;
+	}
+	if ( false !== $stored ) {
+		delete_transient( 'vv_combo_cat_slug_v1' );
+	}
+
+	$resolved = '';
+	$slug     = trim( (string) vanaveda_setting( 'combos_category', '' ) );
 	if ( '' !== $slug && taxonomy_exists( 'product_cat' ) ) {
 		$term = get_term_by( 'slug', $slug, 'product_cat' );
 		if ( $term && ! is_wp_error( $term ) ) {
-			return $slug;
+			$resolved = $slug;
 		}
 	}
-	if ( taxonomy_exists( 'product_cat' ) ) {
+	if ( '' === $resolved && taxonomy_exists( 'product_cat' ) ) {
 		$terms = get_terms(
 			array(
 				'taxonomy'   => 'product_cat',
@@ -1255,11 +1506,17 @@ function vanaveda_get_combo_category_slug() {
 				'search'     => 'combo',
 			)
 		);
-		if ( ! is_wp_error( $terms ) && ! empty( $terms ) ) {
-			return $terms[0]->slug;
+		if ( is_wp_error( $terms ) ) {
+			return '';
+		}
+		if ( ! empty( $terms ) ) {
+			$resolved = $terms[0]->slug;
 		}
 	}
-	return '';
+
+	$cached_slug = $resolved;
+	set_transient( 'vv_combo_cat_slug_v1', $resolved, HOUR_IN_SECONDS );
+	return $resolved;
 }
 
 /**
@@ -1272,6 +1529,85 @@ function vanaveda_get_page_link_if_exists( $slug ) {
 	}
 	return '';
 }
+
+/**
+ * Invalidate cached store stats transient.
+ */
+function vanaveda_clear_store_stats_cache() {
+	delete_transient( 'vv_store_stats_v1' );
+}
+
+/**
+ * Invalidate store stats cache when a product review comment changes.
+ *
+ * @param int $comment_id Comment ID.
+ */
+function vanaveda_maybe_clear_store_stats_on_comment( $comment_id ) {
+	$comment = get_comment( $comment_id );
+	if ( ! $comment ) {
+		return;
+	}
+	if ( ( '' === $comment->comment_type || 'review' === $comment->comment_type ) && 'product' === get_post_type( (int) $comment->comment_post_ID ) ) {
+		vanaveda_clear_store_stats_cache();
+	}
+}
+
+/**
+ * Invalidate store stats cache when product review rating metadata changes.
+ *
+ * @param int|array $meta_id    Meta ID or array of meta IDs.
+ * @param int       $comment_id Comment ID.
+ * @param string    $meta_key   Meta key.
+ */
+function vanaveda_maybe_clear_store_stats_on_comment_meta( $meta_id, $comment_id, $meta_key ) {
+	if ( 'rating' !== $meta_key ) {
+		return;
+	}
+	$comment = get_comment( $comment_id );
+	if ( ! $comment ) {
+		return;
+	}
+	if ( 'review' === $comment->comment_type && 'product' === get_post_type( (int) $comment->comment_post_ID ) ) {
+		vanaveda_clear_store_stats_cache();
+	}
+}
+
+/**
+ * Invalidate store stats cache when a product is saved (non-autosave, non-revision).
+ *
+ * @param int $post_id Post ID.
+ */
+function vanaveda_maybe_clear_store_stats_on_product_save( $post_id ) {
+	if ( ( function_exists( 'wp_is_post_autosave' ) && wp_is_post_autosave( $post_id ) ) || ( function_exists( 'wp_is_post_revision' ) && wp_is_post_revision( $post_id ) ) ) {
+		return;
+	}
+	vanaveda_clear_store_stats_cache();
+}
+
+/**
+ * Invalidate store stats cache when a product is deleted, trashed, or restored.
+ *
+ * @param int $post_id Post ID.
+ */
+function vanaveda_maybe_clear_store_stats_on_product_event( $post_id ) {
+	if ( 'product' === get_post_type( $post_id ) ) {
+		vanaveda_clear_store_stats_cache();
+	}
+}
+
+add_action( 'comment_post', 'vanaveda_maybe_clear_store_stats_on_comment' );
+add_action( 'edit_comment', 'vanaveda_maybe_clear_store_stats_on_comment' );
+add_action( 'wp_set_comment_status', 'vanaveda_maybe_clear_store_stats_on_comment' );
+add_action( 'delete_comment', 'vanaveda_maybe_clear_store_stats_on_comment' );
+add_action( 'trashed_comment', 'vanaveda_maybe_clear_store_stats_on_comment' );
+add_action( 'untrashed_comment', 'vanaveda_maybe_clear_store_stats_on_comment' );
+add_action( 'added_comment_meta', 'vanaveda_maybe_clear_store_stats_on_comment_meta', 10, 3 );
+add_action( 'updated_comment_meta', 'vanaveda_maybe_clear_store_stats_on_comment_meta', 10, 3 );
+add_action( 'deleted_comment_meta', 'vanaveda_maybe_clear_store_stats_on_comment_meta', 10, 3 );
+add_action( 'save_post_product', 'vanaveda_maybe_clear_store_stats_on_product_save' );
+add_action( 'before_delete_post', 'vanaveda_maybe_clear_store_stats_on_product_event' );
+add_action( 'trashed_post', 'vanaveda_maybe_clear_store_stats_on_product_event' );
+add_action( 'untrashed_post', 'vanaveda_maybe_clear_store_stats_on_product_event' );
 
 /**
  * Store stats computed live from WooCommerce data (no fixed numbers).
@@ -1288,43 +1624,81 @@ function vanaveda_get_store_stats() {
 		return $stats;
 	}
 
-	$stats['products'] = (int) wp_count_posts( 'product' )->publish;
-
-	$comments = get_comments(
-		array(
-			'status'    => 'approve',
-			'post_type' => 'product',
-			'type'      => 'review',
-			'count'     => true,
-		)
-	);
-	$stats['reviews'] = (int) $comments;
-
-	$rating = get_comments(
-		array(
-			'status'    => 'approve',
-			'post_type' => 'product',
-			'type'      => 'review',
-			'fields'    => 'ids',
-		)
-	);
-
-	if ( ! empty( $rating ) ) {
-		$sum = 0;
-		$num = 0;
-		foreach ( $rating as $review_id ) {
-			$r = (int) get_comment_meta( $review_id, 'rating', true );
-			if ( $r > 0 ) {
-				$sum += $r;
-				$num++;
-			}
-		}
-		if ( $num > 0 ) {
-			$stats['avg_rating']   = round( $sum / $num, 1 );
-			$stats['rating_count'] = $num;
-		}
+	$cached = get_transient( 'vv_store_stats_v1' );
+	if (
+		is_array( $cached )
+		&& isset( $cached['products'], $cached['reviews'], $cached['avg_rating'], $cached['rating_count'] )
+		&& is_numeric( $cached['products'] )
+		&& is_numeric( $cached['reviews'] )
+		&& is_numeric( $cached['avg_rating'] )
+		&& is_numeric( $cached['rating_count'] )
+	) {
+		return array(
+			'products'     => (int) $cached['products'],
+			'reviews'      => (int) $cached['reviews'],
+			'avg_rating'   => round( (float) $cached['avg_rating'], 1 ),
+			'rating_count' => (int) $cached['rating_count'],
+		);
+	}
+	if ( false !== $cached ) {
+		delete_transient( 'vv_store_stats_v1' );
 	}
 
+	$count_obj         = wp_count_posts( 'product' );
+	$stats['products'] = ( $count_obj && isset( $count_obj->publish ) ) ? (int) $count_obj->publish : 0;
+
+	global $wpdb;
+	if ( ! isset( $wpdb ) || ! is_object( $wpdb ) ) {
+		return $stats;
+	}
+
+	$wpdb->last_error = '';
+	$sql              = $wpdb->prepare(
+		"SELECT
+			COUNT(*) AS review_count,
+			COUNT(CASE WHEN rating_val > 0 THEN 1 END) AS rating_count,
+			COALESCE(SUM(CASE WHEN rating_val > 0 THEN rating_val ELSE 0 END), 0) AS rating_sum
+		FROM (
+			SELECT
+				c.comment_ID,
+				CAST(cm.meta_value AS SIGNED) AS rating_val
+			FROM {$wpdb->comments} c
+			INNER JOIN {$wpdb->posts} p
+				ON p.ID = c.comment_post_ID
+			LEFT JOIN (
+				SELECT comment_id, MIN(meta_id) AS first_meta_id
+				FROM {$wpdb->commentmeta}
+				WHERE meta_key = %s
+				GROUP BY comment_id
+			) first_cm
+				ON first_cm.comment_id = c.comment_ID
+			LEFT JOIN {$wpdb->commentmeta} cm
+				ON cm.meta_id = first_cm.first_meta_id
+			WHERE c.comment_approved = %s
+				AND c.comment_type = %s
+				AND p.post_type = %s
+		) stats_rows",
+		'rating',
+		'1',
+		'review',
+		'product'
+	);
+
+	$row = $wpdb->get_row( $sql );
+	if ( ! is_object( $row ) || '' !== (string) $wpdb->last_error ) {
+		return $stats;
+	}
+
+	$stats['reviews'] = isset( $row->review_count ) ? (int) $row->review_count : 0;
+	$num              = isset( $row->rating_count ) ? (int) $row->rating_count : 0;
+	$sum              = isset( $row->rating_sum ) ? (int) $row->rating_sum : 0;
+
+	if ( $num > 0 ) {
+		$stats['avg_rating']   = round( $sum / $num, 1 );
+		$stats['rating_count'] = $num;
+	}
+
+	set_transient( 'vv_store_stats_v1', $stats, 30 * MINUTE_IN_SECONDS );
 	return $stats;
 }
 

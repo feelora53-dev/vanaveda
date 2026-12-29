@@ -31,6 +31,7 @@ if ( '' === $announcement ) {
 
 /* Dynamic mega-menu items from WooCommerce product categories. */
 $mega_cats    = vanaveda_get_product_categories( 6 );
+$combo_slug   = vanaveda_get_combo_category_slug();
 $mega_palette = array(
 	array( '#E7F0E2', '#305724' ),
 	array( '#F5F0E8', '#8B7A2E' ),
@@ -45,21 +46,24 @@ foreach ( $mega_cats as $idx => $term ) {
 	if ( is_wp_error( $link ) ) {
 		continue;
 	}
-	$palette      = $mega_palette[ $idx % count( $mega_palette ) ];
-	$img_rel      = 'assets/images/categories/' . sanitize_file_name( $term->slug ) . '.jpg';
-	$img_url      = file_exists( get_template_directory() . '/' . $img_rel ) ? get_template_directory_uri() . '/' . $img_rel : '';
+	$palette = $mega_palette[ $idx % count( $mega_palette ) ];
+	if ( function_exists( 'vanaveda_get_category_asset_image_url' ) ) {
+		$img_url = vanaveda_get_category_asset_image_url( $term->slug );
+	} else {
+		$img_rel = 'assets/images/categories/' . sanitize_file_name( $term->slug ) . '.jpg';
+		$img_url = file_exists( get_template_directory() . '/' . $img_rel ) ? get_template_directory_uri() . '/' . $img_rel : '';
+	}
 	$mega_items[] = array(
 		'label' => $term->name,
 		'count' => (int) $term->count,
 		'icon'  => $idx % 2 === 0 ? 'eco' : 'spa',
 		'image' => $img_url,
-		'offer' => ( $term->slug === vanaveda_get_combo_category_slug() ),
+		'offer' => ( $term->slug === $combo_slug ),
 		'tint'  => $palette[0],
 		'color' => $palette[1],
 		'url'   => $link,
 	);
 }
-$combo_slug = vanaveda_get_combo_category_slug();
 $offers_url  = vanaveda_get_page_url( 'page-templates/template-offers.php', 'offers' );
 $total_products = post_type_exists( 'product' ) ? (int) wp_count_posts( 'product' )->publish : 0;
 $drawer_links = array(
