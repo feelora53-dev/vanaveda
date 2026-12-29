@@ -267,6 +267,12 @@
 
   // Coupon Apply
   if (couponBtn && couponIn) {
+    function showCouponErr(msg) {
+      if (!couponMsg) return;
+      couponMsg.hidden = false;
+      couponMsg.textContent = msg;
+      couponMsg.classList.add('is-err');
+    }
     couponBtn.addEventListener('click', function () {
       var code = couponIn.value.trim();
       couponBtn.disabled = true;
@@ -280,8 +286,14 @@
             couponMsg.textContent = state.message || '';
             couponMsg.classList.toggle('is-err', !state.ok);
           }
+        } else {
+          var errMsg = (res && res.data && typeof res.data.message === 'string' && res.data.message) ? res.data.message : ((cfg.i18n && cfg.i18n.errorGeneric) || 'Unable to apply coupon right now. Please try again.');
+          showCouponErr(errMsg);
         }
-      }).catch(function () { couponBtn.disabled = false; });
+      }).catch(function () {
+        couponBtn.disabled = false;
+        showCouponErr((cfg.i18n && cfg.i18n.errorGeneric) || 'Unable to apply coupon right now. Please try again.');
+      });
     });
   }
 

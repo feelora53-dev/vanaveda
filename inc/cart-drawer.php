@@ -185,6 +185,10 @@ function vanaveda_ajax_cart_drawer_action() {
 			$cart->remove_cart_item( $item_key );
 		}
 	} elseif ( 'coupon' === $op ) {
+		if ( ! function_exists( 'vanaveda_enforce_rate_limit' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Coupon validation is temporarily unavailable. Please try again shortly.', 'vanaveda' ) ), 503 );
+		}
+		vanaveda_enforce_rate_limit( 'cd_coupon', 15, 5 * MINUTE_IN_SECONDS );
 		wc_clear_notices();
 		if ( '' === $coupon_code ) {
 			$coupon_ok = false;

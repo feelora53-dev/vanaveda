@@ -120,10 +120,17 @@ add_action( 'wp_ajax_vanaveda_cm_coupon', 'vanaveda_ajax_cm_coupon' );
 add_action( 'wp_ajax_nopriv_vanaveda_cm_coupon', 'vanaveda_ajax_cm_coupon' );
 function vanaveda_ajax_cm_coupon() {
 	check_ajax_referer( 'vanaveda_ajax_nonce', 'nonce' );
+	$op = isset( $_POST['op'] ) ? sanitize_key( wp_unslash( $_POST['op'] ) ) : 'apply';
+	if ( 'remove' !== $op ) {
+		if ( ! function_exists( 'vanaveda_enforce_rate_limit' ) ) {
+			wp_send_json_error( array( 'message' => __( 'Coupon validation is temporarily unavailable. Please try again shortly.', 'vanaveda' ) ), 503 );
+		}
+		vanaveda_enforce_rate_limit( 'cm_coupon', 15, 5 * MINUTE_IN_SECONDS );
+	}
+
 	if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
 		wp_send_json_error( array( 'message' => __( 'Cart unavailable.', 'vanaveda' ) ), 400 );
 	}
-	$op   = isset( $_POST['op'] ) ? sanitize_key( wp_unslash( $_POST['op'] ) ) : 'apply';
 	$code = isset( $_POST['code'] ) ? wc_format_coupon_code( wp_unslash( $_POST['code'] ) ) : '';
 	wc_clear_notices();
 	$ok  = true;
