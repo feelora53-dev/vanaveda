@@ -888,7 +888,7 @@ function vanaveda_ajax_ai_chat() {
 	$api_key  = function_exists( 'vanaveda_setting' ) ? trim( (string) vanaveda_setting( 'ai_gemini_api_key', '' ) ) : '';
 	$ai_error = '';
 
-	if ( '' !== $api_key ) {
+	if ( is_user_logged_in() && '' !== $api_key ) {
 		$ai_res = vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_key );
 		if ( is_array( $ai_res ) && empty( $ai_res['_error'] ) ) {
 			$ai_res = vanaveda_ai_execute_action( $ai_res, $catalog );
@@ -971,6 +971,36 @@ function vanaveda_ajax_ai_chat() {
 				);
 			}
 		}
+	}
+
+	if ( preg_match( '/(explain\s*(this\s*)?page|page\s*(samjha|explain)|walk\s*through|tour)/i', $q_low ) ) {
+		wp_send_json_success(
+			array(
+				'reply'           => 'Chaliye, main aapko is page ke har section ke baare mein step-by-step samjhata hoon!',
+				'products'        => array(),
+				'suggestBooking'  => false,
+				'suggestWhatsapp' => false,
+				'action'          => array( 'type' => 'page_tour' ),
+				'source'          => 'fallback',
+				'hasKey'          => ( '' !== $api_key ),
+				'aiStatus'        => $ai_error,
+			)
+		);
+	}
+
+	if ( ! is_user_logged_in() && preg_match( '/\b(login|log\s*in|sign\s*in|register|sign\s*up)\b/i', $q_low ) ) {
+		wp_send_json_success(
+			array(
+				'reply'           => 'Chaliye, main aapko Mobile OTP Login khol deta hoon!',
+				'products'        => array(),
+				'suggestBooking'  => false,
+				'suggestWhatsapp' => false,
+				'action'          => array( 'type' => 'start_auth' ),
+				'source'          => 'fallback',
+				'hasKey'          => ( '' !== $api_key ),
+				'aiStatus'        => $ai_error,
+			)
+		);
 	}
 
 	if ( preg_match( '/^(hi|hii+|hello|helo|hey|namaste|namaskar)\b/i', trim( $query ) ) ) {
@@ -1376,7 +1406,7 @@ function vanaveda_ajax_ai_explain_sections() {
 	}
 
 	$api_key = function_exists( 'vanaveda_setting' ) ? trim( (string) vanaveda_setting( 'ai_gemini_api_key', '' ) ) : '';
-	if ( '' !== $api_key ) {
+	if ( is_user_logged_in() && '' !== $api_key ) {
 		$prompt = "You are {$brand}'s friendly Hinglish guide. Explain each website section below in simple, easy-to-understand Hinglish (1-2 short sentences each) so someone who doesn't know English can easily understand what that section shows. Never mention tech/coding/WordPress.\n"
 			. 'Sections JSON: ' . wp_json_encode( $clean ) . "\n"
 			. 'Return ONLY valid JSON: {"summaries":[{"index":0,"summary":"..."}]}';
