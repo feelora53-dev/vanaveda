@@ -888,6 +888,78 @@ function vanaveda_ajax_ai_chat() {
 
 	$matches = vanaveda_ai_match_products( $query, $catalog, $page_ctx );
 
+	if ( preg_match( '/(open|khol|khole|kholo|jao|chalo|chal|dikha|dikhao|le\s*(?:ke\s*)?ja|bhej|visit|go\s*to)/i', $q_low ) ) {
+		$page_nav_map = array(
+			'/(about|hamare\s*baare|company)/i'                => array(
+				function_exists( 'vanaveda_get_page_url' ) ? vanaveda_get_page_url( 'page-templates/template-about.php', 'about-us' ) : home_url( '/about-us/' ),
+				'Chaliye, main aapko About Us page par le chalta hoon!',
+			),
+			'/(contact|sampark)/i'                             => array(
+				function_exists( 'vanaveda_get_page_url' ) ? vanaveda_get_page_url( 'page-templates/template-contact.php', 'contact-us' ) : home_url( '/contact-us/' ),
+				'Chaliye, main aapko Contact Us page par le chalta hoon!',
+			),
+			'/(faq|sawal|question)/i'                          => array(
+				function_exists( 'vanaveda_get_page_url' ) ? vanaveda_get_page_url( 'page-templates/template-faq.php', 'faq' ) : home_url( '/faq/' ),
+				'Chaliye, aapko FAQs page par le chalta hoon!',
+			),
+			'/(offer|discount|deal)/i'                         => array(
+				function_exists( 'vanaveda_get_page_url' ) ? vanaveda_get_page_url( 'page-templates/template-offers.php', 'offers' ) : home_url( '/offers/' ),
+				'Chaliye, aapko Offers & Deals page par le chalta hoon!',
+			),
+			'/(track\s*order|order\s*track)/i'                 => array(
+				function_exists( 'vanaveda_get_page_url' ) ? vanaveda_get_page_url( 'page-templates/template-track-order.php', 'track-order' ) : home_url( '/track-order/' ),
+				'Chaliye, Track Order page khol raha hoon!',
+			),
+			'/(wishlist|saved)/i'                              => array(
+				function_exists( 'vanaveda_get_page_url' ) ? vanaveda_get_page_url( 'page-templates/template-wishlist.php', 'wishlist' ) : home_url( '/wishlist/' ),
+				'Chaliye, aapki Wishlist khol raha hoon!',
+			),
+			'/(appointment|vaidya|consult)/i'                  => array(
+				function_exists( 'vanaveda_book_appointment_url' ) ? vanaveda_book_appointment_url() : home_url( '/book-appointment/' ),
+				'Chaliye, Free Vaidya Consultation page khol raha hoon!',
+			),
+			'/(cart|bag|tokri)/i'                              => array(
+				function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : home_url( '/cart/' ),
+				'Chaliye, aapka Shopping Cart khol raha hoon!',
+			),
+			'/(checkout|payment\s*page)/i'                     => array(
+				function_exists( 'wc_get_checkout_url' ) ? wc_get_checkout_url() : home_url( '/checkout/' ),
+				'Chaliye, Checkout page par le chalta hoon!',
+			),
+			'/(my\s*account|account|profile)/i'                => array(
+				function_exists( 'vanaveda_account_url' ) ? vanaveda_account_url() : home_url( '/my-account/' ),
+				'Chaliye, aapka Account page khol raha hoon!',
+			),
+			'/(shop|store|all\s*product|saare\s*product)/i'    => array(
+				function_exists( 'vanaveda_shop_url' ) ? vanaveda_shop_url() : home_url( '/shop/' ),
+				'Chaliye, Shop page par le chalta hoon!',
+			),
+			'/(home\s*page|main\s*page)/i'                     => array(
+				home_url( '/' ),
+				'Chaliye, Home page par le chalta hoon!',
+			),
+		);
+		foreach ( $page_nav_map as $pat => $nav_info ) {
+			if ( preg_match( $pat, $q_low ) && ! empty( $nav_info[0] ) ) {
+				wp_send_json_success(
+					array(
+						'reply'           => $nav_info[1],
+						'products'        => array(),
+						'suggestBooking'  => false,
+						'suggestWhatsapp' => false,
+						'action'          => array(
+							'type' => 'navigate',
+							'url'  => esc_url_raw( $nav_info[0] ),
+						),
+						'source'          => 'fallback',
+						'hasKey'          => ( '' !== $api_key ),
+						'aiStatus'        => $ai_error,
+					)
+				);
+			}
+		}
+	}
+
 	if ( preg_match( '/^(hi|hii+|hello|helo|hey|namaste|namaskar)\b/i', trim( $query ) ) ) {
 		$resp_data = array(
 			'reply'           => 'Namaste! Main aapka Namo Ayurveda Vaidya Assistant hoon. Bataiye aapko kis health concern (joint pain, digestion/gas, women’s wellness, immunity) ya product ke baare me jaankari chahiye?',
