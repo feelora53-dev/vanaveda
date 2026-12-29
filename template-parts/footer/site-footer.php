@@ -170,10 +170,10 @@ $combo_slug    = function_exists( 'vanaveda_get_combo_category_slug' ) ? vanaved
 					$pay_base  = get_template_directory_uri() . '/assets/images/payments/';
 					$pay_dir   = get_template_directory() . '/assets/images/payments/';
 					$pay_logos = array(
-						'upi.png'        => array( 'UPI', 56, 16 ),
-						'visa.png'       => array( 'Visa', 44, 15 ),
-						'mastercard.png' => array( 'Mastercard', 24, 18 ),
-						'rupay.png'      => array( 'RuPay', 28, 18 ),
+						'upi.webp'        => array( 'UPI', 56, 16 ),
+						'visa.webp'       => array( 'Visa', 44, 15 ),
+						'mastercard.webp' => array( 'Mastercard', 24, 18 ),
+						'rupay.webp'      => array( 'RuPay', 28, 18 ),
 					);
 					foreach ( $pay_logos as $pay_file => $pay_meta ) :
 						$pay_mtime = file_exists( $pay_dir . $pay_file ) ? (string) filemtime( $pay_dir . $pay_file ) : VANAVEDA_VERSION;

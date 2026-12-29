@@ -8,7 +8,7 @@
 defined( 'ABSPATH' ) || exit;
 
 $img_base    = trailingslashit( VANAVEDA_URI ) . 'assets/images/';
-$avatar_url  = file_exists( VANAVEDA_DIR . '/assets/images/vaidya-female-sm.webp' ) ? $img_base . 'vaidya-female-sm.webp' : $img_base . 'vaidya-female.jpg';
+$avatar_url  = file_exists( VANAVEDA_DIR . '/assets/images/vaidya-female-sm.webp' ) ? $img_base . 'vaidya-female-sm.webp' : $img_base . 'vaidya-female.webp';
 $consult_url = function_exists( 'vanaveda_book_appointment_url' ) ? vanaveda_book_appointment_url() : home_url( '/book-appointment/' );
 $shop_url    = function_exists( 'vanaveda_shop_url' ) ? vanaveda_shop_url() : home_url( '/shop/' );
 $track_url   = home_url( '/track-order/' );
@@ -198,23 +198,23 @@ $ai_config = array(
 					</button>
 				<?php endif; ?>
 				<button type="button" class="vv-ai-chip" data-ai-prompt="Joint &amp; Knee Pain">
-					<img src="<?php echo esc_url( $img_base . 'categories/pain-relief.jpg' ); ?>" alt="" class="vv-ai-chip-img" width="22" height="22">
+					<img src="<?php echo esc_url( $img_base . 'categories/pain-relief.webp' ); ?>" alt="" class="vv-ai-chip-img" width="22" height="22">
 					<span><?php esc_html_e( 'Joint & Knee Pain', 'vanaveda' ); ?></span>
 				</button>
 				<button type="button" class="vv-ai-chip" data-ai-prompt="Digestion, Gas &amp; Acidity">
-					<img src="<?php echo esc_url( $img_base . 'categories/digestive-wellness.jpg' ); ?>" alt="" class="vv-ai-chip-img" width="22" height="22">
+					<img src="<?php echo esc_url( $img_base . 'categories/digestive-wellness.webp' ); ?>" alt="" class="vv-ai-chip-img" width="22" height="22">
 					<span><?php esc_html_e( 'Digestion & Gas', 'vanaveda' ); ?></span>
 				</button>
 				<button type="button" class="vv-ai-chip" data-ai-prompt="Women's Wellness &amp; Balance">
-					<img src="<?php echo esc_url( $img_base . 'categories/womens-wellness.jpg' ); ?>" alt="" class="vv-ai-chip-img" width="22" height="22">
+					<img src="<?php echo esc_url( $img_base . 'categories/womens-wellness.webp' ); ?>" alt="" class="vv-ai-chip-img" width="22" height="22">
 					<span><?php esc_html_e( 'Women’s Wellness', 'vanaveda' ); ?></span>
 				</button>
 				<button type="button" class="vv-ai-chip" data-ai-prompt="Daily Immunity &amp; Combos">
-					<img src="<?php echo esc_url( $img_base . 'categories/combos.jpg' ); ?>" alt="" class="vv-ai-chip-img" width="22" height="22">
+					<img src="<?php echo esc_url( $img_base . 'categories/combos.webp' ); ?>" alt="" class="vv-ai-chip-img" width="22" height="22">
 					<span><?php esc_html_e( 'Immunity & Combos', 'vanaveda' ); ?></span>
 				</button>
 				<button type="button" class="vv-ai-chip" data-ai-prompt="Book Free Vaidya Consultation">
-					<img src="<?php echo esc_url( $img_base . 'vaidya-male.jpg' ); ?>" alt="" class="vv-ai-chip-img" width="22" height="22">
+					<img src="<?php echo esc_url( $img_base . 'vaidya-male.webp' ); ?>" alt="" class="vv-ai-chip-img" width="22" height="22">
 					<span><?php esc_html_e( 'Book Free Vaidya Call', 'vanaveda' ); ?></span>
 				</button>
 				<button type="button" class="vv-ai-chip vv-ai-chip-auth" data-ai-orders>

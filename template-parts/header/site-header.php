@@ -50,7 +50,7 @@ foreach ( $mega_cats as $idx => $term ) {
 	if ( function_exists( 'vanaveda_get_category_asset_image_url' ) ) {
 		$img_url = vanaveda_get_category_asset_image_url( $term->slug );
 	} else {
-		$img_rel = 'assets/images/categories/' . sanitize_file_name( $term->slug ) . '.jpg';
+		$img_rel = 'assets/images/categories/' . sanitize_file_name( $term->slug ) . '.webp';
 		$img_url = file_exists( get_template_directory() . '/' . $img_rel ) ? get_template_directory_uri() . '/' . $img_rel : '';
 	}
 	$mega_items[] = array(
@@ -226,7 +226,7 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 						</span>
 					<?php else : ?>
 						<span class="w-11 h-11 rounded-xl overflow-hidden shrink-0">
-							<img src="<?php echo esc_url( get_template_directory_uri() . '/assets/images/categories/general-wellness.jpg' ); ?>" alt="" width="44" height="44" loading="lazy" class="w-full h-full object-cover">
+							<img src="<?php echo esc_url( get_template_directory_uri() . '/assets/images/categories/general-wellness.webp' ); ?>" alt="" width="44" height="44" loading="lazy" class="w-full h-full object-cover">
 						</span>
 					<?php endif; ?>
 					<div class="flex flex-col">

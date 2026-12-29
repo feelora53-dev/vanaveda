@@ -254,10 +254,10 @@ function vanaveda_blog_thumbnail_url( $post_id, $size = 'vanaveda-article' ) {
 	if ( ! $thumb ) {
 		$slug           = get_post_field( 'post_name', $post_id );
 		$blog_thumb_map = array(
-			'kabjkaatu-churn-benefits-daily-digestion'   => 'kabjkaatu-churn-digestion.jpg',
-			'zero-pain-oil-how-to-use-joint-muscle-pain' => 'zero-pain-oil-guide.jpg',
-			'she-feel-capsule-womens-wellness-guide'     => 'she-feel-capsule-womens-wellness.jpg',
-			'why-morning-routine-matters-in-ayurveda'    => 'ayurvedic-morning-routine.jpg',
+			'kabjkaatu-churn-benefits-daily-digestion'   => 'kabjkaatu-churn-digestion.webp',
+			'zero-pain-oil-how-to-use-joint-muscle-pain' => 'zero-pain-oil-guide.webp',
+			'she-feel-capsule-womens-wellness-guide'     => 'she-feel-capsule-womens-wellness.webp',
+			'why-morning-routine-matters-in-ayurveda'    => 'ayurvedic-morning-routine.webp',
 		);
 		if ( isset( $blog_thumb_map[ $slug ] ) ) {
 			$rel   = '/assets/images/blogs/' . $blog_thumb_map[ $slug ];
@@ -1042,7 +1042,7 @@ function vanaveda_get_category_asset_image_url( $slug ) {
 		return $cache[ $safe_slug ];
 	}
 
-	$img_rel              = 'assets/images/categories/' . $safe_slug . '.jpg';
+	$img_rel              = 'assets/images/categories/' . $safe_slug . '.webp';
 	$img_url              = file_exists( get_template_directory() . '/' . $img_rel ) ? get_template_directory_uri() . '/' . $img_rel : '';
 	$cache[ $safe_slug ]  = $img_url;
 	$stored[ $safe_slug ] = $img_url;
@@ -2007,7 +2007,7 @@ function vanaveda_get_homepage_grids( $categories, $concern_cats, $combo_slug, $
 	foreach ( (array) $categories as $cat ) {
 		$cat_img = vanaveda_term_image_url( $cat, 'woocommerce_thumbnail' );
 		if ( ! $cat_img ) {
-			$cat_rel = 'assets/images/categories/' . sanitize_file_name( $cat->slug ) . '.jpg';
+			$cat_rel = 'assets/images/categories/' . sanitize_file_name( $cat->slug ) . '.webp';
 			if ( file_exists( get_template_directory() . '/' . $cat_rel ) ) {
 				$cat_img = get_template_directory_uri() . '/' . $cat_rel;
 			}
@@ -2236,11 +2236,11 @@ function vanaveda_get_homepage_testimonials() {
 		$sample_rows = vanaveda_parse_lines( $t_sample );
 		if ( empty( $sample_rows ) ) {
 			$sample_rows = array(
-				array( 'Priya Sharma', 'She-Feel Capsule', '5', 'I used She-Feel Capsule for two months as guided. The results are gentle and visible. Happy with the quality and quick delivery.', 'priya-sharma.jpg' ),
-				array( 'Rakesh Verma', 'Zero Pain Oil', '5', 'After long hours of driving my knee pain was daily. Regular massage with Zero Pain Oil gave real relief. Packaging was sealed and neat.', 'rakesh-verma.jpg' ),
-				array( 'Neha Gupta', 'She-Feel Combo (Ointment & Oil)', '5', 'The She-Feel combo is easy to use and came well packed. I have been following it for six weeks and I am happy with the results and guidance.', 'neha-gupta.jpg' ),
-				array( 'Sunita Devi', 'Kabjkaatu Churn', '4', 'Kabjkaatu Churn helped my digestion and morning routine. Taste is herbal but easy to take with warm water.', 'sunita-devi.jpg' ),
-				array( 'Amit Kumar', 'Zero Pain Capsule', '5', 'Ordered Zero Pain Capsule for my father. He felt better within a few weeks. Support team also guided dosage on WhatsApp.', 'amit-kumar.jpg' ),
+				array( 'Priya Sharma', 'She-Feel Capsule', '5', 'I used She-Feel Capsule for two months as guided. The results are gentle and visible. Happy with the quality and quick delivery.', 'priya-sharma.webp' ),
+				array( 'Rakesh Verma', 'Zero Pain Oil', '5', 'After long hours of driving my knee pain was daily. Regular massage with Zero Pain Oil gave real relief. Packaging was sealed and neat.', 'rakesh-verma.webp' ),
+				array( 'Neha Gupta', 'She-Feel Combo (Ointment & Oil)', '5', 'The She-Feel combo is easy to use and came well packed. I have been following it for six weeks and I am happy with the results and guidance.', 'neha-gupta.webp' ),
+				array( 'Sunita Devi', 'Kabjkaatu Churn', '4', 'Kabjkaatu Churn helped my digestion and morning routine. Taste is herbal but easy to take with warm water.', 'sunita-devi.webp' ),
+				array( 'Amit Kumar', 'Zero Pain Capsule', '5', 'Ordered Zero Pain Capsule for my father. He felt better within a few weeks. Support team also guided dosage on WhatsApp.', 'amit-kumar.webp' ),
 			);
 		}
 		foreach ( array_slice( $sample_rows, 0, 5 ) as $srow ) {

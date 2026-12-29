@@ -43,7 +43,7 @@ $shop_url   = vanaveda_shop_url();
 				}
 				$cat_img = function_exists( 'vanaveda_term_image_url' ) ? vanaveda_term_image_url( $sc, 'woocommerce_thumbnail' ) : '';
 				if ( ! $cat_img ) {
-					$cat_rel = 'assets/images/categories/' . sanitize_file_name( $sc->slug ) . '.jpg';
+					$cat_rel = 'assets/images/categories/' . sanitize_file_name( $sc->slug ) . '.webp';
 					if ( file_exists( get_template_directory() . '/' . $cat_rel ) ) {
 						$cat_img = get_template_directory_uri() . '/' . $cat_rel;
 					}

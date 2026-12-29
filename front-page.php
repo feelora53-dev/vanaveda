@@ -480,7 +480,7 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 						if ( ! $cat_img ) {
 							$cat_img = vanaveda_term_image_url( $cat, 'woocommerce_thumbnail' );
 							if ( ! $cat_img ) {
-								$cat_rel = 'assets/images/categories/' . sanitize_file_name( $cat->slug ) . '.jpg';
+								$cat_rel = 'assets/images/categories/' . sanitize_file_name( $cat->slug ) . '.webp';
 								if ( file_exists( get_template_directory() . '/' . $cat_rel ) ) {
 									$cat_img = get_template_directory_uri() . '/' . $cat_rel;
 								}

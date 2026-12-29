@@ -28,11 +28,11 @@ $time_slots  = array( '10:00 AM', '11:30 AM', '01:00 PM', '03:00 PM', '04:30 PM'
 	$consult_image_1 = trim( (string) vanaveda_setting( 'consult_image_1', '' ) );
 	$consult_image_2 = trim( (string) vanaveda_setting( 'consult_image_2', '' ) );
 	if ( '' === $consult_image_1 ) {
-		$rel_c1          = '/assets/images/consult/consult-banner-1.jpg';
+		$rel_c1          = '/assets/images/consult/consult-banner-1.webp';
 		$consult_image_1 = add_query_arg( 'v', (string) @filemtime( get_template_directory() . $rel_c1 ), get_template_directory_uri() . $rel_c1 );
 	}
 	if ( '' === $consult_image_2 ) {
-		$rel_c2          = '/assets/images/consult/consult-banner-2.jpg';
+		$rel_c2          = '/assets/images/consult/consult-banner-2.webp';
 		$consult_image_2 = add_query_arg( 'v', (string) @filemtime( get_template_directory() . $rel_c2 ), get_template_directory_uri() . $rel_c2 );
 	}
 	$consult_slides[] = array(

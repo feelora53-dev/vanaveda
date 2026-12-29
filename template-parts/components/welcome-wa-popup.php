@@ -13,7 +13,7 @@ $welcome_coupon = trim( (string) vanaveda_setting( 'whatsapp_welcome_coupon', 'N
 if ( '' === $welcome_coupon ) {
 	$welcome_coupon = 'NAMO10';
 }
-$wa_logo = trailingslashit( VANAVEDA_URI ) . 'assets/images/vaidya-female.jpg';
+$wa_logo = trailingslashit( VANAVEDA_URI ) . 'assets/images/vaidya-female.webp';
 ?>
 <div id="vv-wa-welcome-modal" class="vv-wa-modal" hidden role="dialog" aria-modal="true" aria-labelledby="vv-wa-modal-title">
 	<div class="vv-wa-modal-backdrop" data-wa-welcome-close></div>

@@ -95,28 +95,28 @@ $pillars = array(
 		'num'   => '01',
 		'title' => __( 'Pure Botanical Sourcing', 'vanaveda' ),
 		'desc'  => __( 'We source whole roots, barks, leaves, and seeds directly from trusted Indian growers at peak potency — never stale or diluted extracts.', 'vanaveda' ),
-		'img'   => $img_base . 'blogs/zero-pain-oil-guide.jpg',
+		'img'   => $img_base . 'blogs/zero-pain-oil-guide.webp',
 		'alt'   => __( 'Raw Ayurvedic herbs and botanicals', 'vanaveda' ),
 	),
 	array(
 		'num'   => '02',
 		'title' => __( 'Slow & Authentic Preparation', 'vanaveda' ),
 		'desc'  => __( 'Our pain-relief oils and traditional churnas follow classical Taila Pak and Churna Vidhi so active natural compounds stay intact.', 'vanaveda' ),
-		'img'   => $img_base . 'blogs/ayurvedic-morning-routine.jpg',
+		'img'   => $img_base . 'blogs/ayurvedic-morning-routine.webp',
 		'alt'   => __( 'Traditional Ayurvedic oil preparation and application', 'vanaveda' ),
 	),
 	array(
 		'num'   => '03',
 		'title' => __( 'Targeted Daily Formulations', 'vanaveda' ),
 		'desc'  => __( 'Instead of one-size-fits-all mixes, every product is designed for a specific need — joint comfort, gut balance, women’s wellness, or vitality.', 'vanaveda' ),
-		'img'   => $img_base . 'blogs/she-feel-capsule-womens-wellness.jpg',
+		'img'   => $img_base . 'blogs/she-feel-capsule-womens-wellness.webp',
 		'alt'   => __( 'Targeted Ayurvedic wellness herbs', 'vanaveda' ),
 	),
 	array(
 		'num'   => '04',
 		'title' => __( 'Transparent Labels & Guidance', 'vanaveda' ),
 		'desc'  => __( 'Full ingredient disclosure, clear dosage instructions, and free Vaidya support ensure you know exactly what goes into your routine.', 'vanaveda' ),
-		'img'   => $img_base . 'blogs/kabjkaatu-churn-digestion.jpg',
+		'img'   => $img_base . 'blogs/kabjkaatu-churn-digestion.webp',
 		'alt'   => __( 'Daily Ayurvedic capsule routine', 'vanaveda' ),
 	),
 );
@@ -125,25 +125,25 @@ $care_areas = array(
 	array(
 		'title' => __( 'Pain & Joint Care', 'vanaveda' ),
 		'desc'  => __( 'Fast-absorbing oils & capsules for knees, back, neck, and stiffness.', 'vanaveda' ),
-		'img'   => $img_base . 'categories/pain-relief.jpg',
+		'img'   => $img_base . 'categories/pain-relief.webp',
 		'url'   => $cat_url( 'pain-relief' ),
 	),
 	array(
 		'title' => __( 'Digestive Wellness', 'vanaveda' ),
 		'desc'  => __( 'Gentle herbal churnas for acidity, bloating, and daily gut comfort.', 'vanaveda' ),
-		'img'   => $img_base . 'categories/digestive-wellness.jpg',
+		'img'   => $img_base . 'categories/digestive-wellness.webp',
 		'url'   => $cat_url( 'digestive-wellness' ),
 	),
 	array(
 		'title' => __( 'Women’s Wellness', 'vanaveda' ),
 		'desc'  => __( 'Hormonal balance, cycle comfort, and natural daily vitality.', 'vanaveda' ),
-		'img'   => $img_base . 'categories/womens-wellness.jpg',
+		'img'   => $img_base . 'categories/womens-wellness.webp',
 		'url'   => $cat_url( 'womens-wellness' ),
 	),
 	array(
 		'title' => __( 'Value Combos & Kits', 'vanaveda' ),
 		'desc'  => __( 'Curated inside-out routines that save more and work better together.', 'vanaveda' ),
-		'img'   => $img_base . 'categories/combos.jpg',
+		'img'   => $img_base . 'categories/combos.webp',
 		'url'   => $cat_url( 'combos' ),
 	),
 );
@@ -323,14 +323,14 @@ $care_areas = array(
 
 				<div class="grid grid-cols-2 gap-4">
 					<div class="rounded-2xl bg-white/10 border border-white/20 p-4 flex flex-col items-center text-center gap-2.5">
-						<img src="<?php echo esc_url( $img_base . 'vaidya-male.jpg' ); ?>" alt="<?php esc_attr_e( 'Senior Ayurvedic Vaidya', 'vanaveda' ); ?>" class="vv-about-vaidya-avatar" style="object-position: center center;" loading="lazy">
+						<img src="<?php echo esc_url( $img_base . 'vaidya-male.webp' ); ?>" alt="<?php esc_attr_e( 'Senior Ayurvedic Vaidya', 'vanaveda' ); ?>" class="vv-about-vaidya-avatar" style="object-position: center center;" loading="lazy">
 						<div>
 							<p class="font-body font-semibold text-white" style="font-size: 1.125rem; line-height: 1.35;"><?php esc_html_e( 'Vaidya Rajesh Sharma', 'vanaveda' ); ?></p>
 							<p class="font-body text-label-sm text-white/80"><?php esc_html_e( 'Joint & Pain Care', 'vanaveda' ); ?></p>
 						</div>
 					</div>
 					<div class="rounded-2xl bg-white/10 border border-white/20 p-4 flex flex-col items-center text-center gap-2.5">
-						<img src="<?php echo esc_url( $img_base . 'vaidya-female.jpg' ); ?>" alt="<?php esc_attr_e( 'Women Wellness Vaidya', 'vanaveda' ); ?>" class="vv-about-vaidya-avatar" style="object-position: center center;" loading="lazy">
+						<img src="<?php echo esc_url( $img_base . 'vaidya-female.webp' ); ?>" alt="<?php esc_attr_e( 'Women Wellness Vaidya', 'vanaveda' ); ?>" class="vv-about-vaidya-avatar" style="object-position: center center;" loading="lazy">
 						<div>
 							<p class="font-body font-semibold text-white" style="font-size: 1.125rem; line-height: 1.35;"><?php esc_html_e( 'Dr. Ananya Verma', 'vanaveda' ); ?></p>
 							<p class="font-body text-label-sm text-white/80"><?php esc_html_e( 'Women’s & Gut Health', 'vanaveda' ); ?></p>

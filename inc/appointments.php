@@ -321,7 +321,7 @@ function vanaveda_get_specialists() {
 		}
 		if ( ! $photo ) {
 			$is_female = (bool) preg_match( '/\b(meera|ananya|priya|sunita|neha|women|female|dr\.?\s*(?:ms|mrs))\b/i', $p->post_title . ' ' . $role_meta );
-			$rel_img   = $is_female ? '/assets/images/vaidya-female.jpg' : '/assets/images/vaidya-male.jpg';
+			$rel_img   = $is_female ? '/assets/images/vaidya-female.webp' : '/assets/images/vaidya-male.webp';
 			if ( file_exists( get_template_directory() . $rel_img ) ) {
 				$photo = add_query_arg( 'v', (string) filemtime( get_template_directory() . $rel_img ), get_template_directory_uri() . $rel_img );
 			}
