@@ -485,9 +485,22 @@ function vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_ke
 
 	$clean_json = preg_replace( '/^```(?:json)?\s*|\s*```$/m', '', trim( $raw ) );
 	$data       = json_decode( trim( (string) $clean_json ), true );
+	if ( ! is_array( $data ) ) {
+		$first_brace = strpos( (string) $clean_json, '{' );
+		$last_brace  = strrpos( (string) $clean_json, '}' );
+		if ( false !== $first_brace && false !== $last_brace && $last_brace > $first_brace ) {
+			$extracted = substr( (string) $clean_json, $first_brace, $last_brace - $first_brace + 1 );
+			$data      = json_decode( trim( $extracted ), true );
+		}
+	}
 	if ( ! is_array( $data ) || empty( $data['reply'] ) ) {
+		$fallback_text = preg_replace( '/\{[\s\S]*\}\s*$/', '', (string) $clean_json );
+		$fallback_text = trim( (string) $fallback_text );
+		if ( '' === $fallback_text ) {
+			$fallback_text = 'Aapki concern samajhkar exact Ayurvedic formulation aur dosage batane ke liye aap Free Vaidya Consultation book kar sakte hain ya WhatsApp par seedha poochh sakte hain:';
+		}
 		return array(
-			'reply'           => sanitize_textarea_field( wp_strip_all_tags( $raw ) ),
+			'reply'           => sanitize_textarea_field( wp_strip_all_tags( $fallback_text ) ),
 			'products'        => array(),
 			'suggestBooking'  => false,
 			'suggestWhatsapp' => false,
