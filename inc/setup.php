@@ -206,8 +206,10 @@ function vanaveda_rest_send_strict_cors_headers( $served, $result = null, $reque
  * @param string $bucket         Distinct bucket name per AJAX action.
  * @param int    $max_requests   Maximum allowed requests per window.
  * @param int    $window_seconds Window duration in seconds.
+ * @param bool   $return_only    Optional. Return retry-after seconds instead of sending JSON 429.
+ * @return int                   0 when allowed; retry-after seconds (>= 1) when $return_only is true and limited.
  */
-function vanaveda_enforce_rate_limit( $bucket, $max_requests, $window_seconds ) {
+function vanaveda_enforce_rate_limit( $bucket, $max_requests, $window_seconds, $return_only = false ) {
 	$uid = get_current_user_id();
 	if ( $uid > 0 ) {
 		$actor = 'u_' . $uid;
@@ -235,12 +237,15 @@ function vanaveda_enforce_rate_limit( $bucket, $max_requests, $window_seconds ) 
 			),
 			(int) $window_seconds
 		);
-		return;
+		return 0;
 	}
 
 	$count = (int) ( $state['count'] ?? 0 );
 	if ( $count >= (int) $max_requests ) {
 		$retry_after = max( 1, (int) $state['reset'] - $now );
+		if ( $return_only ) {
+			return $retry_after;
+		}
 		wp_send_json_error(
 			array(
 				'message'    => __( 'Too many requests. Please wait a moment and try again.', 'vanaveda' ),
@@ -252,4 +257,5 @@ function vanaveda_enforce_rate_limit( $bucket, $max_requests, $window_seconds ) 
 
 	$state['count'] = $count + 1;
 	set_transient( $key, $state, max( 1, (int) $state['reset'] - $now ) );
+	return 0;
 }

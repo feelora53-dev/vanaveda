@@ -6,22 +6,62 @@
  */
 
 defined( 'ABSPATH' ) || exit;
-get_header();
 
-$order_num  = isset( $_REQUEST['order_id'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['order_id'] ) ) : '';
-$email_val  = isset( $_REQUEST['email'] ) ? sanitize_email( wp_unslash( $_REQUEST['email'] ) ) : '';
-$order      = null;
-$lookup_err = '';
+$order_num   = '';
+$email_val   = '';
+$order       = null;
+$lookup_err  = '';
+$is_post     = ( 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) );
+$is_auth_get = ( ! $is_post && is_user_logged_in() && isset( $_GET['order_id'] ) );
 
-if ( $order_num && $email_val && function_exists( 'wc_get_order' ) ) {
-	$clean_num = ltrim( $order_num, '#' );
-	$candidate = wc_get_order( absint( $clean_num ) );
-	if ( $candidate && 0 === strcasecmp( $candidate->get_billing_email(), $email_val ) ) {
-		$order = $candidate;
+if ( ( $is_post || $is_auth_get ) && function_exists( 'nocache_headers' ) ) {
+	nocache_headers();
+}
+
+if ( $is_post ) {
+	$order_num = isset( $_POST['order_id'] ) ? sanitize_text_field( wp_unslash( $_POST['order_id'] ) ) : '';
+	$email_val = isset( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) ) : '';
+
+	if ( ! isset( $_POST['vv_track_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['vv_track_nonce'] ) ), 'vanaveda_track_order' ) ) {
+		status_header( 403 );
+		$lookup_err = __( 'Security verification failed. Please reload and try again.', 'vanaveda' );
+	} elseif ( ! function_exists( 'vanaveda_enforce_rate_limit' ) ) {
+		status_header( 503 );
+		$lookup_err = __( 'Order tracking is temporarily unavailable. Please try again shortly.', 'vanaveda' );
+	} elseif ( vanaveda_enforce_rate_limit( 'track_order', 10, 5 * MINUTE_IN_SECONDS, true ) > 0 ) {
+		status_header( 429 );
+		$lookup_err = __( 'Too many tracking requests. Please wait a few minutes and try again.', 'vanaveda' );
+	} elseif ( $order_num && is_email( $email_val ) && function_exists( 'wc_get_order' ) ) {
+		$clean_num = ltrim( $order_num, '#' );
+		$candidate = wc_get_order( absint( $clean_num ) );
+		if ( $candidate && 0 === strcasecmp( $candidate->get_billing_email(), $email_val ) ) {
+			$order = $candidate;
+		} else {
+			$lookup_err = __( 'No matching order found for that Order ID and billing email.', 'vanaveda' );
+		}
 	} else {
 		$lookup_err = __( 'No matching order found for that Order ID and billing email.', 'vanaveda' );
 	}
+} elseif ( $is_auth_get && function_exists( 'wc_get_order' ) ) {
+	if ( ! function_exists( 'vanaveda_enforce_rate_limit' ) ) {
+		status_header( 503 );
+		$lookup_err = __( 'Order tracking is temporarily unavailable. Please try again shortly.', 'vanaveda' );
+	} elseif ( vanaveda_enforce_rate_limit( 'track_order_auth', 30, 5 * MINUTE_IN_SECONDS, true ) > 0 ) {
+		status_header( 429 );
+		$lookup_err = __( 'Too many tracking requests. Please wait a few minutes and try again.', 'vanaveda' );
+	} else {
+		$order_num = sanitize_text_field( wp_unslash( $_GET['order_id'] ) );
+		$clean_num = ltrim( $order_num, '#' );
+		$candidate = wc_get_order( absint( $clean_num ) );
+		if ( $candidate && (int) $candidate->get_customer_id() === get_current_user_id() ) {
+			$order = $candidate;
+		} else {
+			$lookup_err = __( 'No matching order found for that Order ID and billing email.', 'vanaveda' );
+		}
+	}
 }
+
+get_header();
 ?>
 <main id="main-content" class="flex-1">
 	<?php get_template_part( 'template-parts/components/breadcrumb' ); ?>
@@ -34,7 +74,8 @@ if ( $order_num && $email_val && function_exists( 'wc_get_order' ) ) {
 				<p class="font-body text-body-md text-on-surface-variant mt-1"><?php esc_html_e( 'Enter your Order ID and billing email to check live status.', 'vanaveda' ); ?></p>
 			</div>
 
-			<form method="get" class="grid grid-cols-1 sm:grid-cols-12 gap-3 max-w-3xl">
+			<form method="post" action="<?php echo esc_url( get_permalink() ); ?>" class="grid grid-cols-1 sm:grid-cols-12 gap-3 max-w-3xl">
+				<?php wp_nonce_field( 'vanaveda_track_order', 'vv_track_nonce' ); ?>
 				<input type="text" name="order_id" required value="<?php echo esc_attr( $order_num ); ?>" placeholder="<?php esc_attr_e( 'Order ID (e.g. 1042)', 'vanaveda' ); ?>" class="vv-min-input sm:col-span-4 h-11">
 				<input type="email" name="email" required value="<?php echo esc_attr( $email_val ); ?>" placeholder="<?php esc_attr_e( 'Billing email address', 'vanaveda' ); ?>" class="vv-min-input sm:col-span-5 h-11">
 				<button type="submit" class="vv-min-btn vv-min-btn-primary sm:col-span-3 justify-center"><?php esc_html_e( 'Track Order', 'vanaveda' ); ?></button>
