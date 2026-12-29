@@ -974,10 +974,164 @@ function vanaveda_ajax_ai_chat() {
 		}
 	}
 
+	$use_en = (bool) preg_match( '/\b(in\s+english|speak\s+english|reply\s+in\s+english|english\s+please|english\s+mein)\b/i', $q_low )
+		|| 'english' === trim( $q_low );
+	if ( ! $use_en && is_array( $history ) ) {
+		foreach ( array_slice( $history, -4 ) as $ht ) {
+			$ht_txt = mb_strtolower( (string) ( $ht['text'] ?? '' ) );
+			if ( 'user' === ( $ht['who'] ?? '' ) && ( 'english' === trim( $ht_txt ) || preg_match( '/\b(in\s+english|speak\s+english|reply\s+in\s+english|english\s+please|english\s+mein)\b/i', $ht_txt ) ) ) {
+				$use_en = true;
+				break;
+			}
+		}
+	}
+
+	if ( preg_match( '/^(?:speak|reply|talk|chat|switch)?\s*(?:in|to)?\s*english\s*(?:please|pls)?$/i', trim( $query ) ) || preg_match( '/\b(english\s+mein\s+bat|english\s+mein\s+bol|english\s+mein\s+bata)\b/i', $q_low ) ) {
+		wp_send_json_success(
+			array(
+				'reply'           => 'Sure! I will reply in English. How can I help you with our Ayurvedic products, cart, or orders?',
+				'products'        => array(),
+				'suggestBooking'  => false,
+				'suggestWhatsapp' => false,
+				'source'          => 'fallback',
+				'hasKey'          => ( '' !== $api_key ),
+				'aiStatus'        => $ai_error,
+			)
+		);
+	}
+
+	if ( preg_match( '/^(?:speak|reply|talk|chat|switch)?\s*(?:in|to)?\s*hindi\s*(?:please|pls)?$/i', trim( $query ) ) || preg_match( '/\b(hindi\s+mein\s+bat|hindi\s+mein\s+bol|hindi\s+mein\s+bata)\b/i', $q_low ) ) {
+		wp_send_json_success(
+			array(
+				'reply'           => 'ज़रूर! अब मैं हिंदी में बात करूँगा। बताइए, आपको किस आयुर्वेदिक उत्पाद, ऑर्डर या स्वास्थ्य समस्या के बारे में जानकारी चाहिए?',
+				'products'        => array(),
+				'suggestBooking'  => false,
+				'suggestWhatsapp' => false,
+				'source'          => 'fallback',
+				'hasKey'          => ( '' !== $api_key ),
+				'aiStatus'        => $ai_error,
+			)
+		);
+	}
+
+	if ( preg_match( '/(clear\s*cart|cart\s*khali|empty\s*cart)/i', $q_low ) ) {
+		$act_res = vanaveda_ai_execute_action(
+			array(
+				'reply'           => $use_en ? 'I have cleared your shopping cart.' : 'Maine aapka shopping cart khali kar diya hai.',
+				'products'        => array(),
+				'suggestBooking'  => false,
+				'suggestWhatsapp' => false,
+				'action'          => array( 'type' => 'clear_cart' ),
+				'source'          => 'fallback',
+				'hasKey'          => ( '' !== $api_key ),
+				'aiStatus'        => $ai_error,
+			),
+			$catalog
+		);
+		wp_send_json_success( $act_res );
+	}
+
+	if ( preg_match( '/\b(open|show|khol|khole|kholo|dikha|dikhao)\b/i', $q_low ) && preg_match( '/\b(cart|bag|tokri)\b/i', $q_low ) ) {
+		wp_send_json_success(
+			array(
+				'reply'           => $use_en ? 'Opening your shopping cart.' : 'Chaliye, aapka shopping cart khol raha hoon!',
+				'products'        => array(),
+				'suggestBooking'  => false,
+				'suggestWhatsapp' => false,
+				'action'          => array( 'type' => 'open_cart' ),
+				'source'          => 'fallback',
+				'hasKey'          => ( '' !== $api_key ),
+				'aiStatus'        => $ai_error,
+			)
+		);
+	}
+
+	if ( preg_match( '/\b(open|show|khol|khole|kholo|go\s*to)\b/i', $q_low ) && preg_match( '/\bcheckout\b/i', $q_low ) ) {
+		wp_send_json_success(
+			array(
+				'reply'           => $use_en ? 'Opening checkout for you.' : 'Chaliye, checkout khol raha hoon!',
+				'products'        => array(),
+				'suggestBooking'  => false,
+				'suggestWhatsapp' => false,
+				'action'          => array( 'type' => 'open_checkout' ),
+				'source'          => 'fallback',
+				'hasKey'          => ( '' !== $api_key ),
+				'aiStatus'        => $ai_error,
+			)
+		);
+	}
+
+	$is_cart_add  = (bool) preg_match( '/(add\s*(?:to\s*)?cart|cart\s*(?:me|mein|m)\s*(?:add|daal|dal|rakh|kar)|bag\s*(?:me|mein)\s*(?:add|daal))/i', $q_low );
+	$is_cart_rem  = (bool) preg_match( '/(remove\s*(?:from\s*)?cart|cart\s*(?:se|mein\s*se)\s*(?:hata|remove|nikal))/i', $q_low );
+	$is_order_req = (bool) preg_match( '/\b(order|buy|kharid|kharido|mangwa|bhejwa)\b/i', $q_low ) && ! preg_match( '/\b(track|status|cancel|return)\b/i', $q_low );
+	$is_wish_req  = (bool) preg_match( '/\b(wishlist|wish\s*list|save\s*for\s*later)\b/i', $q_low ) && preg_match( '/(add|daal|save|kar)/i', $q_low );
+
+	if ( $is_cart_add || $is_cart_rem || $is_order_req || $is_wish_req ) {
+		$target_prod = ! empty( $matches[0] ) ? $matches[0] : null;
+		$target_pid  = $target_prod ? (int) $target_prod['id'] : absint( $page_ctx['productId'] ?? 0 );
+		if ( ! $target_prod && $target_pid ) {
+			foreach ( $catalog as $cp ) {
+				if ( (int) $cp['id'] === $target_pid ) {
+					$target_prod = $cp;
+					break;
+				}
+			}
+		}
+
+		if ( $target_pid ) {
+			$pname = $target_prod ? $target_prod['title'] : 'Product';
+			if ( $is_cart_rem ) {
+				$act_type = 'remove_from_cart';
+				$msg      = $use_en ? "Removed {$pname} from your cart." : "Maine {$pname} ko aapke cart se hata diya hai.";
+			} elseif ( $is_wish_req ) {
+				$act_type = 'add_to_wishlist';
+				$msg      = $use_en ? "Added {$pname} to your wishlist." : "Maine {$pname} ko aapki wishlist mein save kar diya hai.";
+			} elseif ( $is_order_req && ! $is_cart_add ) {
+				$act_type = 'order_product';
+				$msg      = $use_en ? "Adding {$pname} and opening quick order for you." : "Chaliye, {$pname} ka Quick Order shuru karte hain!";
+			} else {
+				$act_type = 'add_to_cart';
+				$msg      = $use_en ? "Added {$pname} to your cart!" : "Maine {$pname} aapke cart mein add kar diya hai!";
+			}
+			$act_res = vanaveda_ai_execute_action(
+				array(
+					'reply'           => $msg,
+					'products'        => $target_prod ? array( $target_prod ) : array(),
+					'suggestBooking'  => false,
+					'suggestWhatsapp' => false,
+					'action'          => array(
+						'type'       => $act_type,
+						'product_id' => $target_pid,
+						'qty'        => 1,
+					),
+					'source'          => 'fallback',
+					'hasKey'          => ( '' !== $api_key ),
+					'aiStatus'        => $ai_error,
+				),
+				$catalog
+			);
+			wp_send_json_success( $act_res );
+		} else {
+			wp_send_json_success(
+				array(
+					'reply'           => $use_en
+						? "Which product would you like to add? Please type the product name (for example: 'Zero Pain Oil add to cart')."
+						: "Kaunsa product add karna hai? Kripya product ka naam likhein (jaise: 'Zero Pain Oil cart mein add kar de').",
+					'products'        => array(),
+					'suggestBooking'  => false,
+					'suggestWhatsapp' => false,
+					'source'          => 'fallback',
+					'hasKey'          => ( '' !== $api_key ),
+					'aiStatus'        => $ai_error,
+				)
+			);
+		}
+	}
+
 	if ( preg_match( '/(explain\s*(this\s*)?page|page\s*(samjha|explain)|walk\s*through|tour)/i', $q_low ) ) {
 		wp_send_json_success(
 			array(
-				'reply'           => 'Chaliye, main aapko is page ke har section ke baare mein step-by-step samjhata hoon!',
+				'reply'           => $use_en ? 'Let me walk you through each section of this page!' : 'Chaliye, main aapko is page ke har section ke baare mein step-by-step samjhata hoon!',
 				'products'        => array(),
 				'suggestBooking'  => false,
 				'suggestWhatsapp' => false,
@@ -992,7 +1146,7 @@ function vanaveda_ajax_ai_chat() {
 	if ( ! is_user_logged_in() && preg_match( '/\b(login|log\s*in|sign\s*in|register|sign\s*up)\b/i', $q_low ) ) {
 		wp_send_json_success(
 			array(
-				'reply'           => 'Chaliye, main aapko Mobile OTP Login khol deta hoon!',
+				'reply'           => $use_en ? 'Opening Mobile OTP Login for you.' : 'Chaliye, main aapko Mobile OTP Login khol deta hoon!',
 				'products'        => array(),
 				'suggestBooking'  => false,
 				'suggestWhatsapp' => false,
@@ -1007,7 +1161,9 @@ function vanaveda_ajax_ai_chat() {
 	if ( empty( $history ) && preg_match( '/(pehle|pichhl|earlier|before|remember|yaad\s*hai|previous\s*chat|last\s*question)/i', $q_low ) ) {
 		wp_send_json_success(
 			array(
-				'reply'           => 'Mujhe pichhli baatein yaad nahi hain kyunki chat history clear ho chuki hai ya yeh nayi chat hai — aap apna sawal dobara poochh sakte hain!',
+				'reply'           => $use_en
+					? 'I do not remember previous messages because the chat history was cleared or this is a fresh chat. Feel free to ask again!'
+					: 'Mujhe pichhli baatein yaad nahi hain kyunki chat history clear ho chuki hai ya yeh nayi chat hai — aap apna sawal dobara poochh sakte hain!',
 				'products'        => array(),
 				'suggestBooking'  => false,
 				'suggestWhatsapp' => false,
@@ -1020,7 +1176,9 @@ function vanaveda_ajax_ai_chat() {
 
 	if ( preg_match( '/^(hi|hii+|hello|helo|hey|namaste|namaskar)\b/i', trim( $query ) ) ) {
 		$resp_data = array(
-			'reply'           => 'Namaste! Main aapka Namo Ayurveda Vaidya Assistant hoon. Bataiye aapko kis health concern (joint pain, digestion/gas, women’s wellness, immunity) ya product ke baare me jaankari chahiye?',
+			'reply'           => $use_en
+				? 'Hello! I am your Namo Ayurveda Vaidya Assistant. How can I help you with joint pain, digestion, immunity, or our products?'
+				: 'Namaste! Main aapka Namo Ayurveda Vaidya Assistant hoon. Bataiye aapko kis health concern (joint pain, digestion/gas, women’s wellness, immunity) ya product ke baare me jaankari chahiye?',
 			'products'        => array(),
 			'suggestBooking'  => true,
 			'suggestWhatsapp' => false,
