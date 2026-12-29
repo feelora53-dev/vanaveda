@@ -34,78 +34,30 @@ $vv_admin_hint = static function ( $message ) use ( $can_manage, $customize ) {
 $hero_slides = vanaveda_get_hero_slides();
 $usp_items   = vanaveda_get_usp_items();
 $marquee     = vanaveda_get_marquee_items();
-$categories  = vanaveda_get_product_categories( (int) vanaveda_setting( 'categories_count', 8 ) );
-$combo_slug  = vanaveda_get_combo_category_slug();
-$concern_cats = array_values(
+$categories_limit = max( 1, (int) vanaveda_setting( 'categories_count', 8 ) );
+$all_cats_fetch   = vanaveda_get_product_categories( max( 8, $categories_limit ) );
+$categories       = array_slice( $all_cats_fetch, 0, $categories_limit );
+$combo_slug       = vanaveda_get_combo_category_slug();
+$concern_cats     = array_values(
 	array_filter(
-		vanaveda_get_product_categories( 8 ),
+		array_slice( $all_cats_fetch, 0, 8 ),
 		static function ( $cat ) use ( $combo_slug ) {
 			return $cat->slug !== $combo_slug;
 		}
 	)
 );
 
-/* Concern products: live WooCommerce products from the concern categories. */
-$concern_products = array();
-if ( vanaveda_wc_active() && ! empty( $concern_cats ) ) {
-	$seen = array();
-	foreach ( $concern_cats as $cat ) {
-		$cat_products = wc_get_products(
-			array(
-				'limit'    => 4,
-				'status'   => 'publish',
-				'category' => array( $cat->slug ),
-				'orderby'  => 'popularity',
-			)
-		);
-		foreach ( $cat_products as $p ) {
-			if ( ! isset( $seen[ $p->get_id() ] ) ) {
-				$seen[ $p->get_id() ] = true;
-				$concern_products[]   = $p;
-			}
-		}
-		if ( count( $concern_products ) >= 12 ) {
-			break;
-		}
-	}
-}
-
-/* Bestsellers: live WooCommerce products by popularity (combo packs are shown in their own section). */
-$bestsellers = array();
-if ( vanaveda_wc_active() ) {
-	$bestsellers = wc_get_products(
-		array(
-			'limit'   => max( 1, (int) vanaveda_setting( 'bestsellers_count', 8 ) ) + 4,
-			'status'  => 'publish',
-			'orderby' => 'popularity',
-		)
-	);
-	$bestsellers = array_slice(
-		array_values(
-			array_filter(
-				$bestsellers,
-				static function ( $p ) use ( $combo_slug ) {
-					return ! in_array( $combo_slug, $p->get_category_ids() ? wp_get_post_terms( $p->get_id(), 'product_cat', array( 'fields' => 'slugs' ) ) : array(), true );
-				}
-			)
-		),
-		0,
-		max( 1, (int) vanaveda_setting( 'bestsellers_count', 8 ) )
-	);
-}
-
-/* Combo deals: live products from the configured combo category. */
-$combo_products = array();
-if ( vanaveda_wc_active() && '' !== $combo_slug ) {
-	$combo_products = wc_get_products(
-		array(
-			'limit'    => max( 1, (int) vanaveda_setting( 'combos_count', 4 ) ),
-			'status'   => 'publish',
-			'category' => array( $combo_slug ),
-			'orderby'  => 'popularity',
-		)
-	);
-}
+$home_grids       = vanaveda_get_homepage_grids(
+	$categories,
+	$concern_cats,
+	$combo_slug,
+	(int) vanaveda_setting( 'bestsellers_count', 8 ),
+	(int) vanaveda_setting( 'combos_count', 4 )
+);
+$concern_products  = $home_grids['concern_products'];
+$bestsellers       = $home_grids['bestsellers'];
+$combo_products    = $home_grids['combo_products'];
+$cat_fallback_imgs = $home_grids['cat_fallback_imgs'];
 
 /* Reviews: live approved WooCommerce product reviews. */
 $reviews = array();
@@ -534,24 +486,14 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 						if ( is_wp_error( $cat_link ) ) {
 							continue;
 						}
-						$cat_img = vanaveda_term_image_url( $cat, 'woocommerce_thumbnail' );
+						$cat_img = $cat_fallback_imgs[ (int) $cat->term_id ] ?? '';
 						if ( ! $cat_img ) {
-							$cat_rel = 'assets/images/categories/' . sanitize_file_name( $cat->slug ) . '.jpg';
-							if ( file_exists( get_template_directory() . '/' . $cat_rel ) ) {
-								$cat_img = get_template_directory_uri() . '/' . $cat_rel;
-							}
-						}
-						// Fallback: first product photo in this category (covers custom category slugs).
-						if ( ! $cat_img && vanaveda_wc_active() ) {
-							$cat_prods = wc_get_products(
-								array(
-									'limit'    => 1,
-									'status'   => 'publish',
-									'category' => array( $cat->slug ),
-								)
-							);
-							if ( ! empty( $cat_prods ) ) {
-								$cat_img = vanaveda_product_image_url( $cat_prods[0], 'woocommerce_thumbnail' );
+							$cat_img = vanaveda_term_image_url( $cat, 'woocommerce_thumbnail' );
+							if ( ! $cat_img ) {
+								$cat_rel = 'assets/images/categories/' . sanitize_file_name( $cat->slug ) . '.jpg';
+								if ( file_exists( get_template_directory() . '/' . $cat_rel ) ) {
+									$cat_img = get_template_directory_uri() . '/' . $cat_rel;
+								}
 							}
 						}
 						?>

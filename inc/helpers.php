@@ -1405,3 +1405,269 @@ add_action( 'woocommerce_new_product', 'vanaveda_flush_search_catalog_cache' );
 add_action( 'deleted_post', 'vanaveda_flush_search_catalog_cache' );
 add_action( 'edited_product_cat', 'vanaveda_flush_search_catalog_cache' );
 add_action( 'create_product_cat', 'vanaveda_flush_search_catalog_cache' );
+
+/**
+ * Flush cached homepage product grids when products, stock, categories, thumbnails, or Customizer change.
+ */
+function vanaveda_clear_homepage_grids_cache() {
+	delete_transient( 'vv_home_grids_v1' );
+}
+
+/**
+ * Invalidate homepage grid cache only when a deleted post is a product or variation.
+ *
+ * @param int $post_id Post ID.
+ */
+function vanaveda_maybe_clear_homepage_grids_on_delete( $post_id ) {
+	$type = get_post_type( $post_id );
+	if ( in_array( $type, array( 'product', 'product_variation' ), true ) ) {
+		vanaveda_clear_homepage_grids_cache();
+	}
+}
+
+/**
+ * Invalidate homepage grid cache only when product_cat terms change.
+ *
+ * @param int    $object_id Object ID.
+ * @param array  $terms     Term IDs.
+ * @param array  $tt_ids    Term taxonomy IDs.
+ * @param string $taxonomy  Taxonomy slug.
+ */
+function vanaveda_maybe_clear_homepage_grids_on_terms( $object_id, $terms, $tt_ids, $taxonomy ) {
+	if ( 'product_cat' === $taxonomy ) {
+		vanaveda_clear_homepage_grids_cache();
+	}
+}
+
+/**
+ * Invalidate homepage grid cache only when category thumbnail_id meta changes.
+ *
+ * @param int    $meta_id  Meta ID.
+ * @param int    $term_id  Term ID.
+ * @param string $meta_key Meta key.
+ */
+function vanaveda_maybe_clear_homepage_grids_on_term_meta( $meta_id, $term_id, $meta_key ) {
+	if ( 'thumbnail_id' === $meta_key ) {
+		vanaveda_clear_homepage_grids_cache();
+	}
+}
+
+add_action( 'save_post_product', 'vanaveda_clear_homepage_grids_cache' );
+add_action( 'before_delete_post', 'vanaveda_maybe_clear_homepage_grids_on_delete' );
+add_action( 'woocommerce_update_product', 'vanaveda_clear_homepage_grids_cache' );
+add_action( 'woocommerce_product_set_stock', 'vanaveda_clear_homepage_grids_cache' );
+add_action( 'woocommerce_variation_set_stock', 'vanaveda_clear_homepage_grids_cache' );
+add_action( 'set_object_terms', 'vanaveda_maybe_clear_homepage_grids_on_terms', 10, 4 );
+add_action( 'created_product_cat', 'vanaveda_clear_homepage_grids_cache' );
+add_action( 'edited_product_cat', 'vanaveda_clear_homepage_grids_cache' );
+add_action( 'delete_product_cat', 'vanaveda_clear_homepage_grids_cache' );
+add_action( 'added_term_meta', 'vanaveda_maybe_clear_homepage_grids_on_term_meta', 10, 3 );
+add_action( 'updated_term_meta', 'vanaveda_maybe_clear_homepage_grids_on_term_meta', 10, 3 );
+add_action( 'deleted_term_meta', 'vanaveda_maybe_clear_homepage_grids_on_term_meta', 10, 3 );
+add_action( 'customize_save_after', 'vanaveda_clear_homepage_grids_cache' );
+
+/**
+ * Load and hydrate homepage WooCommerce product grids using versioned transient cache (vv_home_grids_v1).
+ *
+ * @param WP_Term[] $categories        Categories displayed in Shop by Categories.
+ * @param WP_Term[] $concern_cats      Categories used for Concern product grid.
+ * @param string    $combo_slug        Combo category slug.
+ * @param int       $bestsellers_limit Max bestseller products.
+ * @param int       $combos_limit      Max combo products.
+ * @return array{concern_products: array, bestsellers: array, combo_products: array, cat_fallback_imgs: array}
+ */
+function vanaveda_get_homepage_grids( $categories, $concern_cats, $combo_slug, $bestsellers_limit, $combos_limit ) {
+	$empty = array(
+		'concern_products'  => array(),
+		'bestsellers'       => array(),
+		'combo_products'    => array(),
+		'cat_fallback_imgs' => array(),
+	);
+	if ( ! vanaveda_wc_active() ) {
+		return $empty;
+	}
+
+	$bestsellers_limit = max( 1, (int) $bestsellers_limit );
+	$combos_limit      = max( 1, (int) $combos_limit );
+	$sig               = md5(
+		wp_json_encode(
+			array(
+				'cats'         => array_map( static function ( $c ) { return (int) $c->term_id; }, (array) $categories ),
+				'concern_cats' => array_map( static function ( $c ) { return (int) $c->term_id; }, (array) $concern_cats ),
+				'combo'        => (string) $combo_slug,
+				'bs'           => $bestsellers_limit,
+				'cb'           => $combos_limit,
+			)
+		)
+	);
+
+	$cached = get_transient( 'vv_home_grids_v1' );
+	if (
+		is_array( $cached )
+		&& isset( $cached['sig'], $cached['concern_ids'], $cached['bestseller_ids'], $cached['combo_ids'], $cached['cat_fallback_imgs'] )
+		&& hash_equals( $sig, (string) $cached['sig'] )
+		&& is_array( $cached['concern_ids'] )
+		&& is_array( $cached['bestseller_ids'] )
+		&& is_array( $cached['combo_ids'] )
+		&& is_array( $cached['cat_fallback_imgs'] )
+	) {
+		$all_ids = array_values(
+			array_unique(
+				array_filter(
+					array_map( 'absint', array_merge( $cached['concern_ids'], $cached['bestseller_ids'], $cached['combo_ids'] ) )
+				)
+			)
+		);
+
+		$by_id = array();
+		if ( ! empty( $all_ids ) ) {
+			$hydrated = wc_get_products(
+				array(
+					'include' => $all_ids,
+					'limit'   => count( $all_ids ),
+					'status'  => 'publish',
+				)
+			);
+			foreach ( (array) $hydrated as $prod ) {
+				if ( ! is_object( $prod ) || ! method_exists( $prod, 'get_id' ) ) {
+					continue;
+				}
+				$pid = (int) $prod->get_id();
+				if ( function_exists( 'post_password_required' ) && post_password_required( $pid ) ) {
+					continue;
+				}
+				if ( method_exists( $prod, 'is_visible' ) && ! $prod->is_visible() ) {
+					continue;
+				}
+				$by_id[ $pid ] = $prod;
+			}
+		}
+
+		if ( count( $by_id ) === count( $all_ids ) ) {
+			$hydrate_list = static function ( $ids ) use ( $by_id ) {
+				$out = array();
+				foreach ( $ids as $id ) {
+					$pid = absint( $id );
+					if ( $pid > 0 && isset( $by_id[ $pid ] ) ) {
+						$out[] = $by_id[ $pid ];
+					}
+				}
+				return $out;
+			};
+
+			return array(
+				'concern_products'  => $hydrate_list( $cached['concern_ids'] ),
+				'bestsellers'       => $hydrate_list( $cached['bestseller_ids'] ),
+				'combo_products'    => $hydrate_list( $cached['combo_ids'] ),
+				'cat_fallback_imgs' => $cached['cat_fallback_imgs'],
+			);
+		}
+
+		delete_transient( 'vv_home_grids_v1' );
+	}
+
+	// Cache miss or malformed cache: run exact original WooCommerce queries.
+	$concern_products = array();
+	if ( ! empty( $concern_cats ) ) {
+		$seen = array();
+		foreach ( $concern_cats as $cat ) {
+			$cat_products = wc_get_products(
+				array(
+					'limit'    => 4,
+					'status'   => 'publish',
+					'category' => array( $cat->slug ),
+					'orderby'  => 'popularity',
+				)
+			);
+			foreach ( $cat_products as $p ) {
+				if ( ! isset( $seen[ $p->get_id() ] ) ) {
+					$seen[ $p->get_id() ] = true;
+					$concern_products[]   = $p;
+				}
+			}
+			if ( count( $concern_products ) >= 12 ) {
+				break;
+			}
+		}
+	}
+
+	$combo_term    = ( '' !== $combo_slug && taxonomy_exists( 'product_cat' ) ) ? get_term_by( 'slug', $combo_slug, 'product_cat' ) : false;
+	$combo_term_id = ( $combo_term && ! is_wp_error( $combo_term ) ) ? (int) $combo_term->term_id : 0;
+
+	$bestsellers = wc_get_products(
+		array(
+			'limit'   => $bestsellers_limit + 4,
+			'status'  => 'publish',
+			'orderby' => 'popularity',
+		)
+	);
+	$bestsellers = array_slice(
+		array_values(
+			array_filter(
+				$bestsellers,
+				static function ( $p ) use ( $combo_term_id ) {
+					if ( $combo_term_id <= 0 ) {
+						return true;
+					}
+					return ! in_array( $combo_term_id, array_map( 'intval', (array) $p->get_category_ids() ), true );
+				}
+			)
+		),
+		0,
+		$bestsellers_limit
+	);
+
+	$combo_products = array();
+	if ( '' !== $combo_slug ) {
+		$combo_products = wc_get_products(
+			array(
+				'limit'    => $combos_limit,
+				'status'   => 'publish',
+				'category' => array( $combo_slug ),
+				'orderby'  => 'popularity',
+			)
+		);
+	}
+
+	$cat_fallback_imgs = array();
+	foreach ( (array) $categories as $cat ) {
+		$cat_img = vanaveda_term_image_url( $cat, 'woocommerce_thumbnail' );
+		if ( ! $cat_img ) {
+			$cat_rel = 'assets/images/categories/' . sanitize_file_name( $cat->slug ) . '.jpg';
+			if ( file_exists( get_template_directory() . '/' . $cat_rel ) ) {
+				$cat_img = get_template_directory_uri() . '/' . $cat_rel;
+			}
+		}
+		if ( ! $cat_img ) {
+			$cat_prods = wc_get_products(
+				array(
+					'limit'    => 1,
+					'status'   => 'publish',
+					'category' => array( $cat->slug ),
+				)
+			);
+			if ( ! empty( $cat_prods ) ) {
+				$cat_img = (string) vanaveda_product_image_url( $cat_prods[0], 'woocommerce_thumbnail' );
+			}
+		}
+		if ( $cat_img ) {
+			$cat_fallback_imgs[ (int) $cat->term_id ] = (string) $cat_img;
+		}
+	}
+
+	$payload = array(
+		'sig'               => $sig,
+		'concern_ids'       => array_map( static function ( $p ) { return (int) $p->get_id(); }, $concern_products ),
+		'bestseller_ids'    => array_map( static function ( $p ) { return (int) $p->get_id(); }, $bestsellers ),
+		'combo_ids'         => array_map( static function ( $p ) { return (int) $p->get_id(); }, $combo_products ),
+		'cat_fallback_imgs' => $cat_fallback_imgs,
+	);
+	set_transient( 'vv_home_grids_v1', $payload, 10 * MINUTE_IN_SECONDS );
+
+	return array(
+		'concern_products'  => $concern_products,
+		'bestsellers'       => $bestsellers,
+		'combo_products'    => $combo_products,
+		'cat_fallback_imgs' => $cat_fallback_imgs,
+	);
+}
