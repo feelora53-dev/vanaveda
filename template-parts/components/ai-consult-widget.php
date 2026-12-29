@@ -1448,9 +1448,11 @@ $ai_config = array(
 		setTimeout(function() { oIn.focus(); }, 60);
 	}
 
+	var chatInFlight = false;
+
 	function handleQuery(text) {
 		var clean = (text || '').trim();
-		if (!clean) return;
+		if (!clean || chatInFlight) return;
 		appendMsg(clean, 'user');
 		if (bookState && bookState.step === 'concern') {
 			bookState.concern = clean;
@@ -1502,6 +1504,7 @@ $ai_config = array(
 		fd.append('history', JSON.stringify(hist));
 		fd.append('page_context', JSON.stringify(liveCtx));
 
+		chatInFlight = true;
 		fetch(gCfg.ajaxUrl || '/wp-admin/admin-ajax.php', { method: 'POST', body: fd, credentials: 'same-origin' })
 			.then(function(r) { return r.json(); })
 			.then(function(res) {
@@ -1582,6 +1585,9 @@ $ai_config = array(
 				} else {
 					appendMsg('Network slow lag raha hai. Aap WhatsApp par seedha Vaidya team se poochh sakte hain:', 'bot', 'Explore Products', cfg.shopUrl, 'Talk on WhatsApp', '__wa_handoff__', '');
 				}
+			})
+			.finally(function() {
+				chatInFlight = false;
 			});
 	}
 

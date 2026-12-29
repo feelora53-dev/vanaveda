@@ -327,7 +327,7 @@ function vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_ke
 		$resp     = wp_remote_post(
 			$endpoint,
 			array(
-				'timeout' => 15,
+				'timeout' => 8,
 				'headers' => array( 'Content-Type' => 'application/json' ),
 				'body'    => $payload,
 			)
@@ -340,6 +340,9 @@ function vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_ke
 		if ( 200 !== $code ) {
 			$err_body   = json_decode( wp_remote_retrieve_body( $resp ), true );
 			$last_err[] = $model . ' HTTP ' . $code . ': ' . ( $err_body['error']['message'] ?? 'Unknown error' );
+			if ( in_array( $code, array( 400, 401, 403, 429 ), true ) ) {
+				break;
+			}
 			continue;
 		}
 		$body = json_decode( wp_remote_retrieve_body( $resp ), true );
@@ -715,24 +718,7 @@ function vanaveda_ajax_ai_chat() {
 		wp_send_json_error( array( 'message' => __( 'Please enter a message.', 'vanaveda' ) ) );
 	}
 
-	$catalog  = vanaveda_ai_get_live_catalog();
-	$api_key  = function_exists( 'vanaveda_setting' ) ? trim( (string) vanaveda_setting( 'ai_gemini_api_key', '' ) ) : '';
-	$ai_error = '';
-
-	if ( '' !== $api_key ) {
-		$ai_res = vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_key );
-		if ( is_array( $ai_res ) && empty( $ai_res['_error'] ) ) {
-			$ai_res = vanaveda_ai_execute_action( $ai_res, $catalog );
-			wp_send_json_success( $ai_res );
-		}
-		if ( is_array( $ai_res ) && ! empty( $ai_res['_error'] ) ) {
-			$ai_error = preg_replace( '/key=[^&\s]+/i', 'key=***', (string) $ai_res['_error'] );
-		}
-	}
-
-	$matches = vanaveda_ai_match_products( $query, $catalog, $page_ctx );
-	$q_low   = mb_strtolower( $query );
-
+	$q_low = mb_strtolower( $query );
 	if ( preg_match( '/(section|footer|blog|article|combo|categor|bestseller|best\s*seller|concern|review|testimonial|video|reel|hero|top|neeche|uppar)/i', $q_low ) && preg_match( '/(le\s*(?:ke\s*)?ja|le\s*chal|scroll|dikha|open|chalo|jao|bhej)/i', $q_low ) ) {
 		$sec_map = array(
 			'/(blog|article|lekh)/i'             => array( 'latest-articles', 'Chaliye, main aapko seedha Blog / Articles section par le chalta hoon!' ),
@@ -760,6 +746,23 @@ function vanaveda_ajax_ai_chat() {
 			}
 		}
 	}
+
+	$catalog  = vanaveda_ai_get_live_catalog();
+	$api_key  = function_exists( 'vanaveda_setting' ) ? trim( (string) vanaveda_setting( 'ai_gemini_api_key', '' ) ) : '';
+	$ai_error = '';
+
+	if ( '' !== $api_key ) {
+		$ai_res = vanaveda_ai_call_gemini( $query, $history, $catalog, $page_ctx, $api_key );
+		if ( is_array( $ai_res ) && empty( $ai_res['_error'] ) ) {
+			$ai_res = vanaveda_ai_execute_action( $ai_res, $catalog );
+			wp_send_json_success( $ai_res );
+		}
+		if ( is_array( $ai_res ) && ! empty( $ai_res['_error'] ) ) {
+			$ai_error = preg_replace( '/key=[^&\s]+/i', 'key=***', (string) $ai_res['_error'] );
+		}
+	}
+
+	$matches = vanaveda_ai_match_products( $query, $catalog, $page_ctx );
 
 	if ( preg_match( '/^(hi|hii+|hello|helo|hey|namaste|namaskar)\b/i', trim( $query ) ) ) {
 		$resp_data = array(
@@ -1139,7 +1142,7 @@ function vanaveda_ajax_ai_explain_sections() {
 			$resp = wp_remote_post(
 				'https://generativelanguage.googleapis.com/v1beta/models/' . $model . ':generateContent?key=' . rawurlencode( $api_key ),
 				array(
-					'timeout' => 15,
+					'timeout' => 8,
 					'headers' => array( 'Content-Type' => 'application/json' ),
 					'body'    => wp_json_encode(
 						array(
@@ -1158,23 +1161,31 @@ function vanaveda_ajax_ai_explain_sections() {
 					),
 				)
 			);
-			if ( ! is_wp_error( $resp ) && 200 === (int) wp_remote_retrieve_response_code( $resp ) ) {
-				$body = json_decode( wp_remote_retrieve_body( $resp ), true );
-				$raw  = (string) ( $body['candidates'][0]['content']['parts'][0]['text'] ?? '' );
-				$raw  = preg_replace( '/^```(?:json)?\s*|\s*```$/m', '', trim( $raw ) );
-				$data = json_decode( trim( (string) $raw ), true );
-				if ( is_array( $data ) && ! empty( $data['summaries'] ) && is_array( $data['summaries'] ) ) {
-					$map = array();
-					foreach ( $data['summaries'] as $row ) {
-						if ( isset( $row['index'], $row['summary'] ) ) {
-							$map[ (int) $row['index'] ] = sanitize_textarea_field( (string) $row['summary'] );
-						}
-					}
-					foreach ( $clean as $i => $item ) {
-						$clean[ $i ]['summary'] = $map[ $i ] ?? ( $item['title'] . ': ' . mb_substr( $item['text'], 0, 140 ) );
-					}
-					wp_send_json_success( array( 'sections' => $clean ) );
+			if ( is_wp_error( $resp ) ) {
+				continue;
+			}
+			$code = (int) wp_remote_retrieve_response_code( $resp );
+			if ( 200 !== $code ) {
+				if ( in_array( $code, array( 400, 401, 403, 429 ), true ) ) {
+					break;
 				}
+				continue;
+			}
+			$body = json_decode( wp_remote_retrieve_body( $resp ), true );
+			$raw  = (string) ( $body['candidates'][0]['content']['parts'][0]['text'] ?? '' );
+			$raw  = preg_replace( '/^```(?:json)?\s*|\s*```$/m', '', trim( $raw ) );
+			$data = json_decode( trim( (string) $raw ), true );
+			if ( is_array( $data ) && ! empty( $data['summaries'] ) && is_array( $data['summaries'] ) ) {
+				$map = array();
+				foreach ( $data['summaries'] as $row ) {
+					if ( isset( $row['index'], $row['summary'] ) ) {
+						$map[ (int) $row['index'] ] = sanitize_textarea_field( (string) $row['summary'] );
+					}
+				}
+				foreach ( $clean as $i => $item ) {
+					$clean[ $i ]['summary'] = $map[ $i ] ?? ( $item['title'] . ': ' . mb_substr( $item['text'], 0, 140 ) );
+				}
+				wp_send_json_success( array( 'sections' => $clean ) );
 			}
 		}
 	}
