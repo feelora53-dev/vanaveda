@@ -58,7 +58,7 @@ $faq_url       = vanaveda_get_page_url( 'page-templates/template-faq.php', 'faq'
 							</div>
 							<div class="flex flex-col gap-1.5">
 								<label for="contact-topic" class="font-body text-label-sm text-on-surface-variant"><?php esc_html_e( 'Topic', 'vanaveda' ); ?></label>
-								<select id="contact-topic" name="topic" class="vv-min-input w-full h-11">
+								<select id="contact-topic" name="topic" class="vv-min-input w-full h-11" style="appearance: none; -webkit-appearance: none; -moz-appearance: none; padding-right: 2.25rem;">
 									<option value="Order Support"><?php esc_html_e( 'Order & Delivery Support', 'vanaveda' ); ?></option>
 									<option value="Product Question"><?php esc_html_e( 'Product & Ingredient Question', 'vanaveda' ); ?></option>
 									<option value="Return / Damaged Parcel"><?php esc_html_e( 'Return or Damaged Item', 'vanaveda' ); ?></option>

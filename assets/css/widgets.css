@@ -336,11 +336,11 @@ body.single-product .vv-ai-widget {
   background: #E2ECE0;
 }
 
-@media (max-width: 420px) {
+@media (max-width: 640px) {
   .vv-ai-hint {
-    right: 68px;
-    bottom: 10px;
-    max-width: calc(100vw - 92px);
+    right: 4px;
+    bottom: 72px;
+    max-width: calc(100vw - 32px);
   }
   .vv-ai-hint-btn {
     font-size: 12px;
