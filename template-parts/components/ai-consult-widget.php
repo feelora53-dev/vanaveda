@@ -198,19 +198,19 @@ $ai_config = array(
 					</button>
 				<?php endif; ?>
 				<button type="button" class="vv-ai-chip" data-ai-prompt="Joint &amp; Knee Pain">
-					<img src="<?php echo esc_url( $img_base . 'categories/pain-relief.webp' ); ?>" alt="" class="vv-ai-chip-img" width="22" height="22">
+					<img src="<?php echo esc_url( function_exists( 'vanaveda_get_category_asset_image_url' ) ? vanaveda_get_category_asset_image_url( 'pain-relief' ) : $img_base . 'categories/pain-relief.webp' ); ?>" alt="" class="vv-ai-chip-img" width="22" height="22">
 					<span><?php esc_html_e( 'Joint & Knee Pain', 'vanaveda' ); ?></span>
 				</button>
 				<button type="button" class="vv-ai-chip" data-ai-prompt="Digestion, Gas &amp; Acidity">
-					<img src="<?php echo esc_url( $img_base . 'categories/digestive-wellness.webp' ); ?>" alt="" class="vv-ai-chip-img" width="22" height="22">
+					<img src="<?php echo esc_url( function_exists( 'vanaveda_get_category_asset_image_url' ) ? vanaveda_get_category_asset_image_url( 'digestive-wellness' ) : $img_base . 'categories/digestive-wellness.webp' ); ?>" alt="" class="vv-ai-chip-img" width="22" height="22">
 					<span><?php esc_html_e( 'Digestion & Gas', 'vanaveda' ); ?></span>
 				</button>
 				<button type="button" class="vv-ai-chip" data-ai-prompt="Women's Wellness &amp; Balance">
-					<img src="<?php echo esc_url( $img_base . 'categories/womens-wellness.webp' ); ?>" alt="" class="vv-ai-chip-img" width="22" height="22">
+					<img src="<?php echo esc_url( function_exists( 'vanaveda_get_category_asset_image_url' ) ? vanaveda_get_category_asset_image_url( 'womens-wellness' ) : $img_base . 'categories/womens-wellness.webp' ); ?>" alt="" class="vv-ai-chip-img" width="22" height="22">
 					<span><?php esc_html_e( 'Women’s Wellness', 'vanaveda' ); ?></span>
 				</button>
 				<button type="button" class="vv-ai-chip" data-ai-prompt="Daily Immunity &amp; Combos">
-					<img src="<?php echo esc_url( $img_base . 'categories/combos.webp' ); ?>" alt="" class="vv-ai-chip-img" width="22" height="22">
+					<img src="<?php echo esc_url( function_exists( 'vanaveda_get_category_asset_image_url' ) ? vanaveda_get_category_asset_image_url( 'combos' ) : $img_base . 'categories/combos.webp' ); ?>" alt="" class="vv-ai-chip-img" width="22" height="22">
 					<span><?php esc_html_e( 'Immunity & Combos', 'vanaveda' ); ?></span>
 				</button>
 				<button type="button" class="vv-ai-chip" data-ai-prompt="Book Free Vaidya Consultation">

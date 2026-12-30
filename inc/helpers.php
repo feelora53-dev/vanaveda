@@ -1029,9 +1029,9 @@ function vanaveda_get_category_asset_image_url( $slug ) {
 		return $cache[ $safe_slug ];
 	}
 
-	$stored = get_transient( 'vv_cat_asset_imgs_v1' );
+	$stored = get_transient( 'vv_cat_asset_imgs_v2' );
 	if ( false !== $stored && ! is_array( $stored ) ) {
-		delete_transient( 'vv_cat_asset_imgs_v1' );
+		delete_transient( 'vv_cat_asset_imgs_v2' );
 		$stored = array();
 	} elseif ( ! is_array( $stored ) ) {
 		$stored = array();
@@ -1043,10 +1043,11 @@ function vanaveda_get_category_asset_image_url( $slug ) {
 	}
 
 	$img_rel              = 'assets/images/categories/' . $safe_slug . '.webp';
-	$img_url              = file_exists( get_template_directory() . '/' . $img_rel ) ? get_template_directory_uri() . '/' . $img_rel : '';
+	$img_abs              = get_template_directory() . '/' . $img_rel;
+	$img_url              = file_exists( $img_abs ) ? get_template_directory_uri() . '/' . $img_rel . '?v=' . filemtime( $img_abs ) : '';
 	$cache[ $safe_slug ]  = $img_url;
 	$stored[ $safe_slug ] = $img_url;
-	set_transient( 'vv_cat_asset_imgs_v1', $stored, HOUR_IN_SECONDS );
+	set_transient( 'vv_cat_asset_imgs_v2', $stored, HOUR_IN_SECONDS );
 	return $img_url;
 }
 
@@ -1779,7 +1780,7 @@ add_action( 'create_product_cat', 'vanaveda_flush_search_catalog_cache' );
  * Flush cached homepage product grids when products, stock, categories, thumbnails, or Customizer change.
  */
 function vanaveda_clear_homepage_grids_cache() {
-	delete_transient( 'vv_home_grids_v1' );
+	delete_transient( 'vv_home_grids_v2' );
 }
 
 /**
@@ -1870,7 +1871,7 @@ function vanaveda_get_homepage_grids( $categories, $concern_cats, $combo_slug, $
 		)
 	);
 
-	$cached = get_transient( 'vv_home_grids_v1' );
+	$cached = get_transient( 'vv_home_grids_v2' );
 	if (
 		is_array( $cached )
 		&& isset( $cached['sig'], $cached['concern_ids'], $cached['bestseller_ids'], $cached['combo_ids'], $cached['cat_fallback_imgs'] )
@@ -1932,7 +1933,7 @@ function vanaveda_get_homepage_grids( $categories, $concern_cats, $combo_slug, $
 			);
 		}
 
-		delete_transient( 'vv_home_grids_v1' );
+		delete_transient( 'vv_home_grids_v2' );
 	}
 
 	// Cache miss or malformed cache: run exact original WooCommerce queries.
@@ -2002,10 +2003,7 @@ function vanaveda_get_homepage_grids( $categories, $concern_cats, $combo_slug, $
 	foreach ( (array) $categories as $cat ) {
 		$cat_img = vanaveda_term_image_url( $cat, 'woocommerce_thumbnail' );
 		if ( ! $cat_img ) {
-			$cat_rel = 'assets/images/categories/' . sanitize_file_name( $cat->slug ) . '.webp';
-			if ( file_exists( get_template_directory() . '/' . $cat_rel ) ) {
-				$cat_img = get_template_directory_uri() . '/' . $cat_rel;
-			}
+			$cat_img = vanaveda_get_category_asset_image_url( $cat->slug );
 		}
 		if ( ! $cat_img ) {
 			$cat_prods = wc_get_products(
@@ -2031,7 +2029,7 @@ function vanaveda_get_homepage_grids( $categories, $concern_cats, $combo_slug, $
 		'combo_ids'         => array_map( static function ( $p ) { return (int) $p->get_id(); }, $combo_products ),
 		'cat_fallback_imgs' => $cat_fallback_imgs,
 	);
-	set_transient( 'vv_home_grids_v1', $payload, 10 * MINUTE_IN_SECONDS );
+	set_transient( 'vv_home_grids_v2', $payload, 10 * MINUTE_IN_SECONDS );
 
 	return array(
 		'concern_products'  => $concern_products,
