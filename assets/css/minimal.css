@@ -882,9 +882,9 @@ h3, h4 {
   }
 }
 
-/* Combo Deals (Krishna Ayurved horizontal cards) */
+/* Combo Deals (Luxury Warm Sandalwood Cream) */
 .vv-combo-section {
-  background-color: #F5F2EB;
+  background: linear-gradient(180deg, #FAF5EA 0%, #F3ECDC 100%);
   padding-top: 32px;
   padding-bottom: 32px;
 }
@@ -1089,9 +1089,9 @@ h3, h4 {
   .vv-combo-lbl-mob { display: inline; }
 }
 
-/* Shop by Categories (Krishna Ayurved dark green tiles) */
+/* Shop by Categories (Deep Luxury Botanical Forest) */
 .vv-cat-section {
-  background-color: #2d5a27;
+  background: radial-gradient(ellipse at 50% 0%, #2B5B26 0%, #1D431A 60%, #153413 100%);
   padding-top: 32px;
   padding-bottom: 44px;
 }
@@ -2447,15 +2447,30 @@ html {
 }
 
 .home main#main-content > section.vv-curve-top.vv-curve-soft {
-  background-color: #F8FAF6;
+  background: linear-gradient(180deg, #EEF4E7 0%, #E7F0DE 100%);
 }
 
 .home main#main-content > section.vv-curve-top.vv-curve-mint {
-  background-color: #F3F6EF;
+  background: linear-gradient(180deg, #EEF4E7 0%, #E5EEDC 100%);
 }
 
 .home main#main-content > section.vv-curve-top.vv-curve-white {
-  background-color: #FFFFFF;
+  background-color: #FAF7F0;
+}
+
+/* Luxury Ayurvedic Section Backgrounds across Homepage */
+.home main#main-content > section.vv-hero-edge-wrap,
+.home main#main-content > section[aria-label] + section.py-6 {
+  background: linear-gradient(180deg, #F3F7EC 0%, #FAF7EF 100%);
+}
+.home main#main-content > section#shop-by-concern {
+  background-color: #FDFBF6;
+}
+.home main#main-content > section#testimonials {
+  background: radial-gradient(ellipse at 50% 100%, #2A5825 0%, #1B4019 60%, #143212 100%);
+}
+.home main#main-content > section#latest-articles {
+  background-color: #FDFBF6;
 }
 
 /* Safety: never let a curve overlap the thin scrolling marquee strip. */
