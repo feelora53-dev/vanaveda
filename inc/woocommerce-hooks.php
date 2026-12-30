@@ -385,3 +385,18 @@ function vanaveda_save_order_tracking_meta_box( $order_id ) {
 	$order->save();
 }
 
+/**
+ * Suppress WooCommerce's redundant "Cart updated." notice while preserving all other notices and errors.
+ *
+ * @param string $message Notice message.
+ * @return string
+ */
+add_filter( 'woocommerce_add_message', 'vanaveda_suppress_cart_updated_notice' );
+function vanaveda_suppress_cart_updated_notice( $message ) {
+	$clean = trim( wp_strip_all_tags( (string) $message ) );
+	if ( 'Cart updated.' === $clean || trim( wp_strip_all_tags( __( 'Cart updated.', 'woocommerce' ) ) ) === $clean ) {
+		return '';
+	}
+	return $message;
+}
+
