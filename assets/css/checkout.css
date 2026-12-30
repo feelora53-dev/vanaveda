@@ -15,7 +15,7 @@
 
 @media (min-width: 1024px) {
   .vv-checkout-wrap {
-    padding: 16px 24px 24px;
+    padding: 10px 24px 12px;
   }
 }
 
@@ -24,9 +24,9 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px 20px;
-  margin-bottom: 14px;
-  padding: 14px 20px;
+  gap: 10px 20px;
+  margin-bottom: 10px;
+  padding: 10px 18px;
   border: 1px solid #E5E9F0;
   border-radius: 14px;
   background-color: #FFFFFF;
@@ -127,14 +127,14 @@
 .vv-checkout-right {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .vv-checkout-coupon-card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 14px 16px;
+  gap: 6px;
+  padding: 10px 14px;
   border: 1px solid #E5E9F0;
   border-radius: 14px;
   background-color: #FFFFFF;
@@ -772,12 +772,12 @@ select.vv-checkout-select {
 @media (min-width: 1024px) {
   .vv-checkout-right {
     position: sticky;
-    top: 124px;
+    top: 16px;
   }
 }
 
 .vv-checkout-summary {
-  padding: 20px;
+  padding: 16px;
   border: 1px solid #E2EBDD;
   border-radius: 18px;
   background-color: #F3F7F0;
@@ -785,7 +785,7 @@ select.vv-checkout-select {
 
 @media (min-width: 768px) {
   .vv-checkout-summary {
-    padding: 18px 20px;
+    padding: 14px 18px;
   }
 }
 
@@ -824,15 +824,15 @@ select.vv-checkout-select {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 0;
+  padding: 8px 0;
   border-bottom: 1px solid #E1E9DC;
 }
 
 .vv-checkout-review-thumb {
   position: relative;
   flex-shrink: 0;
-  width: 64px;
-  height: 64px;
+  width: 52px;
+  height: 52px;
   padding: 4px;
   border: 1px solid #E3EBDE;
   border-radius: 10px;
@@ -916,7 +916,7 @@ select.vv-checkout-select {
 
 .vv-checkout-review-totals tr th,
 .vv-checkout-review-totals tr td {
-  padding: 9px 0;
+  padding: 5px 0;
   border: 0;
   background-color: transparent;
   color: #3F4A3F;
@@ -941,8 +941,8 @@ select.vv-checkout-select {
 
 .vv-checkout-review-totals tr.order-total th,
 .vv-checkout-review-totals tr.order-total td {
-  margin-top: 6px;
-  padding-top: 14px;
+  margin-top: 4px;
+  padding-top: 9px;
   border-top: 1px solid #DDE7D8;
   color: #1E3A1F;
   font-weight: 700;
@@ -1021,8 +1021,8 @@ select.vv-checkout-select {
 .vv-checkout-summary .woocommerce-checkout-payment {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 14px;
+  gap: 8px;
+  margin-top: 10px;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -1030,12 +1030,12 @@ select.vv-checkout-select {
 }
 
 .vv-checkout-summary .woocommerce-checkout-payment .wc_payment_methods {
-  gap: 10px;
+  gap: 8px;
 }
 
 .vv-checkout-summary .woocommerce-checkout-payment .wc_payment_method {
   position: relative;
-  padding: 9px 12px;
+  padding: 8px 12px;
   border: 1.5px solid #DCE5D8;
   border-radius: 8px;
   background-color: #FFFFFF;
