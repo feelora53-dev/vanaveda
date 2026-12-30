@@ -1158,7 +1158,7 @@ function vanaveda_ajax_ai_chat() {
 		);
 	}
 
-	if ( empty( $history ) && preg_match( '/(pehle|pichhl|earlier|before|remember|yaad\s*hai|previous\s*chat|last\s*question)/i', $q_low ) ) {
+	if ( empty( $history ) && preg_match( '/(pehle|pichh?li|pichh?le|purani\s*baat|history|earlier|before|remember|yaad\s*hai|previous\s*(chat|message|question)|last\s*(chat|message|question))/i', $q_low ) ) {
 		wp_send_json_success(
 			array(
 				'reply'           => $use_en
