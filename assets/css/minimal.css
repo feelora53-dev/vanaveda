@@ -1153,13 +1153,42 @@ h3, h4 {
   border-color: #B8D4A6;
   text-decoration: none;
 }
+.vv-cat-img-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin-bottom: 12px;
+}
 .vv-cat-icon {
+  display: block;
   width: 100%;
   height: auto;
   aspect-ratio: 372 / 312;
   object-fit: cover;
-  margin-bottom: 12px;
   border-radius: 12px;
+}
+.vv-cat-best-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #1F5B18;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 3px 8px rgba(18, 48, 14, 0.28);
+  color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  font-family: "Inter", sans-serif;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.05;
+  text-align: center;
+  pointer-events: none;
 }
 .vv-cat-title {
   margin: 0;

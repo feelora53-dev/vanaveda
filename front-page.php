@@ -470,6 +470,7 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 					</a>
 				</div>
 
+				<?php $vv_combo_slug = function_exists( 'vanaveda_get_combo_category_slug' ) ? vanaveda_get_combo_category_slug() : 'combos'; ?>
 				<div class="vv-cat-grid" style="--vv-cat-cols: <?php echo esc_attr( (string) min( 6, max( 1, count( $categories ) ) ) ); ?>;">
 					<?php foreach ( $categories as $cat ) : ?>
 						<?php
@@ -484,13 +485,22 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 								$cat_img = vanaveda_get_category_asset_image_url( $cat->slug );
 							}
 						}
+						$is_combo_cat = ( $vv_combo_slug && $cat->slug === $vv_combo_slug );
 						?>
 						<a href="<?php echo esc_url( $cat_link ); ?>" class="vv-cat-card">
-							<?php if ( $cat_img ) : ?>
-								<img src="<?php echo esc_url( $cat_img ); ?>" alt="<?php echo esc_attr( $cat->name ); ?>" width="372" height="312" class="vv-cat-icon">
-							<?php else : ?>
-								<?php echo vanaveda_icon( 'spa', 'vv-cat-icon text-primary' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-							<?php endif; ?>
+							<span class="vv-cat-img-wrap">
+								<?php if ( $cat_img ) : ?>
+									<img src="<?php echo esc_url( $cat_img ); ?>" alt="<?php echo esc_attr( $cat->name ); ?>" width="372" height="312" class="vv-cat-icon">
+								<?php else : ?>
+									<?php echo vanaveda_icon( 'spa', 'vv-cat-icon text-primary' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+								<?php endif; ?>
+								<?php if ( $is_combo_cat ) : ?>
+									<span class="vv-cat-best-badge" aria-hidden="true">
+										<svg viewBox="0 0 24 20" width="14" height="12" fill="none"><path d="M2 16L4.5 5L9.5 10L12 3L14.5 10L19.5 5L22 16H2Z" fill="#FACC15"/><rect x="3" y="17.5" width="18" height="2" rx="1" fill="#FDE047"/></svg>
+										<span>Best<br>Value</span>
+									</span>
+								<?php endif; ?>
+							</span>
 							<p class="vv-cat-title"><?php echo esc_html( $cat->name ); ?></p>
 							<p class="vv-cat-count"><?php echo esc_html( sprintf( _n( '%d product', '%d products', $cat->count, 'vanaveda' ), $cat->count ) ); ?></p>
 							<span class="vv-cat-cta"><?php esc_html_e( 'Shop Now', 'vanaveda' ); ?> &rarr;</span>

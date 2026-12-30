@@ -1029,9 +1029,9 @@ function vanaveda_get_category_asset_image_url( $slug ) {
 		return $cache[ $safe_slug ];
 	}
 
-	$stored = get_transient( 'vv_cat_asset_imgs_v3' );
+	$stored = get_transient( 'vv_cat_asset_imgs_v4' );
 	if ( false !== $stored && ! is_array( $stored ) ) {
-		delete_transient( 'vv_cat_asset_imgs_v3' );
+		delete_transient( 'vv_cat_asset_imgs_v4' );
 		$stored = array();
 	} elseif ( ! is_array( $stored ) ) {
 		$stored = array();
@@ -1047,7 +1047,7 @@ function vanaveda_get_category_asset_image_url( $slug ) {
 	$img_url              = file_exists( $img_abs ) ? get_template_directory_uri() . '/' . $img_rel . '?v=' . filemtime( $img_abs ) : '';
 	$cache[ $safe_slug ]  = $img_url;
 	$stored[ $safe_slug ] = $img_url;
-	set_transient( 'vv_cat_asset_imgs_v3', $stored, HOUR_IN_SECONDS );
+	set_transient( 'vv_cat_asset_imgs_v4', $stored, HOUR_IN_SECONDS );
 	return $img_url;
 }
 
@@ -1780,7 +1780,7 @@ add_action( 'create_product_cat', 'vanaveda_flush_search_catalog_cache' );
  * Flush cached homepage product grids when products, stock, categories, thumbnails, or Customizer change.
  */
 function vanaveda_clear_homepage_grids_cache() {
-	delete_transient( 'vv_home_grids_v3' );
+	delete_transient( 'vv_home_grids_v4' );
 }
 
 /**
@@ -1871,7 +1871,7 @@ function vanaveda_get_homepage_grids( $categories, $concern_cats, $combo_slug, $
 		)
 	);
 
-	$cached = get_transient( 'vv_home_grids_v3' );
+	$cached = get_transient( 'vv_home_grids_v4' );
 	if (
 		is_array( $cached )
 		&& isset( $cached['sig'], $cached['concern_ids'], $cached['bestseller_ids'], $cached['combo_ids'], $cached['cat_fallback_imgs'] )
@@ -1933,7 +1933,7 @@ function vanaveda_get_homepage_grids( $categories, $concern_cats, $combo_slug, $
 			);
 		}
 
-		delete_transient( 'vv_home_grids_v3' );
+		delete_transient( 'vv_home_grids_v4' );
 	}
 
 	// Cache miss or malformed cache: run exact original WooCommerce queries.
@@ -2029,7 +2029,7 @@ function vanaveda_get_homepage_grids( $categories, $concern_cats, $combo_slug, $
 		'combo_ids'         => array_map( static function ( $p ) { return (int) $p->get_id(); }, $combo_products ),
 		'cat_fallback_imgs' => $cat_fallback_imgs,
 	);
-	set_transient( 'vv_home_grids_v3', $payload, 10 * MINUTE_IN_SECONDS );
+	set_transient( 'vv_home_grids_v4', $payload, 10 * MINUTE_IN_SECONDS );
 
 	return array(
 		'concern_products'  => $concern_products,
