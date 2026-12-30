@@ -49,7 +49,7 @@ while ( have_posts() ) :
 	$licence_info = get_post_meta( $pid, '_vv_licence_info', true ) ?: __( 'Licence no. & MRP printed on pack', 'vanaveda' );
 	$return_note  = get_post_meta( $pid, '_vv_return_note', true ) ?: __( '7-day return on unopened packs', 'vanaveda' );
 	$questions    = vanaveda_get_product_questions( $pid, 5 );
-	$reviews          = get_comments( array( 'post_id' => $pid, 'status' => 'approve', 'type' => 'review', 'number' => 3, 'orderby' => 'comment_date_gmt', 'order' => 'DESC' ) );
+	$reviews          = function_exists( 'vanaveda_get_product_reviews' ) ? vanaveda_get_product_reviews( $pid, 3 ) : get_comments( array( 'post_id' => $pid, 'status' => 'approve', 'type' => 'review', 'number' => 3, 'orderby' => 'comment_date_gmt', 'order' => 'DESC' ) );
 	$rating_breakdown = function_exists( 'vanaveda_get_rating_breakdown' ) ? vanaveda_get_rating_breakdown( $pid ) : array( 'counts' => array( 5 => 0, 4 => 0, 3 => 0, 2 => 0, 1 => 0 ), 'total' => 0, 'percentages' => array(), 'verified_total' => 0 );
 	$gallery_slides = function_exists( 'vanaveda_get_product_gallery_slides' ) ? vanaveda_get_product_gallery_slides( $product ) : array();
 	$showcase_img   = vanaveda_product_hover_url( $product ) ?: vanaveda_product_image_url( $product, 'vanaveda-hero' );
@@ -579,7 +579,9 @@ while ( have_posts() ) :
 										<span class="vv-rev-stars vv-rev-stars-sm" aria-label="<?php echo esc_attr( $r_val . ' out of 5' ); ?>">
 											<?php for ( $s = 1; $s <= 5; $s++ ) : ?><span class="<?php echo $s <= $r_val ? 'is-on' : ''; ?>">★</span><?php endfor; ?>
 										</span>
-										<?php if ( $is_verif ) : ?>
+										<?php if ( '0' === (string) $rev->comment_approved ) : ?>
+											<span class="text-[11px] font-semibold text-[#8C5A00] bg-[#FEF3C7] rounded-full px-2 py-0.5 w-fit"><?php esc_html_e( 'Pending Approval', 'vanaveda' ); ?></span>
+										<?php elseif ( $is_verif ) : ?>
 											<span class="text-[11px] font-semibold text-[#2D5A27] bg-[#EEF4EA] rounded-full px-2 py-0.5 w-fit"><?php esc_html_e( 'Verified Purchase', 'vanaveda' ); ?></span>
 										<?php endif; ?>
 										<p class="text-[15px] text-[#485C45] leading-relaxed mt-1"><?php echo esc_html( $rev->comment_content ); ?></p>

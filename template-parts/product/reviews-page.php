@@ -16,7 +16,7 @@ if ( ! $product ) {
 $pid       = $product->get_id();
 $breakdown = vanaveda_get_rating_breakdown( $pid );
 $avg       = $product->get_average_rating() ? number_format( (float) $product->get_average_rating(), 1 ) : '0.0';
-$reviews   = get_comments(
+$reviews   = function_exists( 'vanaveda_get_product_reviews' ) ? vanaveda_get_product_reviews( $pid ) : get_comments(
 	array(
 		'post_id' => $pid,
 		'status'  => 'approve',
@@ -100,7 +100,9 @@ $reviews   = get_comments(
 						<div class="flex flex-wrap items-center justify-between gap-2">
 							<div class="flex items-center gap-2.5">
 								<span class="font-title text-title-md text-on-surface"><?php echo esc_html( $rev->comment_author ); ?></span>
-								<?php if ( $is_verif ) : ?>
+								<?php if ( '0' === (string) $rev->comment_approved ) : ?>
+									<span class="font-label text-label-sm bg-[#FEF3C7] text-[#8C5A00] px-2.5 py-0.5 rounded-full"><?php esc_html_e( 'Pending Approval', 'vanaveda' ); ?></span>
+								<?php elseif ( $is_verif ) : ?>
 									<span class="font-label text-label-sm bg-primary-container text-primary px-2.5 py-0.5 rounded-full"><?php esc_html_e( 'Verified Purchase', 'vanaveda' ); ?></span>
 								<?php else : ?>
 									<span class="font-label text-label-sm bg-surface-container-high text-on-surface-variant px-2.5 py-0.5 rounded-full"><?php esc_html_e( 'Community Review', 'vanaveda' ); ?></span>

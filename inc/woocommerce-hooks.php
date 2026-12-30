@@ -400,3 +400,83 @@ function vanaveda_suppress_cart_updated_notice( $message ) {
 	return $message;
 }
 
+/**
+ * Option A hybrid review moderation: auto-approve reviews submitted by logged-in customers,
+ * while keeping guest reviews pending until approved by Admin.
+ *
+ * @param int|string|WP_Error $approved    Approval status.
+ * @param array               $commentdata Comment data array.
+ * @return int|string|WP_Error
+ */
+add_filter( 'pre_comment_approved', 'vanaveda_auto_approve_customer_reviews', 10, 2 );
+function vanaveda_auto_approve_customer_reviews( $approved, $commentdata ) {
+	if ( is_wp_error( $approved ) || 'spam' === $approved || 'trash' === $approved ) {
+		return $approved;
+	}
+	$post_id = isset( $commentdata['comment_post_ID'] ) ? absint( $commentdata['comment_post_ID'] ) : 0;
+	$ctype   = isset( $commentdata['comment_type'] ) ? (string) $commentdata['comment_type'] : '';
+	if ( $post_id && 'product' === get_post_type( $post_id ) && ( '' === $ctype || 'review' === $ctype ) ) {
+		$uid = isset( $commentdata['user_id'] ) ? absint( $commentdata['user_id'] ) : 0;
+		if ( $uid > 0 && is_user_logged_in() && get_current_user_id() === $uid ) {
+			return 1;
+		}
+	}
+	return $approved;
+}
+
+/**
+ * Refresh WooCommerce product rating transients and LiteSpeed page cache when a product review is posted or moderated.
+ *
+ * @param int $comment_id Comment ID.
+ */
+function vanaveda_purge_product_on_review_change( $comment_id ) {
+	$comment = get_comment( $comment_id );
+	if ( ! $comment ) {
+		return;
+	}
+	$pid = (int) $comment->comment_post_ID;
+	if ( $pid > 0 && 'product' === get_post_type( $pid ) && ( '' === $comment->comment_type || 'review' === $comment->comment_type ) ) {
+		if ( function_exists( 'wc_delete_product_transients' ) ) {
+			wc_delete_product_transients( $pid );
+		}
+		do_action( 'litespeed_purge_post', $pid );
+	}
+}
+add_action( 'comment_post', 'vanaveda_purge_product_on_review_change' );
+add_action( 'wp_set_comment_status', 'vanaveda_purge_product_on_review_change' );
+
+/**
+ * Fetch approved product reviews plus any pending review belonging to the current viewer/author.
+ *
+ * @param int $product_id Product ID.
+ * @param int $limit      Max reviews to return (0 for all).
+ * @return array<int, WP_Comment>
+ */
+function vanaveda_get_product_reviews( $product_id, $limit = 0 ) {
+	$args = array(
+		'post_id' => absint( $product_id ),
+		'status'  => 'approve',
+		'type'    => 'review',
+		'orderby' => 'comment_date_gmt',
+		'order'   => 'DESC',
+	);
+	if ( $limit > 0 ) {
+		$args['number'] = absint( $limit );
+	}
+
+	$include_unapproved = array();
+	if ( is_user_logged_in() ) {
+		$include_unapproved[] = get_current_user_id();
+	}
+	$commenter = function_exists( 'wp_get_current_commenter' ) ? wp_get_current_commenter() : array();
+	if ( ! empty( $commenter['comment_author_email'] ) ) {
+		$include_unapproved[] = $commenter['comment_author_email'];
+	}
+	if ( ! empty( $include_unapproved ) ) {
+		$args['include_unapproved'] = $include_unapproved;
+	}
+
+	$reviews = get_comments( $args );
+	return is_array( $reviews ) ? $reviews : array();
+}
+
