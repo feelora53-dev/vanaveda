@@ -294,7 +294,7 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 	<?php if ( ! empty( $marquee ) ) : ?>
 		<section aria-label="<?php esc_attr_e( 'Store highlights', 'vanaveda' ); ?>" class="vv-marquee-wrap">
 			<div class="vv-min-container">
-				<div class="vv-highlights-card">
+				<div class="vv-highlights-card" style="--vv-hl-cols: <?php echo esc_attr( (string) max( 1, min( 4, count( $marquee ) ) ) ); ?>;">
 					<?php foreach ( $marquee as $m ) : ?>
 						<div class="vv-highlight-item">
 							<span class="vv-highlight-icon" aria-hidden="true">

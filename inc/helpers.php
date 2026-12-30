@@ -1296,10 +1296,6 @@ function vanaveda_get_usp_items() {
 			);
 		}
 	}
-	$items[] = array(
-		'icon' => 'verified_user',
-		'text' => __( 'Secure Payments · UPI, cards & COD', 'vanaveda' ),
-	);
 	return apply_filters( 'vanaveda_usp_items', array_slice( $items, 0, 4 ) );
 }
 
@@ -1318,13 +1314,12 @@ function vanaveda_get_marquee_items() {
 	if ( empty( $items ) ) {
 		$items = vanaveda_get_usp_items();
 	}
-	// Always show at least 4 highlights, even when the Customizer field is empty.
-	if ( count( $items ) < 4 ) {
+	// Always show at least 3 highlights, even when the Customizer field is empty.
+	if ( count( $items ) < 3 ) {
 		$defaults = array(
 			array( 'icon' => 'eco', 'text' => __( 'Ayurvedic & Herbal Products', 'vanaveda' ) ),
 			array( 'icon' => 'local_shipping', 'text' => __( 'Supplies Across India', 'vanaveda' ) ),
 			array( 'icon' => 'verified', 'text' => __( 'Namo Ayurveda Private Limited', 'vanaveda' ) ),
-			array( 'icon' => 'verified_user', 'text' => __( 'Secure Payments · UPI, cards & COD', 'vanaveda' ) ),
 		);
 		$existing = wp_list_pluck( $items, 'text' );
 		foreach ( $defaults as $default_item ) {
