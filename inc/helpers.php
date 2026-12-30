@@ -1727,14 +1727,6 @@ function vanaveda_get_social_links() {
 			'label' => __( 'WhatsApp', 'vanaveda' ),
 		);
 	}
-	$support_email = trim( (string) vanaveda_setting( 'support_email', '' ) );
-	if ( '' !== $support_email && is_email( $support_email ) ) {
-		$out[] = array(
-			'key'   => 'email',
-			'url'   => 'mailto:' . $support_email,
-			'label' => __( 'Email / Gmail', 'vanaveda' ),
-		);
-	}
 	return $out;
 }
 
