@@ -1703,20 +1703,29 @@ function vanaveda_get_store_stats() {
  */
 function vanaveda_get_social_links() {
 	$networks = array(
-		'instagram_url' => __( 'Instagram', 'vanaveda' ),
-		'facebook_url'  => __( 'Facebook', 'vanaveda' ),
-		'youtube_url'   => __( 'YouTube', 'vanaveda' ),
-		'twitter_url'   => __( 'X (Twitter)', 'vanaveda' ),
+		'instagram_url' => array( 'key' => 'instagram', 'label' => __( 'Instagram', 'vanaveda' ) ),
+		'facebook_url'  => array( 'key' => 'facebook', 'label' => __( 'Facebook', 'vanaveda' ) ),
+		'youtube_url'   => array( 'key' => 'youtube', 'label' => __( 'YouTube', 'vanaveda' ) ),
+		'twitter_url'   => array( 'key' => 'twitter', 'label' => __( 'X (Twitter)', 'vanaveda' ) ),
 	);
 	$out = array();
-	foreach ( $networks as $key => $label ) {
-		$url = trim( (string) vanaveda_setting( $key, '' ) );
+	foreach ( $networks as $setting_key => $meta ) {
+		$url = trim( (string) vanaveda_setting( $setting_key, '' ) );
 		if ( '' !== $url ) {
 			$out[] = array(
+				'key'   => $meta['key'],
 				'url'   => $url,
-				'label' => $label,
+				'label' => $meta['label'],
 			);
 		}
+	}
+	$raw_wa = preg_replace( '/[^0-9]/', '', (string) vanaveda_setting( 'whatsapp_number', '' ) );
+	if ( '' !== $raw_wa ) {
+		$out[] = array(
+			'key'   => 'whatsapp',
+			'url'   => 'https://wa.me/' . $raw_wa,
+			'label' => __( 'WhatsApp', 'vanaveda' ),
+		);
 	}
 	return $out;
 }

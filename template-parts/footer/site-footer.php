@@ -87,9 +87,32 @@ $combo_slug    = function_exists( 'vanaveda_get_combo_category_slug' ) ? vanaved
 				<?php endif; ?>
 
 				<?php if ( ! empty( $socials ) ) : ?>
-					<div class="flex flex-wrap items-center gap-4 pt-1 font-body text-label-sm">
-						<?php foreach ( $socials as $social ) : ?>
-							<a href="<?php echo esc_url( $social['url'] ); ?>" target="_blank" rel="noopener noreferrer" class="text-on-surface hover:text-primary hover:underline transition-colors"><?php echo esc_html( $social['label'] ); ?></a>
+					<div class="flex flex-wrap items-center gap-2.5 pt-2">
+						<?php foreach ( $socials as $social ) :
+							$s_key = $social['key'] ?? '';
+							?>
+							<a
+								href="<?php echo esc_url( $social['url'] ); ?>"
+								target="_blank"
+								rel="noopener noreferrer"
+								aria-label="<?php echo esc_attr( $social['label'] ); ?>"
+								title="<?php echo esc_attr( $social['label'] ); ?>"
+								class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-white border border-[#DCE5D5] text-[#1E3A1F] hover:bg-[#1E3A1F] hover:text-white hover:border-[#1E3A1F] transition-colors shadow-xs"
+							>
+								<?php if ( 'instagram' === $s_key ) : ?>
+									<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+								<?php elseif ( 'facebook' === $s_key ) : ?>
+									<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+								<?php elseif ( 'youtube' === $s_key ) : ?>
+									<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"/><polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02" fill="currentColor" stroke="none"/></svg>
+								<?php elseif ( 'twitter' === $s_key ) : ?>
+									<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+								<?php elseif ( 'whatsapp' === $s_key ) : ?>
+									<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2a9.9 9.9 0 0 0-8.52 14.95L2 22l5.2-1.36A9.9 9.9 0 1 0 12.04 2zm5.77 14.02c-.24.68-1.4 1.3-1.94 1.38-.52.08-1.17.11-1.89-.12-.44-.14-1-.33-1.72-.64-3.02-1.31-4.99-4.35-5.14-4.55-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.61-.38.81-.38h.58c.19 0 .44-.07.69.53.25.6.86 2.1.94 2.25.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.54-.15.15-.3.32-.13.62.17.3.76 1.25 1.63 2.02 1.12 1 2.07 1.31 2.37 1.46.3.15.47.13.65-.08.18-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.28.1 1.75.83 2.05.98.3.15.5.22.58.35.07.12.07.72-.17 1.4z"/></svg>
+								<?php else : ?>
+									<span class="text-xs font-semibold"><?php echo esc_html( $social['label'] ); ?></span>
+								<?php endif; ?>
+							</a>
 						<?php endforeach; ?>
 					</div>
 				<?php endif; ?>
