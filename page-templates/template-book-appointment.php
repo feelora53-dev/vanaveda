@@ -20,7 +20,6 @@ $today_iso   = gmdate( 'Y-m-d' );
 $time_slots  = array( '10:00 AM', '11:30 AM', '01:00 PM', '03:00 PM', '04:30 PM', '05:30 PM' );
 ?>
 <main id="main-content" class="flex-1">
-	<?php get_template_part( 'template-parts/components/breadcrumb' ); ?>
 	<!-- Full-Width Edge-to-Edge Consultation Hero Slider -->
 	<?php
 	$consult_slides = array();
@@ -76,6 +75,9 @@ $time_slots  = array( '10:00 AM', '11:30 AM', '01:00 PM', '03:00 PM', '04:30 PM'
 	<?php if ( ! empty( $consult_slides ) ) : ?>
 	<section class="w-full">
 		<div id="vv-consult-slider" class="vv-consult-banner">
+			<div style="position: absolute; top: 0; left: 0; right: 0; z-index: 15;">
+				<?php get_template_part( 'template-parts/components/breadcrumb', null, array( 'dark' => true ) ); ?>
+			</div>
 			<?php foreach ( $consult_slides as $sidx => $slide ) : ?>
 				<div data-consult-slide="<?php echo esc_attr( $sidx ); ?>" <?php echo 0 === $sidx ? '' : 'hidden'; ?> class="vv-consult-slide">
 					<img

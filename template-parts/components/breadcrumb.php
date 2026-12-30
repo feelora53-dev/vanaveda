@@ -34,8 +34,10 @@ if ( empty( $items ) ) {
 		$items[] = array( 'label' => get_the_title(), 'url' => '' );
 	}
 }
+$is_dark = ! empty( $args['dark'] );
+$wrap_cls = $is_dark ? 'vv-min-container pt-3 lg:pt-4 pb-1' : 'vv-min-container pt-3 lg:pt-5 pb-1 lg:pb-2';
 ?>
-<div class="vv-min-container pt-3 lg:pt-5 pb-1 lg:pb-2">
+<div class="<?php echo esc_attr( $wrap_cls ); ?>">
 	<nav data-component-id="breadcrumb-standard" data-component-type="breadcrumb" data-component-variant="standard" aria-label="<?php esc_attr_e( 'Breadcrumb', 'vanaveda' ); ?>">
 		<ol class="flex flex-wrap items-center gap-1 lg:gap-1.5">
 			<?php
@@ -45,12 +47,12 @@ if ( empty( $items ) ) {
 				?>
 				<li class="inline-flex items-center gap-1 lg:gap-1.5" <?php echo $is_last ? 'aria-current="page"' : ''; ?>>
 					<?php if ( ! $is_last && ! empty( $item['url'] ) ) : ?>
-						<a href="<?php echo esc_url( $item['url'] ); ?>" class="font-label text-label-sm text-on-surface-variant hover:text-primary transition-colors duration-state-change">
+						<a href="<?php echo esc_url( $item['url'] ); ?>" class="font-label text-label-sm <?php echo $is_dark ? 'text-white hover:underline' : 'text-on-surface-variant hover:text-primary'; ?> transition-colors duration-state-change"<?php echo $is_dark ? ' style="color: rgba(255,255,255,0.8);"' : ''; ?>>
 							<span data-design-text-token="label-sm"><?php echo esc_html( $item['label'] ); ?></span>
 						</a>
-						<?php echo vanaveda_icon( 'chevron_right', 'text-[14px] lg:text-[16px] text-on-surface-variant' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+						<?php echo vanaveda_icon( 'chevron_right', 'text-[14px] lg:text-[16px] ' . ( $is_dark ? 'text-white' : 'text-on-surface-variant' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					<?php else : ?>
-						<span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface"><?php echo esc_html( $item['label'] ); ?></span>
+						<span data-design-text-token="label-sm" class="font-label text-label-sm <?php echo $is_dark ? 'text-white font-medium' : 'text-on-surface'; ?>"><?php echo esc_html( $item['label'] ); ?></span>
 					<?php endif; ?>
 				</li>
 			<?php endforeach; ?>
