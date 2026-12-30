@@ -1091,7 +1091,7 @@ h3, h4 {
 
 /* Shop by Categories (Deep Luxury Botanical Forest) */
 .vv-cat-section {
-  background: radial-gradient(ellipse at 50% 0%, #2B5B26 0%, #1D431A 60%, #153413 100%);
+  background: linear-gradient(180deg, #1E491B 0%, #153413 100%);
   padding-top: 32px;
   padding-bottom: 44px;
 }
@@ -2407,13 +2407,33 @@ html {
    reveal the previous section colour, giving a smooth arch between sections.
    ========================================================================== */
 .home main#main-content > section.vv-curve-top {
-  --vv-curve-h: 22px;
+  --vv-curve-h: 28px;
+  --vv-wave-bg: #FAF7F0;
   position: relative;
-  z-index: 1;
-  margin-top: calc(-1 * var(--vv-curve-h));
+  z-index: 2;
+  margin-top: 0;
   border-top: 0;
-  border-top-left-radius: 50% var(--vv-curve-h);
-  border-top-right-radius: 50% var(--vv-curve-h);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.home main#main-content > section.vv-curve-top::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(-1 * var(--vv-curve-h) + 1px);
+  height: var(--vv-curve-h);
+  background-color: var(--vv-wave-bg);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 60' preserveAspectRatio='none'%3E%3Cpath d='M0,34 C360,-4 1080,72 1440,26 L1440,60 L0,60 Z' fill='%23000'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 60' preserveAspectRatio='none'%3E%3Cpath d='M0,34 C360,-4 1080,72 1440,26 L1440,60 L0,60 Z' fill='%23000'/%3E%3C/svg%3E");
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  pointer-events: none;
+}
+.home main#main-content > section.vv-curve-top:nth-of-type(even)::before {
+  transform: scaleX(-1);
 }
 
 /* Shared 8px radius for buttons that previously used full pills. */
@@ -2436,26 +2456,37 @@ html {
 
 @media (min-width: 768px) {
   .home main#main-content > section.vv-curve-top {
-    --vv-curve-h: 36px;
+    --vv-curve-h: 44px;
   }
 }
 
 @media (min-width: 1280px) {
   .home main#main-content > section.vv-curve-top {
-    --vv-curve-h: 44px;
+    --vv-curve-h: 54px;
   }
 }
 
 .home main#main-content > section.vv-curve-top.vv-curve-soft {
+  --vv-wave-bg: #EEF4E7;
   background: linear-gradient(180deg, #EEF4E7 0%, #E7F0DE 100%);
 }
 
 .home main#main-content > section.vv-curve-top.vv-curve-mint {
+  --vv-wave-bg: #EEF4E7;
   background: linear-gradient(180deg, #EEF4E7 0%, #E5EEDC 100%);
 }
 
 .home main#main-content > section.vv-curve-top.vv-curve-white {
+  --vv-wave-bg: #FAF7F0;
   background-color: #FAF7F0;
+}
+
+.home main#main-content > section#categories.vv-curve-top {
+  --vv-wave-bg: #1E491B;
+}
+
+.home main#main-content > section#vv-combos.vv-curve-top {
+  --vv-wave-bg: #FAF5EA;
 }
 
 /* Luxury Ayurvedic Section Backgrounds across Homepage */
@@ -2467,9 +2498,11 @@ html {
   background-color: #FDFBF6;
 }
 .home main#main-content > section#testimonials {
-  background: radial-gradient(ellipse at 50% 100%, #2A5825 0%, #1B4019 60%, #143212 100%);
+  --vv-wave-bg: #1E491B;
+  background: linear-gradient(180deg, #1E491B 0%, #143212 100%);
 }
 .home main#main-content > section#latest-articles {
+  --vv-wave-bg: #FDFBF6;
   background-color: #FDFBF6;
 }
 
