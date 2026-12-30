@@ -1130,8 +1130,8 @@ h3, h4 {
 .vv-cat-lbl-mob { display: none; }
 .vv-cat-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
 }
 .vv-cat-card {
   display: flex;
