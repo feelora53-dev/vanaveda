@@ -688,18 +688,33 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 						var prev = root.querySelector('[data-grev-prev]');
 						var next = root.querySelector('[data-grev-next]');
 						if (!track) return;
+						var timer = null;
 						function stepSize() {
 							var card = track.querySelector('.vv-grev-card');
 							return card ? card.getBoundingClientRect().width + 16 : 320;
 						}
-						if (prev) prev.addEventListener('click', function(){
-							if (track.scrollLeft <= 4) track.scrollTo({ left: track.scrollWidth, behavior: 'smooth' });
-							else track.scrollBy({ left: -stepSize(), behavior: 'smooth' });
-						});
-						if (next) next.addEventListener('click', function(){
-							if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 4) track.scrollTo({ left: 0, behavior: 'smooth' });
+						function slideNext() {
+							if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 8) track.scrollTo({ left: 0, behavior: 'smooth' });
 							else track.scrollBy({ left: stepSize(), behavior: 'smooth' });
-						});
+						}
+						function slidePrev() {
+							if (track.scrollLeft <= 8) track.scrollTo({ left: track.scrollWidth, behavior: 'smooth' });
+							else track.scrollBy({ left: -stepSize(), behavior: 'smooth' });
+						}
+						function startAuto() {
+							stopAuto();
+							timer = setInterval(slideNext, 3800);
+						}
+						function stopAuto() {
+							if (timer) { clearInterval(timer); timer = null; }
+						}
+						if (prev) prev.addEventListener('click', function(){ slidePrev(); startAuto(); });
+						if (next) next.addEventListener('click', function(){ slideNext(); startAuto(); });
+						root.addEventListener('mouseenter', stopAuto);
+						root.addEventListener('mouseleave', startAuto);
+						root.addEventListener('touchstart', stopAuto, { passive: true });
+						root.addEventListener('touchend', startAuto, { passive: true });
+						startAuto();
 					})();
 					</script>
 				<?php endif; ?>
