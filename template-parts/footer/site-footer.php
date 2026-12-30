@@ -75,22 +75,13 @@ $combo_slug    = function_exists( 'vanaveda_get_combo_category_slug' ) ? vanaved
 				<?php if ( $support_email || $support_phone || $office_addr ) : ?>
 					<div class="pt-1 flex flex-col gap-1 text-on-surface-variant font-body text-label-sm">
 						<?php if ( $support_email ) : ?>
-							<a href="mailto:<?php echo esc_attr( $support_email ); ?>" class="inline-flex items-center gap-2 hover:text-primary transition-colors w-fit">
-								<svg width="16" height="12" viewBox="0 0 24 18" aria-hidden="true"><path fill="#4285F4" d="M1.64 18h3.82V8.73L0 4.64V16.36C0 17.27.73 18 1.64 18z"/><path fill="#34A853" d="M18.55 18h3.82c.9 0 1.63-.73 1.63-1.64V4.64l-5.45 4.09V18z"/><path fill="#FBBC05" d="M18.55 1.64v7.09L24 4.64V2.45C24 .43 21.69-.72 20.07.49l-1.52 1.15z"/><path fill="#EA4335" d="M5.45 8.73V1.64L12 6.55l6.55-4.91v7.09L12 13.64 5.45 8.73z"/><path fill="#C5221F" d="M0 2.45v2.19l5.45 4.09V1.64L3.93.49C2.31-.72 0 .43 0 2.45z"/></svg>
-								<span><?php echo esc_html( $support_email ); ?></span>
-							</a>
+							<a href="mailto:<?php echo esc_attr( $support_email ); ?>" class="hover:text-primary transition-colors w-fit"><?php echo esc_html( $support_email ); ?></a>
 						<?php endif; ?>
 						<?php if ( $support_phone ) : ?>
-							<span class="inline-flex items-center gap-2">
-								<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1E3A1F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-								<span><?php echo esc_html( $support_phone ); ?></span>
-							</span>
+							<span><?php echo esc_html( $support_phone ); ?></span>
 						<?php endif; ?>
 						<?php if ( $office_addr ) : ?>
-							<span class="inline-flex items-start gap-2">
-								<svg width="16" height="16" viewBox="0 0 24 24" fill="#DC2626" class="shrink-0 mt-0.5" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>
-								<span><?php echo esc_html( $office_addr ); ?></span>
-							</span>
+							<span><?php echo esc_html( $office_addr ); ?></span>
 						<?php endif; ?>
 					</div>
 				<?php endif; ?>
