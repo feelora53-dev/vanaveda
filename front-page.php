@@ -490,7 +490,7 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 						<a href="<?php echo esc_url( $cat_link ); ?>" class="vv-cat-card">
 							<span class="vv-cat-img-wrap">
 								<?php if ( $cat_img ) : ?>
-									<img src="<?php echo esc_url( $cat_img ); ?>" alt="<?php echo esc_attr( $cat->name ); ?>" width="372" height="312" class="vv-cat-icon">
+									<img src="<?php echo esc_url( $cat_img ); ?>" alt="<?php echo esc_attr( $cat->name ); ?>" width="1024" height="768" class="vv-cat-icon">
 								<?php else : ?>
 									<?php echo vanaveda_icon( 'spa', 'vv-cat-icon text-primary' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 								<?php endif; ?>
