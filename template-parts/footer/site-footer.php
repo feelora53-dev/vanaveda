@@ -75,7 +75,10 @@ $combo_slug    = function_exists( 'vanaveda_get_combo_category_slug' ) ? vanaved
 				<?php if ( $support_email || $support_phone || $office_addr ) : ?>
 					<div class="pt-1 flex flex-col gap-1 text-on-surface-variant font-body text-label-sm">
 						<?php if ( $support_email ) : ?>
-							<a href="mailto:<?php echo esc_attr( $support_email ); ?>" class="hover:text-primary transition-colors"><?php echo esc_html( $support_email ); ?></a>
+							<a href="mailto:<?php echo esc_attr( $support_email ); ?>" class="inline-flex items-center gap-2 hover:text-primary transition-colors w-fit">
+								<svg width="16" height="12" viewBox="0 0 24 18" aria-hidden="true"><path fill="#4285F4" d="M1.64 18h3.82V8.73L0 4.64V16.36C0 17.27.73 18 1.64 18z"/><path fill="#34A853" d="M18.55 18h3.82c.9 0 1.63-.73 1.63-1.64V4.64l-5.45 4.09V18z"/><path fill="#FBBC05" d="M18.55 1.64v7.09L24 4.64V2.45C24 .43 21.69-.72 20.07.49l-1.52 1.15z"/><path fill="#EA4335" d="M5.45 8.73V1.64L12 6.55l6.55-4.91v7.09L12 13.64 5.45 8.73z"/><path fill="#C5221F" d="M0 2.45v2.19l5.45 4.09V1.64L3.93.49C2.31-.72 0 .43 0 2.45z"/></svg>
+								<span><?php echo esc_html( $support_email ); ?></span>
+							</a>
 						<?php endif; ?>
 						<?php if ( $support_phone ) : ?>
 							<span><?php echo esc_html( $support_phone ); ?></span>
@@ -110,7 +113,7 @@ $combo_slug    = function_exists( 'vanaveda_get_combo_category_slug' ) ? vanaved
 								<?php elseif ( 'whatsapp' === $s_key ) : ?>
 									<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.04 2a9.9 9.9 0 0 0-8.52 14.95L2 22l5.2-1.36A9.9 9.9 0 1 0 12.04 2zm5.77 14.02c-.24.68-1.4 1.3-1.94 1.38-.52.08-1.17.11-1.89-.12-.44-.14-1-.33-1.72-.64-3.02-1.31-4.99-4.35-5.14-4.55-.15-.2-1.23-1.64-1.23-3.13 0-1.49.78-2.22 1.06-2.52.28-.3.61-.38.81-.38h.58c.19 0 .44-.07.69.53.25.6.86 2.1.94 2.25.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.54-.15.15-.3.32-.13.62.17.3.76 1.25 1.63 2.02 1.12 1 2.07 1.31 2.37 1.46.3.15.47.13.65-.08.18-.2.75-.87.95-1.17.2-.3.4-.25.67-.15.28.1 1.75.83 2.05.98.3.15.5.22.58.35.07.12.07.72-.17 1.4z"/></svg>
 								<?php elseif ( 'email' === $s_key ) : ?>
-									<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+									<svg width="17" height="13" viewBox="0 0 24 18" aria-hidden="true"><path fill="#4285F4" d="M1.64 18h3.82V8.73L0 4.64V16.36C0 17.27.73 18 1.64 18z"/><path fill="#34A853" d="M18.55 18h3.82c.9 0 1.63-.73 1.63-1.64V4.64l-5.45 4.09V18z"/><path fill="#FBBC05" d="M18.55 1.64v7.09L24 4.64V2.45C24 .43 21.69-.72 20.07.49l-1.52 1.15z"/><path fill="#EA4335" d="M5.45 8.73V1.64L12 6.55l6.55-4.91v7.09L12 13.64 5.45 8.73z"/><path fill="#C5221F" d="M0 2.45v2.19l5.45 4.09V1.64L3.93.49C2.31-.72 0 .43 0 2.45z"/></svg>
 								<?php else : ?>
 									<span class="text-xs font-semibold"><?php echo esc_html( $social['label'] ); ?></span>
 								<?php endif; ?>
