@@ -290,4 +290,15 @@
     refresh: refresh,
     applyFragments: applyFragments
   };
+
+  function bindWcCartEvents() {
+    if (window.jQuery && document.querySelector('.vv-cart-wrap')) {
+      window.jQuery(document.body).on('added_to_cart removed_from_cart', syncCartPageIfPresent);
+    }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bindWcCartEvents);
+  } else {
+    bindWcCartEvents();
+  }
 })();
