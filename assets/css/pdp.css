@@ -119,7 +119,7 @@
   height: 100%;
 }
 
-/* Click-to-Open Product Gallery Lightbox Modal */
+/* Click-to-Open Fullscreen Photo Viewer (Google Maps / Photos style) */
 .vv-pdp-lightbox[hidden] { display: none; }
 .vv-pdp-lightbox {
   position: fixed;
@@ -128,95 +128,100 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
 }
 .vv-lb-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(16, 32, 16, 0.84);
-  backdrop-filter: blur(4px);
+  background: rgba(12, 18, 13, 0.93);
+  backdrop-filter: blur(6px);
 }
 .vv-lb-dialog {
   position: relative;
   z-index: 2;
   width: 100%;
-  max-width: 780px;
-  background: #FAF8F3;
-  border-radius: 20px;
-  padding: 18px;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+  height: 100%;
+  padding: 56px 20px 20px;
   display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
   gap: 14px;
+  pointer-events: none;
 }
 .vv-lb-close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  z-index: 4;
-  width: 36px;
-  height: 36px;
-  border-radius: 999px;
-  border: 1px solid #DCE3D7;
-  background: #FFFFFF;
-  color: #1E3A1F;
-  font-size: 22px;
-  line-height: 1;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-.vv-lb-close:hover { background: #EEF4E7; }
-.vv-lb-stage {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #FFFFFF;
-  border-radius: 14px;
-  border: 1px solid #E2E9DF;
-  min-height: 320px;
-  max-height: 68vh;
-  overflow: hidden;
-}
-.vv-lb-img {
-  max-width: 100%;
-  max-height: 66vh;
-  object-fit: contain;
-  display: block;
-}
-.vv-lb-nav {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
+  position: fixed;
+  top: 14px;
+  right: 18px;
+  z-index: 5;
   width: 40px;
   height: 40px;
   border-radius: 999px;
-  border: 1px solid #DCE3D7;
-  background: rgba(255, 255, 255, 0.94);
-  color: #1E3A1F;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
   font-size: 24px;
   line-height: 1;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+  pointer-events: auto;
+  transition: background-color 0.15s ease;
 }
-.vv-lb-nav:hover { background: #EEF4E7; }
-.vv-lb-prev { left: 10px; }
-.vv-lb-next { right: 10px; }
+.vv-lb-close:hover { background: rgba(255, 255, 255, 0.24); }
+.vv-lb-stage {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  pointer-events: none;
+}
+.vv-lb-img {
+  max-width: min(88vw, 900px);
+  max-height: 74vh;
+  object-fit: contain;
+  display: block;
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+  pointer-events: auto;
+}
+.vv-lb-nav {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  transition: background-color 0.15s ease;
+}
+.vv-lb-nav:hover { background: rgba(255, 255, 255, 0.26); }
+.vv-lb-prev { left: 16px; }
+.vv-lb-next { right: 16px; }
 .vv-lb-footer {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
+  pointer-events: auto;
 }
 .vv-lb-count {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 600;
-  color: #465B43;
+  color: rgba(255, 255, 255, 0.85);
 }
 .vv-lb-thumbs {
   display: flex;
@@ -225,25 +230,29 @@
   justify-content: center;
 }
 .vv-lb-thumb {
-  width: 56px;
-  height: 56px;
-  padding: 3px;
-  border-radius: 10px;
-  border: 1.5px solid #DCE3D7;
-  background: #FFFFFF;
+  width: 52px;
+  height: 52px;
+  padding: 2px;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background: rgba(255, 255, 255, 0.14);
+  opacity: 0.65;
   cursor: pointer;
   overflow: hidden;
+  transition: opacity 0.15s ease, border-color 0.15s ease;
 }
+.vv-lb-thumb:hover { opacity: 0.9; }
 .vv-lb-thumb.is-active {
-  border-color: #1E3A1F;
-  box-shadow: 0 2px 8px rgba(30, 58, 31, 0.22);
+  opacity: 1;
+  border-color: #FFFFFF;
+  background: #FFFFFF;
 }
 .vv-lb-thumb img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   display: block;
-  border-radius: 6px;
+  border-radius: 5px;
 }
 
 /* Amazon-style Magnifier Lens Overlay inside stage */
