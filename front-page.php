@@ -487,12 +487,13 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 						?>
 						<a href="<?php echo esc_url( $cat_link ); ?>" class="vv-cat-card">
 							<?php if ( $cat_img ) : ?>
-								<img src="<?php echo esc_url( $cat_img ); ?>" alt="<?php echo esc_attr( $cat->name ); ?>" width="56" height="56" class="vv-cat-icon">
+								<img src="<?php echo esc_url( $cat_img ); ?>" alt="<?php echo esc_attr( $cat->name ); ?>" width="372" height="312" class="vv-cat-icon">
 							<?php else : ?>
 								<?php echo vanaveda_icon( 'spa', 'vv-cat-icon text-primary' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 							<?php endif; ?>
 							<p class="vv-cat-title"><?php echo esc_html( $cat->name ); ?></p>
 							<p class="vv-cat-count"><?php echo esc_html( sprintf( _n( '%d product', '%d products', $cat->count, 'vanaveda' ), $cat->count ) ); ?></p>
+							<span class="vv-cat-cta"><?php esc_html_e( 'Shop Now', 'vanaveda' ); ?> &rarr;</span>
 						</a>
 					<?php endforeach; ?>
 				</div>
