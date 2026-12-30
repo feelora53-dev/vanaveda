@@ -1210,12 +1210,14 @@ h3, h4 {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 6px 16px;
+  width: 100%;
+  max-width: 210px;
+  padding: 11px 24px;
   border-radius: 999px;
   background-color: #1F4E1C;
   color: #FFFFFF;
   font-family: "Inter", sans-serif;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1.2;
 }
