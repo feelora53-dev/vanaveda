@@ -57,6 +57,25 @@
     }
   }
 
+  var cartPageSyncSeq = 0;
+  function syncCartPageIfPresent() {
+    var cartWrap = document.querySelector('.vv-cart-wrap');
+    if (!cartWrap) return;
+    var seq = ++cartPageSyncSeq;
+    fetch(window.location.href, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (html) {
+        if (!html || seq !== cartPageSyncSeq) return;
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        var nextWrap = doc.querySelector('.vv-cart-wrap');
+        var liveWrap = document.querySelector('.vv-cart-wrap');
+        if (nextWrap && liveWrap) {
+          liveWrap.innerHTML = nextWrap.innerHTML;
+        }
+      })
+      .catch(function () {});
+  }
+
   function applyFragments(fragments) {
     if (!fragments) return;
     var scroller = drawer.querySelector('.vv-cd-scroll');
@@ -67,6 +86,7 @@
     });
     var nextScroller = drawer.querySelector('.vv-cd-scroll');
     if (nextScroller) nextScroller.scrollTop = scrollTop;
+    syncCartPageIfPresent();
   }
 
   function showCouponMessage(message, ok) {
