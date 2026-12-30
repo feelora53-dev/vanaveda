@@ -84,6 +84,7 @@ $brand_address  = trim( (string) vanaveda_setting( 'office_address', '' ) );
 $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 'contact-us' );
 ?>
 <main id="main-content" class="flex-1">
+<style>#vv-combos,#categories,#testimonials,#official-videos,#latest-articles{content-visibility:auto;contain-intrinsic-size:auto 480px;}</style>
 
 	<!-- 1. Full-Width Edge-to-Edge Hero Banner (Pure Visual Graphic Stage + Crisp HTML/SVG Overlay & Clickable CTA) -->
 	<?php if ( ! empty( $hero_slides ) ) : ?>
@@ -674,15 +675,17 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 						var stage = root.querySelector('[data-tav-stage]');
 						var active = 0, timer = null;
 						var mobile = window.matchMedia('(max-width: 639px)').matches;
-						var sp = 0;
+						var sp = 0, cachedStageW = 0;
 						var sz0 = mobile ? 96 : 140, sz1 = mobile ? 64 : 92, sz2 = mobile ? 48 : 72;
+						function measureStage() {
+							cachedStageW = stage ? stage.clientWidth : root.clientWidth;
+						}
 						function spacing() {
 							var base = n <= 3 ? (mobile ? 115 : 200) : (n === 4 ? (mobile ? 85 : 130) : (mobile ? 70 : 144));
-							var stageW = stage ? stage.clientWidth : root.clientWidth;
-							if (!stageW) return base;
+							if (!cachedStageW) return base;
 							var outer = n <= 3 ? sz1 : sz2;
 							var maxD = n <= 3 ? 1 : 2;
-							var fit = Math.max(32, (stageW / 2 - outer / 2 - 6) / maxD);
+							var fit = Math.max(32, (cachedStageW / 2 - outer / 2 - 6) / maxD);
 							return Math.min(base, fit);
 						}
 						function diff(i, from) { var d = i - from; if (d > n / 2) d -= n; if (d < -(n / 2)) d += n; return d; }
@@ -710,9 +713,22 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 							stage.addEventListener('mouseenter', stop);
 							stage.addEventListener('mouseleave', start);
 						}
-						window.addEventListener('resize', function(){ mobile = window.matchMedia('(max-width: 639px)').matches; sz0 = mobile ? 96 : 140; sz1 = mobile ? 64 : 92; sz2 = mobile ? 48 : 72; render(); });
-						render();
-						start();
+						var resizeRaf = 0;
+						window.addEventListener('resize', function(){
+							if (resizeRaf) return;
+							resizeRaf = window.requestAnimationFrame(function(){
+								resizeRaf = 0;
+								mobile = window.matchMedia('(max-width: 639px)').matches;
+								sz0 = mobile ? 96 : 140; sz1 = mobile ? 64 : 92; sz2 = mobile ? 48 : 72;
+								measureStage();
+								render();
+							});
+						}, { passive: true });
+						window.requestAnimationFrame(function(){
+							measureStage();
+							render();
+							start();
+						});
 					})();
 					</script>
 				<?php endif; ?>
@@ -1268,8 +1284,12 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 				ticking = true;
 				window.requestAnimationFrame(function(){ ticking = false; sync(); });
 			}, { passive: true });
-			window.addEventListener('resize', sync);
-			sync();
+			var vResizeRaf = 0;
+			window.addEventListener('resize', function(){
+				if (vResizeRaf) return;
+				vResizeRaf = window.requestAnimationFrame(function(){ vResizeRaf = 0; sync(); });
+			}, { passive: true });
+			window.requestAnimationFrame(sync);
 		})();
 		</script>
 	<?php endif; ?>
