@@ -15,7 +15,13 @@
 
 @media (min-width: 1024px) {
   .vv-checkout-wrap {
-    padding: 10px 24px 12px;
+    padding: 8px 24px 8px;
+  }
+
+  .woocommerce-checkout footer {
+    margin-top: 0 !important;
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
   }
 }
 
@@ -785,12 +791,12 @@ select.vv-checkout-select {
 
 @media (min-width: 768px) {
   .vv-checkout-summary {
-    padding: 14px 18px;
+    padding: 12px 16px;
   }
 }
 
 .vv-checkout-summary-title {
-  margin: 0 0 8px;
+  margin: 0 0 4px;
   color: #2D5A27;
   font-family: "Inter", sans-serif;
   font-size: 18px;
@@ -824,7 +830,7 @@ select.vv-checkout-select {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 8px 0;
+  padding: 6px 0;
   border-bottom: 1px solid #E1E9DC;
 }
 
@@ -942,7 +948,8 @@ select.vv-checkout-select {
 .vv-checkout-review-totals tr.order-total th,
 .vv-checkout-review-totals tr.order-total td {
   margin-top: 4px;
-  padding-top: 9px;
+  padding-top: 6px;
+  padding-bottom: 4px;
   border-top: 1px solid #DDE7D8;
   color: #1E3A1F;
   font-weight: 700;
@@ -1121,8 +1128,8 @@ select.vv-checkout-select {
   justify-content: center;
   gap: 8px;
   width: 100%;
-  min-height: 48px;
-  padding: 12px 20px;
+  min-height: 44px;
+  padding: 10px 18px;
   border: 0;
   border-radius: 8px;
   background-color: #2D5A27;
