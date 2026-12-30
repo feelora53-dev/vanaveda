@@ -1154,12 +1154,11 @@ h3, h4 {
   text-decoration: none;
 }
 .vv-cat-icon {
-  width: 108px;
-  height: 108px;
+  width: 110px;
+  height: 110px;
   object-fit: contain;
   margin-bottom: 14px;
-  /* White icon background blends into the card, so the hover tint never shows a white box */
-  mix-blend-mode: multiply;
+  border-radius: 10px;
 }
 .vv-cat-title {
   margin: 0;
@@ -1198,8 +1197,8 @@ h3, h4 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .vv-cat-icon {
-    width: 124px;
-    height: 124px;
+    width: 140px;
+    height: 140px;
   }
 }
 @media (max-width: 767px) {
