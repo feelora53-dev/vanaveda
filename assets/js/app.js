@@ -223,10 +223,14 @@
           return;
         }
         if (res && res.fragments) {
-          Object.keys(res.fragments).forEach(function (selector) {
-            var target = document.querySelector(selector);
-            if (target) target.outerHTML = res.fragments[selector];
-          });
+          if (window.VVCartDrawer && typeof window.VVCartDrawer.applyFragments === 'function') {
+            window.VVCartDrawer.applyFragments(res.fragments);
+          } else {
+            Object.keys(res.fragments).forEach(function (selector) {
+              var target = document.querySelector(selector);
+              if (target) target.outerHTML = res.fragments[selector];
+            });
+          }
           var dNow = document.getElementById('cart-count');
           if (dNow) updateCartBadges(dNow.textContent);
         }

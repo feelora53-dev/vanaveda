@@ -62,7 +62,7 @@
     var cartWrap = document.querySelector('.vv-cart-wrap');
     if (!cartWrap) return;
     var seq = ++cartPageSyncSeq;
-    fetch(window.location.href, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+    fetch(window.location.href, { credentials: 'same-origin', cache: 'no-store', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
       .then(function (r) { return r.ok ? r.text() : ''; })
       .then(function (html) {
         if (!html || seq !== cartPageSyncSeq) return;
