@@ -275,13 +275,26 @@
     qtyInput.addEventListener('change', syncPackQtyHighlight);
   }
 
-  // Collapsible right-column Ayusensia-style Accordions
+  // Collapsible right-column Ayusensia-style Accordions (single open per group)
   document.querySelectorAll('[data-acc-toggle]').forEach(function (trigger) {
     trigger.addEventListener('click', function () {
       var item = trigger.closest('.vv-pdp-acc-item');
       var body = item ? item.querySelector('.vv-pdp-acc-body') : null;
       if (!item || !body) return;
       var willOpen = trigger.getAttribute('aria-expanded') !== 'true';
+      if (willOpen) {
+        var accGroup = item.closest('.vv-pdp-acc');
+        if (accGroup) {
+          accGroup.querySelectorAll('.vv-pdp-acc-item.is-open').forEach(function (sib) {
+            if (sib === item) return;
+            sib.classList.remove('is-open');
+            var sibBtn = sib.querySelector('[data-acc-toggle]');
+            var sibBody = sib.querySelector('.vv-pdp-acc-body');
+            if (sibBtn) sibBtn.setAttribute('aria-expanded', 'false');
+            if (sibBody) sibBody.setAttribute('hidden', '');
+          });
+        }
+      }
       trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
       item.classList.toggle('is-open', willOpen);
       if (willOpen) body.removeAttribute('hidden');
