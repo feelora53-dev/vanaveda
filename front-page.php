@@ -613,129 +613,92 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 				<?php endif; ?>
 
 				<?php if ( ! empty( $review_items ) ) : ?>
-					<div id="vv-testimonials" class="vv-tav mx-auto" data-n="<?php echo esc_attr( count( $review_items ) ); ?>">
-						<!-- Avatar strip (Krishna style: centre big, sides smaller) -->
-						<div class="vv-tav-stage relative mx-auto my-7 sm:my-9" data-tav-stage>
-							<?php foreach ( $review_items as $idx => $item ) : ?>
-								<button type="button" class="vv-tav-avatar absolute left-1/2 top-1/2 rounded-full overflow-hidden bg-[#4A7A44] text-white flex items-center justify-center font-bold cursor-pointer border-0 p-0" data-tav-idx="<?php echo esc_attr( $idx ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'Show review by %s', 'vanaveda' ), $item['author'] ) ); ?>">
-									<?php if ( ! empty( $item['photo'] ) ) : ?>
-										<img src="<?php echo esc_url( $item['photo'] ); ?>" alt="<?php echo esc_attr( $item['author'] ); ?>" width="400" height="400" class="w-full h-full object-cover" decoding="async">
-									<?php else : ?>
-										<span class="text-[28px] leading-none" aria-hidden="true"><?php echo esc_html( $item['initial'] ); ?></span>
-									<?php endif; ?>
-								</button>
-							<?php endforeach; ?>
-						</div>
-
-						<!-- Quotes -->
-						<div class="vv-tav-body relative max-w-[680px] mx-auto" data-tav-body>
-							<?php foreach ( $review_items as $idx => $item ) : ?>
-								<div class="vv-tav-slide <?php echo 0 === $idx ? 'is-active' : ''; ?> absolute left-0 top-0 w-full" data-tav-slide="<?php echo esc_attr( $idx ); ?>">
-									<?php if ( $item['rating'] > 0 ) : ?>
-										<span role="img" class="inline-flex items-center gap-0.5 text-[#F7C948] mb-2" aria-label="<?php echo esc_attr( sprintf( __( 'Rated %d out of 5', 'vanaveda' ), $item['rating'] ) ); ?>">
-											<?php for ( $s = 0; $s < 5; $s++ ) : ?>
-												<?php echo vanaveda_icon( 'star', 'text-[18px]', $s < $item['rating'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-											<?php endfor; ?>
-										</span>
-									<?php endif; ?>
-									<p class="font-body text-[16px] md:text-[17px] leading-[1.7] text-[#C8DFC8] max-w-[640px] mx-auto mb-5">“<?php echo esc_html( $item['quote'] ); ?>”</p>
-									<p class="font-title text-[16px] font-bold text-white leading-snug">
-										<?php echo esc_html( $item['author'] ); ?>
-									</p>
-									<p class="font-body text-[14px] mt-1" style="color:#EAF3E8;"><?php echo esc_html( $item['product'] ); ?></p>
-								</div>
-							<?php endforeach; ?>
-						</div>
-
-						<!-- Dashes -->
-						<?php if ( count( $review_items ) > 1 ) : ?>
-							<div class="flex items-center justify-center gap-2 mt-9" role="group" aria-label="<?php esc_attr_e( 'Review slides', 'vanaveda' ); ?>">
+					<div id="vv-testimonials" class="vv-grev-wrap mx-auto mt-8 sm:mt-10" data-n="<?php echo esc_attr( count( $review_items ) ); ?>">
+						<div class="vv-grev-viewport">
+							<button type="button" class="vv-grev-nav vv-grev-prev" data-grev-prev aria-label="<?php esc_attr_e( 'Previous reviews', 'vanaveda' ); ?>">
+								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+							</button>
+							<div class="vv-grev-track" data-grev-track>
 								<?php foreach ( $review_items as $idx => $item ) : ?>
-									<button type="button" class="vv-tav-dot <?php echo 0 === $idx ? 'is-active' : ''; ?>" data-tav-dot="<?php echo esc_attr( $idx ); ?>" aria-label="<?php echo esc_attr( sprintf( __( 'Show review %d', 'vanaveda' ), $idx + 1 ) ); ?>"></button>
+									<article class="vv-grev-card" data-grev-card="<?php echo esc_attr( $idx ); ?>">
+										<div class="vv-grev-head">
+											<div class="vv-grev-avatar">
+												<?php if ( ! empty( $item['photo'] ) ) : ?>
+													<img src="<?php echo esc_url( $item['photo'] ); ?>" alt="<?php echo esc_attr( $item['author'] ); ?>" width="44" height="44" loading="lazy" decoding="async">
+												<?php else : ?>
+													<span><?php echo esc_html( $item['initial'] ); ?></span>
+												<?php endif; ?>
+											</div>
+											<div class="vv-grev-meta">
+												<p class="vv-grev-author"><?php echo esc_html( $item['author'] ); ?></p>
+												<p class="vv-grev-verified">
+													<svg width="13" height="13" viewBox="0 0 24 24" fill="#16A34A" aria-hidden="true"><path d="M12 2l2.4 2.4 3.4-.5.5 3.4L20.7 9.7l-1.5 3.1 1.5 3.1-2.4 2.4-.5 3.4-3.4-.5L12 23.6l-2.4-2.4-3.4.5-.5-3.4L3.3 15.9l1.5-3.1-1.5-3.1 2.4-2.4.5-3.4 3.4.5L12 2zm-1.2 13.2l5-5-1.4-1.4-3.6 3.6-1.6-1.6-1.4 1.4 3 3z"/></svg>
+													<span><?php esc_html_e( 'Verified Buyer', 'vanaveda' ); ?></span>
+												</p>
+											</div>
+										</div>
+										<?php if ( $item['rating'] > 0 ) : ?>
+											<div class="vv-grev-stars" role="img" aria-label="<?php echo esc_attr( sprintf( __( 'Rated %d out of 5', 'vanaveda' ), $item['rating'] ) ); ?>">
+												<?php for ( $s = 0; $s < 5; $s++ ) : ?>
+													<?php echo vanaveda_icon( 'star', 'text-[16px]', $s < $item['rating'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+												<?php endfor; ?>
+											</div>
+										<?php endif; ?>
+										<p class="vv-grev-quote">“<?php echo esc_html( $item['quote'] ); ?>”</p>
+										<?php if ( ! empty( $item['product'] ) ) : ?>
+											<p class="vv-grev-prod"><?php echo esc_html( $item['product'] ); ?></p>
+										<?php endif; ?>
+									</article>
 								<?php endforeach; ?>
 							</div>
-						<?php endif; ?>
+							<button type="button" class="vv-grev-nav vv-grev-next" data-grev-next aria-label="<?php esc_attr_e( 'Next reviews', 'vanaveda' ); ?>">
+								<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+							</button>
+						</div>
 					</div>
 
 					<style>
-					.vv-tav-stage{width:100%;max-width:760px;height:150px}
-					@media (min-width:640px){.vv-tav-stage{height:180px}}
-					.vv-tav-avatar{transform:translate(-50%,-50%);transition:width 450ms ease,height 450ms ease,opacity 450ms ease,transform 450ms ease;will-change:transform,width,height,opacity}
-					.vv-tav-avatar:focus-visible{outline:2px solid #fff;outline-offset:3px}
-					.vv-tav-body{height:230px}
-					@media (min-width:640px){.vv-tav-body{height:190px}}
-					.vv-tav-slide{opacity:0;visibility:hidden;pointer-events:none;transition:opacity 450ms ease,visibility 0s linear 450ms}
-					.vv-tav-slide.is-active{opacity:1;visibility:visible;pointer-events:auto;transition:opacity 450ms ease,visibility 0s}
-					.vv-tav-dot{height:24px;width:28px;background:transparent;border:0;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:width 450ms ease}
-					.vv-tav-dot.is-active{width:48px}
-					.vv-tav-dot::before{content:"";display:block;width:100%;height:3px;border-radius:1px;background-color:#5C8A56;transition:background-color 450ms ease}
-					.vv-tav-dot.is-active::before{background-color:#fff}
+					.vv-grev-wrap{position:relative;max-width:1180px}
+					.vv-grev-viewport{position:relative;display:flex;align-items:center}
+					.vv-grev-track{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;-ms-overflow-style:none;scrollbar-width:none;padding:6px 4px 12px;width:100%}
+					.vv-grev-track::-webkit-scrollbar{display:none}
+					.vv-grev-card{flex:0 0 86%;scroll-snap-align:start;background:#FFFFFF;color:#1E3A1F;border-radius:18px;padding:20px;text-align:left;display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 26px rgba(10,28,10,.22);border:1px solid #E3ECD9}
+					@media (min-width:640px){.vv-grev-card{flex:0 0 calc((100% - 16px) / 2)}}
+					@media (min-width:1024px){.vv-grev-card{flex:0 0 calc((100% - 32px) / 3)}}
+					.vv-grev-head{display:flex;align-items:center;gap:12px}
+					.vv-grev-avatar{width:44px;height:44px;border-radius:999px;overflow:hidden;flex-shrink:0;background:#3B6E35;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;border:2px solid #E2ECD9}
+					.vv-grev-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+					.vv-grev-meta{min-width:0}
+					.vv-grev-author{margin:0;font-size:15px;font-weight:700;color:#1E3A1F;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+					.vv-grev-verified{margin:2px 0 0;display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#486344}
+					.vv-grev-stars{display:inline-flex;align-items:center;gap:2px;color:#F59E0B}
+					.vv-grev-quote{margin:0;font-size:14.5px;line-height:1.58;color:#2E422C;flex:1 1 auto}
+					.vv-grev-prod{margin:4px 0 0;align-self:flex-start;padding:4px 10px;border-radius:999px;background:#EEF4E7;color:#244B1F;font-size:12px;font-weight:600}
+					.vv-grev-nav{display:none;position:absolute;top:50%;transform:translateY(-50%);z-index:5;width:40px;height:40px;border-radius:999px;background:#FFFFFF;color:#1E3A1F;border:1px solid #D5E2CB;box-shadow:0 6px 16px rgba(0,0,0,.22);align-items:center;justify-content:center;cursor:pointer;transition:transform .15s ease,background-color .15s ease}
+					.vv-grev-nav:hover{background:#EEF4E7;transform:translateY(-50%) scale(1.06)}
+					.vv-grev-prev{left:-16px}
+					.vv-grev-next{right:-16px}
+					@media (min-width:768px){.vv-grev-nav{display:inline-flex}}
 					</style>
 					<script>
 					(function(){
 						var root = document.getElementById('vv-testimonials');
 						if (!root) return;
-						var n = parseInt(root.getAttribute('data-n'), 10) || 0;
-						if (n < 1) return;
-						var avatars = root.querySelectorAll('[data-tav-idx]');
-						var slides = root.querySelectorAll('[data-tav-slide]');
-						var dots = root.querySelectorAll('[data-tav-dot]');
-						var stage = root.querySelector('[data-tav-stage]');
-						var active = 0, timer = null;
-						var mobile = window.matchMedia('(max-width: 639px)').matches;
-						var sp = 0, cachedStageW = 0;
-						var sz0 = mobile ? 96 : 140, sz1 = mobile ? 64 : 92, sz2 = mobile ? 48 : 72;
-						function measureStage() {
-							cachedStageW = stage ? stage.clientWidth : root.clientWidth;
+						var track = root.querySelector('[data-grev-track]');
+						var prev = root.querySelector('[data-grev-prev]');
+						var next = root.querySelector('[data-grev-next]');
+						if (!track) return;
+						function stepSize() {
+							var card = track.querySelector('.vv-grev-card');
+							return card ? card.getBoundingClientRect().width + 16 : 320;
 						}
-						function spacing() {
-							var base = n <= 3 ? (mobile ? 115 : 200) : (n === 4 ? (mobile ? 85 : 130) : (mobile ? 70 : 144));
-							if (!cachedStageW) return base;
-							var outer = n <= 3 ? sz1 : sz2;
-							var maxD = n <= 3 ? 1 : 2;
-							var fit = Math.max(32, (cachedStageW / 2 - outer / 2 - 6) / maxD);
-							return Math.min(base, fit);
-						}
-						function diff(i, from) { var d = i - from; if (d > n / 2) d -= n; if (d < -(n / 2)) d += n; return d; }
-						function render() {
-							sp = spacing();
-							avatars.forEach(function(el, i) {
-								var d = diff(i, active), ad = Math.abs(d), size = ad === 0 ? sz0 : ad === 1 ? sz1 : ad === 2 ? sz2 : 0;
-								var op = ad === 0 ? 1 : ad === 1 ? 0.6 : ad === 2 ? 0.3 : 0;
-								el.style.width = size + 'px';
-								el.style.height = size + 'px';
-								el.style.opacity = op;
-								el.style.transform = 'translate(-50%,-50%) translateX(' + (d * sp) + 'px)';
-								el.style.zIndex = String(10 - ad);
-								el.style.pointerEvents = size ? 'auto' : 'none';
-							});
-							slides.forEach(function(s, i) { s.classList.toggle('is-active', i === active); });
-							dots.forEach(function(d, i) { d.classList.toggle('is-active', i === active); });
-						}
-						function go(next) { active = ((next % n) + n) % n; render(); }
-						function start() { stop(); if (n > 1) timer = setInterval(function(){ go(active + 1); }, 4000); }
-						function stop() { if (timer) { clearInterval(timer); timer = null; } }
-						avatars.forEach(function(el, i) { el.addEventListener('click', function(){ go(i); start(); }); });
-						dots.forEach(function(el, i) { el.addEventListener('click', function(){ go(i); start(); }); });
-						if (stage) {
-							stage.addEventListener('mouseenter', stop);
-							stage.addEventListener('mouseleave', start);
-						}
-						var resizeRaf = 0;
-						window.addEventListener('resize', function(){
-							if (resizeRaf) return;
-							resizeRaf = window.requestAnimationFrame(function(){
-								resizeRaf = 0;
-								mobile = window.matchMedia('(max-width: 639px)').matches;
-								sz0 = mobile ? 96 : 140; sz1 = mobile ? 64 : 92; sz2 = mobile ? 48 : 72;
-								measureStage();
-								render();
-							});
-						}, { passive: true });
-						window.requestAnimationFrame(function(){
-							measureStage();
-							render();
-							start();
+						if (prev) prev.addEventListener('click', function(){
+							if (track.scrollLeft <= 4) track.scrollTo({ left: track.scrollWidth, behavior: 'smooth' });
+							else track.scrollBy({ left: -stepSize(), behavior: 'smooth' });
+						});
+						if (next) next.addEventListener('click', function(){
+							if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 4) track.scrollTo({ left: 0, behavior: 'smooth' });
+							else track.scrollBy({ left: stepSize(), behavior: 'smooth' });
 						});
 					})();
 					</script>
