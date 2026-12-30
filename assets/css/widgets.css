@@ -338,9 +338,9 @@ body.single-product .vv-ai-widget {
 
 @media (max-width: 640px) {
   .vv-ai-hint {
-    right: 4px;
-    bottom: 72px;
-    max-width: calc(100vw - 32px);
+    right: 0;
+    bottom: 84px;
+    max-width: calc(100vw - 24px);
   }
   .vv-ai-hint-btn {
     font-size: 12px;
