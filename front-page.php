@@ -536,7 +536,7 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 				<div class="vv-combo-grid" style="--vv-combo-cols: <?php echo esc_attr( (string) min( 2, max( 1, count( $combo_products ) ) ) ); ?>">
 					<?php foreach ( $combo_products as $combo ) : ?>
 						<?php
-						$c_img     = ( function_exists( 'vanaveda_product_hover_url' ) ? vanaveda_product_hover_url( $combo ) : '' ) ?: vanaveda_product_image_url( $combo, 'medium_large' );
+						$c_img     = vanaveda_product_image_url( $combo, 'medium_large' );
 						$c_reg     = (float) $combo->get_regular_price();
 						$c_sale    = (float) $combo->get_price();
 						$c_has     = '' !== $combo->get_price();
