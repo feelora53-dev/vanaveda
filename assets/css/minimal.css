@@ -1226,7 +1226,7 @@ h3, h4 {
 @media (min-width: 1024px) {
   .vv-cat-grid {
     grid-template-columns: repeat(var(--vv-cat-cols, 5), minmax(0, 1fr));
-    grid-auto-rows: 246px;
+    grid-auto-rows: auto;
     gap: 18px;
   }
 }
