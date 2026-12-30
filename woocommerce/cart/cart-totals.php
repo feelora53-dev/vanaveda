@@ -120,7 +120,7 @@ $savings += (float) WC()->cart->get_discount_total();
 
 	<div class="wc-proceed-to-checkout vv-cart-checkout">
 		<a href="<?php echo esc_url( wc_get_checkout_url() ); ?>" class="checkout-button button alt wc-forward vv-cart-checkout-btn">
-			<?php esc_html_e( 'Check out', 'vanaveda' ); ?>
+			<?php esc_html_e( 'Checkout', 'vanaveda' ); ?>
 			<?php echo vanaveda_icon( 'arrow_forward', 'text-[18px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 		</a>
 	</div>
