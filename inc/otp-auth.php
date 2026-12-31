@@ -704,3 +704,19 @@ function vanaveda_ajax_verify_otp() {
 		)
 	);
 }
+
+/**
+ * Preserve synthetic phone-account email when mobile-only users update their profile without entering an email.
+ */
+add_action( 'template_redirect', 'vanaveda_preserve_synthetic_email_on_profile_save', 5 );
+function vanaveda_preserve_synthetic_email_on_profile_save() {
+	if ( empty( $_POST['save_account_details'] ) || ! is_user_logged_in() ) {
+		return;
+	}
+	if ( isset( $_POST['account_email'] ) && '' === trim( (string) wp_unslash( $_POST['account_email'] ) ) ) {
+		$u = wp_get_current_user();
+		if ( $u && false !== strpos( (string) $u->user_email, '@phone.namoayurveda.local' ) ) {
+			$_POST['account_email'] = $u->user_email;
+		}
+	}
+}

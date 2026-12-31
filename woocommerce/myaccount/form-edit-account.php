@@ -6,7 +6,15 @@
  */
 
 defined( 'ABSPATH' ) || exit;
-$phone = get_user_meta( $user->ID, 'billing_phone', true );
+$phone         = get_user_meta( $user->ID, 'billing_phone', true );
+$clean_mob10   = strlen( preg_replace( '/\D+/', '', (string) $phone ) ) >= 10 ? substr( preg_replace( '/\D+/', '', (string) $phone ), -10 ) : '';
+$display_val   = $user->display_name;
+if ( 0 === strpos( (string) $display_val, 'vv_' ) ) {
+	$full_n      = trim( $user->first_name . ' ' . $user->last_name );
+	$display_val = '' !== $full_n ? $full_n : ( $clean_mob10 ? '+91 ' . $clean_mob10 : '' );
+}
+$is_synth_mail = false !== strpos( (string) $user->user_email, '@phone.namoayurveda.local' );
+$email_val     = $is_synth_mail ? '' : $user->user_email;
 ?>
 <div class="flex flex-col gap-8">
 	<div class="flex flex-col gap-6">
@@ -33,11 +41,11 @@ $phone = get_user_meta( $user->ID, 'billing_phone', true );
 				</div>
 				<div class="flex flex-col gap-1.5">
 					<label for="account_display_name" class="font-label text-label-md text-on-surface"><?php esc_html_e( 'Display Name', 'vanaveda' ); ?> <span class="text-error">*</span></label>
-					<input type="text" name="account_display_name" id="account_display_name" value="<?php echo esc_attr( $user->display_name ); ?>" class="vv-profile-input vv-min-input w-full">
+					<input type="text" name="account_display_name" id="account_display_name" value="<?php echo esc_attr( $display_val ); ?>" class="vv-profile-input vv-min-input w-full">
 				</div>
 				<div class="flex flex-col gap-1.5">
-					<label for="account_email" class="font-label text-label-md text-on-surface"><?php esc_html_e( 'Email Address', 'vanaveda' ); ?> <span class="text-error">*</span></label>
-					<input type="email" name="account_email" id="account_email" value="<?php echo esc_attr( $user->user_email ); ?>" class="vv-profile-input vv-min-input w-full">
+					<label for="account_email" class="font-label text-label-md text-on-surface"><?php esc_html_e( 'Email Address', 'vanaveda' ); ?></label>
+					<input type="email" name="account_email" id="account_email" value="<?php echo esc_attr( $email_val ); ?>" placeholder="<?php esc_attr_e( 'Add your email address (optional)', 'vanaveda' ); ?>" class="vv-profile-input vv-min-input w-full">
 				</div>
 				<div class="sm:col-span-2 flex flex-col gap-1.5">
 					<label for="vv_account_phone" class="font-label text-label-md text-on-surface"><?php esc_html_e( 'Mobile Number', 'vanaveda' ); ?></label>
