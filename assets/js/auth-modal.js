@@ -201,10 +201,10 @@
 
     post('vanaveda_verify_otp', { identifier: val, channel: 'mobile', code: code, context: 'login' })
       .then(function (res) {
-        if (res && res.success && res.data && res.data.redirect) {
+        if (res && res.success) {
           stopWebOtp();
-          showMsg(res.data.message || 'OTP verified! Signing you in...', false);
-          window.location.href = res.data.redirect;
+          showMsg((res.data && res.data.message) || 'OTP verified! Signing you in...', false);
+          window.location.href = (res.data && res.data.redirect) || window.location.href;
         } else {
           isVerifying = false;
           if (verifyingBadge) verifyingBadge.hidden = true;

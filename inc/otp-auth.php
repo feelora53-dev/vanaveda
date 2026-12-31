@@ -579,6 +579,18 @@ function vanaveda_ajax_verify_otp() {
 	$channel  = $verified['channel'];
 	$clean_id = $verified['identifier'];
 
+	if ( 'login' === $context && is_user_logged_in() ) {
+		wp_send_json_success(
+			array(
+				'verified'   => true,
+				'channel'    => $channel,
+				'identifier' => $clean_id,
+				'message'    => __( 'OTP verified. Already signed in — redirecting...', 'vanaveda' ),
+				'redirect'   => function_exists( 'vanaveda_account_url' ) ? vanaveda_account_url() : home_url( '/' ),
+			)
+		);
+	}
+
 	if ( 'login' === $context && ! is_user_logged_in() ) {
 		$user = vanaveda_find_user_by_otp_identifier( $channel, $clean_id );
 		if ( is_wp_error( $user ) ) {
@@ -610,10 +622,12 @@ function vanaveda_ajax_verify_otp() {
 							if ( ! is_wp_error( $created ) ) {
 								$new_uid = (int) $created;
 							}
-						} else {
+						}
+						if ( $new_uid <= 0 ) {
+							$uname   = username_exists( 'vv_' . $clean_id ) ? ( 'vv_' . $clean_id . '_' . wp_rand( 100, 999 ) ) : ( 'vv_' . $clean_id );
 							$created = wp_insert_user(
 								array(
-									'user_login'   => 'vv_' . $clean_id,
+									'user_login'   => $uname,
 									'user_pass'    => wp_generate_password( 18, true, true ),
 									'user_email'   => $synth_email,
 									'display_name' => '+91 ' . $clean_id,

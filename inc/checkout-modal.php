@@ -11,10 +11,17 @@ function vanaveda_cm_price( $amount ) {
 	return html_entity_decode( wp_strip_all_tags( wc_price( (float) $amount ) ), ENT_QUOTES, 'UTF-8' );
 }
 
+function vanaveda_cm_ensure_cart() {
+	if ( function_exists( 'WC' ) && ! WC()->cart && function_exists( 'wc_load_cart' ) ) {
+		wc_load_cart();
+	}
+}
+
 /**
  * Build a clean JSON snapshot of the active WooCommerce cart & customer prefill.
  */
 function vanaveda_cm_build_state() {
+	vanaveda_cm_ensure_cart();
 	if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
 		return array( 'empty' => true );
 	}
@@ -128,6 +135,7 @@ function vanaveda_ajax_cm_coupon() {
 		vanaveda_enforce_rate_limit( 'cm_coupon', 15, 5 * MINUTE_IN_SECONDS );
 	}
 
+	vanaveda_cm_ensure_cart();
 	if ( ! function_exists( 'WC' ) || ! WC()->cart ) {
 		wp_send_json_error( array( 'message' => __( 'Cart unavailable.', 'vanaveda' ) ), 400 );
 	}
@@ -165,6 +173,7 @@ add_action( 'wp_ajax_vanaveda_cm_shipping', 'vanaveda_ajax_cm_shipping' );
 add_action( 'wp_ajax_nopriv_vanaveda_cm_shipping', 'vanaveda_ajax_cm_shipping' );
 function vanaveda_ajax_cm_shipping() {
 	check_ajax_referer( 'vanaveda_ajax_nonce', 'nonce' );
+	vanaveda_cm_ensure_cart();
 	$rate_id = isset( $_POST['rate_id'] ) ? sanitize_text_field( wp_unslash( $_POST['rate_id'] ) ) : '';
 	if ( function_exists( 'WC' ) && WC()->session && '' !== $rate_id ) {
 		WC()->session->set( 'chosen_shipping_methods', array( $rate_id ) );
@@ -181,6 +190,7 @@ function vanaveda_ajax_cm_place_order() {
 		vanaveda_enforce_rate_limit( 'cm_place_order_1h', 10, HOUR_IN_SECONDS );
 	}
 
+	vanaveda_cm_ensure_cart();
 	if ( ! function_exists( 'WC' ) || ! WC()->cart || WC()->cart->is_empty() ) {
 		wp_send_json_error( array( 'message' => __( 'Your cart is empty.', 'vanaveda' ) ), 400 );
 	}

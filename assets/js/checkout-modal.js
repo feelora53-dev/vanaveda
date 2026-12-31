@@ -212,7 +212,12 @@
     modal.removeAttribute('hidden');
     document.documentElement.classList.add('vv-cm-lock');
     post('vanaveda_cm_state').then(function (res) {
-      if (!res || !res.success || !res.data || res.data.empty) {
+      if (!res || !res.success || !res.data) {
+        showStep(1);
+        showS1((res && res.data && res.data.message) || 'Session expired — please refresh the page and try again.', true);
+        return;
+      }
+      if (res.data.empty) {
         closeModal();
         if (window.VVCartDrawer) window.VVCartDrawer.open();
         return;
