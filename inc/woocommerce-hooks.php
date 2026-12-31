@@ -598,7 +598,7 @@ function vanaveda_fuzzy_product_search_query( $query ) {
 		'body' => 'pain', 'sharir' => 'pain', 'bone' => 'pain', 'haddi' => 'pain', 'sprain' => 'pain', 'moch' => 'pain', 'cramp' => 'pain', 'nas' => 'pain', 'nerve' => 'pain',
 		'arthritis' => 'pain', 'gathiya' => 'pain', 'gathia' => 'pain', 'sciatica' => 'pain', 'swelling' => 'pain', 'sujan' => 'pain', 'soojan' => 'pain',
 		'stiffness' => 'pain', 'akdan' => 'pain', 'jakdan' => 'pain', 'muscle' => 'pain', 'manspeshi' => 'pain', 'massage' => 'pain oil', 'malish' => 'pain oil', 'maalish' => 'pain oil',
-		'ortho' => 'pain', 'relief' => 'pain', 'rahat' => 'pain', 'zeropain' => 'zero pain', 'drd' => 'pain', 'sir' => 'balina pain', 'sar' => 'balina pain', 'oyl' => 'oil', 'tel' => 'oil', 'drop' => 'oil', 'drops' => 'oil',
+		'ortho' => 'pain', 'relief' => 'pain', 'rahat' => 'pain', 'zeropain' => 'zero pain', 'drd' => 'pain', 'pen' => 'pain', '0' => 'zero', 'sir' => 'balina pain', 'sar' => 'balina pain', 'oyl' => 'oil', 'tel' => 'oil', 'drop' => 'oil', 'drops' => 'oil',
 		// Digestive Wellness (Kabjkaatu Churn)
 		'pet' => 'digestive kabjkaatu', 'pait' => 'digestive kabjkaatu', 'gas' => 'digestive kabjkaatu', 'gais' => 'digestive kabjkaatu', 'acidity' => 'digestive kabjkaatu', 'esidity' => 'digestive kabjkaatu', 'constipation' => 'digestive kabjkaatu', 'constipat' => 'digestive kabjkaatu',
 		'kabz' => 'kabjkaatu digestive', 'kabj' => 'kabjkaatu digestive', 'kabja' => 'kabjkaatu digestive', 'kabjiyat' => 'kabjkaatu digestive', 'kabziyat' => 'kabjkaatu digestive',
@@ -607,7 +607,7 @@ function vanaveda_fuzzy_product_search_query( $query ) {
 		'cleanse' => 'digestive kabjkaatu', 'detox' => 'digestive kabjkaatu', 'safai' => 'digestive kabjkaatu', 'saaf' => 'digestive kabjkaatu', 'saf' => 'digestive kabjkaatu', 'motion' => 'digestive kabjkaatu', 'toilet' => 'digestive kabjkaatu',
 		'latrine' => 'digestive kabjkaatu', 'stool' => 'digestive kabjkaatu', 'ulcer' => 'digestive kabjkaatu', 'colic' => 'digestive kabjkaatu', 'marod' => 'digestive kabjkaatu', 'dast' => 'digestive kabjkaatu',
 		'churn' => 'kabjkaatu', 'churan' => 'kabjkaatu', 'churna' => 'kabjkaatu', 'chooran' => 'kabjkaatu', 'choorna' => 'kabjkaatu', 'powder' => 'kabjkaatu', 'phanki' => 'kabjkaatu', 'faki' => 'kabjkaatu',
-		'kabjkattu' => 'kabjkaatu', 'kabjkato' => 'kabjkaatu', 'triphala' => 'kabjkaatu digestive', 'hing' => 'kabjkaatu digestive', 'ajwain' => 'kabjkaatu digestive', 'saunf' => 'kabjkaatu digestive',
+		'kabjkattu' => 'kabjkaatu', 'kabjkato' => 'kabjkaatu', 'katu' => 'kabjkaatu', 'kaat' => 'kabjkaatu', 'triphala' => 'kabjkaatu digestive', 'hing' => 'kabjkaatu digestive', 'ajwain' => 'kabjkaatu digestive', 'saunf' => 'kabjkaatu digestive',
 		// Women's Wellness (She-Feel Capsule / Combo / Hair-Free)
 		'ladies' => 'women she feel', 'lady' => 'women she feel', 'mahila' => 'women she feel', 'female' => 'women she feel', 'woman' => 'women she feel', 'girl' => 'women she feel', 'girls' => 'women she feel', 'stree' => 'women she feel', 'aurat' => 'women she feel',
 		'period' => 'women she feel', 'periods' => 'women she feel', 'hormone' => 'women she feel', 'pcos' => 'women she feel', 'pcod' => 'women she feel', 'irregular' => 'women she feel', 'mc' => 'women she feel', 'mahavari' => 'women she feel', 'cramps' => 'women she feel',
@@ -615,11 +615,11 @@ function vanaveda_fuzzy_product_search_query( $query ) {
 		'menopause' => 'women she feel', 'fertility' => 'women she feel', 'uterus' => 'women she feel', 'bachadani' => 'women she feel',
 		'hair' => 'she feel', 'unwanted' => 'she feel', 'facial' => 'she feel', 'baal' => 'she feel', 'chehra' => 'she feel', 'skin' => 'she feel',
 		'cream' => 'ointment she feel', 'ointment' => 'she feel', 'malham' => 'she feel', 'lep' => 'she feel',
-		'shefeel' => 'she feel', 'shifeel' => 'she feel', 'sefeel' => 'she feel', 'shifel' => 'she feel', 'sifeel' => 'she feel',
+		'shefeel' => 'she feel', 'shifeel' => 'she feel', 'sefeel' => 'she feel', 'shifel' => 'she feel', 'sifeel' => 'she feel', 'fill' => 'feel', 'sea' => 'she',
 		// General Wellness / Stamina / Vitality (Balina / Awaji-X)
 		'takat' => 'balina awaji general wellness', 'taqat' => 'balina awaji general wellness', 'energy' => 'balina awaji general wellness', 'immunity' => 'balina general wellness',
-		'kamzori' => 'balina awaji', 'kamjori' => 'balina awaji', 'balna' => 'balina', 'balena' => 'balina', 'baleena' => 'balina', 'balin' => 'balina',
-		'awajix' => 'awaji', 'awazix' => 'awaji', 'awaaji' => 'awaji',
+		'kamzori' => 'balina awaji', 'kamjori' => 'balina awaji', 'balna' => 'balina', 'balena' => 'balina', 'baleena' => 'balina', 'balin' => 'balina', 'ballina' => 'balina',
+		'awajix' => 'awaji', 'awazix' => 'awaji', 'awaaji' => 'awaji', 'avaji' => 'awaji', 'awazi' => 'awaji', 'awaz' => 'awaji',
 		'stamina' => 'balina awaji', 'strength' => 'balina awaji', 'power' => 'balina awaji', 'vitality' => 'balina awaji', 'josh' => 'awaji balina', 'shakti' => 'awaji balina',
 		'mardana' => 'awaji balina', 'men' => 'awaji balina', 'mens' => 'awaji balina', 'male' => 'awaji balina',
 		'fatigue' => 'balina awaji', 'thakan' => 'balina awaji', 'thakawat' => 'balina awaji', 'thak' => 'balina awaji', 'laziness' => 'balina', 'susti' => 'balina',
@@ -628,7 +628,7 @@ function vanaveda_fuzzy_product_search_query( $query ) {
 		'shilajit' => 'awaji balina', 'shilajeet' => 'awaji balina', 'silajit' => 'awaji balina', 'ashwagandha' => 'awaji balina', 'aswagandha' => 'awaji balina', 'musli' => 'awaji balina', 'kaunch' => 'awaji balina',
 		// Forms, Combos & Offers
 		'pack' => 'combo', 'offer' => 'combo', 'set' => 'combo', 'bundle' => 'combo', 'jodi' => 'combo', 'kit' => 'combo', 'kits' => 'combo',
-		'kombo' => 'combo', 'conbo' => 'combo', 'kambo' => 'combo', 'cmbo' => 'combo', 'combos' => 'combo',
+		'kombo' => 'combo', 'conbo' => 'combo', 'konbo' => 'combo', 'kambo' => 'combo', 'cmbo' => 'combo', 'combos' => 'combo',
 		'value' => 'combo', 'saving' => 'combo', 'discount' => 'combo', 'sale' => 'combo', 'deal' => 'combo', 'deals' => 'combo', 'twin' => 'combo', 'double' => 'combo', 'duo' => 'combo', 'family' => 'combo',
 		'kapsule' => 'capsule', 'kapsul' => 'capsule', 'goli' => 'capsule', 'tablet' => 'capsule', 'tablets' => 'capsule',
 		'bottle' => 'oil capsule', 'jar' => 'churn', 'dibbi' => 'churn capsule',
