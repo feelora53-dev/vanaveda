@@ -396,19 +396,102 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 			if (searchPanel.hasAttribute('hidden')) openSearch();
 			else closeSearch();
 		}
+		var SYNONYMS = {
+			dard: 'pain', dird: 'pain', ghutne: 'pain', kamar: 'pain', joint: 'pain', knee: 'pain', back: 'pain', oyl: 'oil', tel: 'oil',
+			pet: 'digestive kabjkaatu', gas: 'digestive kabjkaatu', acidity: 'digestive kabjkaatu', kabz: 'kabjkaatu digestive', kabj: 'kabjkaatu digestive', pachan: 'digestive', churn: 'kabjkaatu', churan: 'kabjkaatu',
+			ladies: 'women she feel', mahila: 'women she feel', period: 'women she feel', hormone: 'women she feel', sefeel: 'she feel', shifel: 'she feel',
+			takat: 'balina general wellness', energy: 'balina general wellness', immunity: 'balina general wellness', kamzori: 'balina awaji', balna: 'balina',
+			pack: 'combo', offer: 'combo', set: 'combo', bundle: 'combo', jodi: 'combo', kombo: 'combo', conbo: 'combo', kambo: 'combo', cmbo: 'combo', combos: 'combo',
+			kapsule: 'capsule', kapsul: 'capsule', goli: 'capsule'
+		};
+		function normText(s) {
+			return (s || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+		}
+		function phonetic(w) {
+			return w
+				.replace(/ph/g, 'f')
+				.replace(/sh/g, 's')
+				.replace(/[cq]/g, 'k')
+				.replace(/w/g, 'v')
+				.replace(/z/g, 'j')
+				.replace(/ee|ea|ie/g, 'i')
+				.replace(/oo|ou|ow|au/g, 'o')
+				.replace(/([a-z])\1+/g, '$1');
+		}
+		function editDist(a, b, maxD) {
+			var la = a.length, lb = b.length;
+			if (Math.abs(la - lb) > maxD) return maxD + 1;
+			var prev = new Array(lb + 1), curr = new Array(lb + 1);
+			for (var j = 0; j <= lb; j++) prev[j] = j;
+			for (var i = 1; i <= la; i++) {
+				curr[0] = i;
+				var rowMin = curr[0];
+				for (var j2 = 1; j2 <= lb; j2++) {
+					var cost = a.charAt(i - 1) === b.charAt(j2 - 1) ? 0 : 1;
+					curr[j2] = Math.min(prev[j2] + 1, curr[j2 - 1] + 1, prev[j2 - 1] + cost);
+					if (curr[j2] < rowMin) rowMin = curr[j2];
+				}
+				if (rowMin > maxD) return maxD + 1;
+				var tmp = prev; prev = curr; curr = tmp;
+			}
+			return prev[lb];
+		}
+		function tokenScore(tk, words, rawTerms, phonTerms) {
+			if (!tk) return 100;
+			if (rawTerms.indexOf(tk) !== -1) return 100;
+			var syn = SYNONYMS[tk];
+			if (syn) {
+				var parts = syn.split(' ');
+				for (var s = 0; s < parts.length; s++) {
+					if (rawTerms.indexOf(parts[s]) !== -1) return 90;
+				}
+			}
+			var pTk = phonetic(tk);
+			if (pTk.length >= 3 && phonTerms.indexOf(pTk) !== -1) return 85;
+			var maxD = tk.length >= 6 ? 2 : (tk.length >= 3 ? 1 : 0);
+			if (maxD > 0) {
+				for (var w = 0; w < words.length; w++) {
+					var wd = words[w];
+					if (wd.length < 3) continue;
+					if (editDist(tk, wd, maxD) <= maxD || editDist(pTk, phonetic(wd), 1) <= 1) return 65;
+				}
+			}
+			return 0;
+		}
 		function filterSearchResults() {
 			if (!searchInput || !searchItems.length) return;
-			var q = (searchInput.value || '').trim().toLowerCase();
-			var tokens = q ? q.split(/\s+/) : [];
-			var shown = 0;
+			var q = normText(searchInput.value);
+			var tokens = q ? q.split(' ') : [];
+			var scored = [];
 			searchItems.forEach(function (item, idx) {
-				var terms = item.getAttribute('data-search-terms') || '';
-				var match = !tokens.length ? (idx < 4) : tokens.every(function (tk) { return terms.indexOf(tk) !== -1; });
-				if (match && (!q || shown < 8)) {
-					item.removeAttribute('hidden');
+				if (!tokens.length) {
+					if (idx < 4) scored.push({ el: item, score: 100, idx: idx });
+					else item.setAttribute('hidden', '');
+					return;
+				}
+				var rawTerms = item._vvRaw || (item._vvRaw = normText(item.getAttribute('data-search-terms') || ''));
+				var words = item._vvWords || (item._vvWords = rawTerms ? rawTerms.split(' ') : []);
+				var phonTerms = item._vvPhon || (item._vvPhon = words.map(phonetic).join(' '));
+				var totalScore = 0;
+				var ok = true;
+				for (var t = 0; t < tokens.length; t++) {
+					var sc = tokenScore(tokens[t], words, rawTerms, phonTerms);
+					if (sc === 0) { ok = false; break; }
+					totalScore += sc;
+				}
+				if (ok) scored.push({ el: item, score: totalScore, idx: idx });
+				else item.setAttribute('hidden', '');
+			});
+			scored.sort(function (a, b) { return b.score - a.score || a.idx - b.idx; });
+			var shown = 0;
+			var listParent = searchItems[0] ? searchItems[0].parentNode : null;
+			scored.forEach(function (entry) {
+				if (!q || shown < 8) {
+					entry.el.removeAttribute('hidden');
+					if (q && listParent) listParent.appendChild(entry.el);
 					shown++;
 				} else {
-					item.setAttribute('hidden', '');
+					entry.el.setAttribute('hidden', '');
 				}
 			});
 			if (searchLabel) {
@@ -551,7 +634,7 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 				searchRec = new SpeechRec();
 				searchRec.lang = 'en-IN';
 				searchRec.interimResults = true;
-				searchRec.maxAlternatives = 1;
+				searchRec.maxAlternatives = 3;
 				searchListening = true;
 				searchMic.style.color = '#dc2626';
 				searchMic.style.backgroundColor = 'rgba(220, 38, 38, 0.1)';
@@ -570,7 +653,13 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 						filterSearchResults();
 					}
 				};
-				searchRec.onerror = resetMicUi;
+				searchRec.onerror = function (ev) {
+					resetMicUi();
+					if (ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')) {
+						searchInput.placeholder = 'Mic permission blocked — type to search';
+						window.setTimeout(function () { searchInput.placeholder = origSearchPh; }, 3200);
+					}
+				};
 				searchRec.onend = resetMicUi;
 				try {
 					searchRec.start();
