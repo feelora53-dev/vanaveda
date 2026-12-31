@@ -20,33 +20,78 @@ function vanaveda_serve_agent_discoverability_endpoints() {
 	$path    = '/' . trim( $path, '/' );
 
 	if ( '/llms.txt' === $path ) {
-		$brand_name = function_exists( 'vanaveda_get_brand_name' ) ? vanaveda_get_brand_name() : get_bloginfo( 'name' );
+		$brand_name = function_exists( 'vanaveda_brand_name' ) ? vanaveda_brand_name() : get_bloginfo( 'name' );
 		$shop_url   = function_exists( 'vanaveda_shop_url' ) ? vanaveda_shop_url() : home_url( '/shop/' );
+		$is_public  = (bool) get_option( 'blog_public' );
 
-		$lines = array(
-			'# ' . $brand_name,
-			'',
-			'> Authentic Ayurvedic formulations, herbal combos, and Vaidya consultations.',
-			'',
-			'## Store Sections',
-			'- [Shop All Formulations](' . esc_url_raw( $shop_url ) . '): Browse all Ayurvedic oils, capsules, powders, and wellness kits.',
-			'- [Homepage](' . esc_url_raw( home_url( '/' ) ) . '): Featured bestsellers, combo deals, customer reviews, and wellness categories.',
-			'- [About Us](' . esc_url_raw( home_url( '/about-us/' ) ) . '): Brand story, GMP/AYUSH quality standards, and Ayurvedic philosophy.',
-			'- [Consult a Vaidya](' . esc_url_raw( home_url( '/consult-vaidya/' ) ) . '): Book a consultation with an Ayurvedic specialist.',
-			'- [Track Order](' . esc_url_raw( home_url( '/track-order/' ) ) . '): Check live order and shipping status.',
-			'- [Contact Us](' . esc_url_raw( home_url( '/contact/' ) ) . '): Customer support and WhatsApp assistance.',
-		);
+		$cached_llms = get_transient( 'vanaveda_llms_txt_v2' );
+		if ( false === $cached_llms || ! is_string( $cached_llms ) ) {
+			$email = function_exists( 'vanaveda_setting' ) ? (string) vanaveda_setting( 'support_email', '' ) : '';
+			$addr  = function_exists( 'vanaveda_setting' ) ? (string) vanaveda_setting( 'office_address', '' ) : '';
+
+			$lines = array(
+				'# ' . $brand_name,
+				'',
+				'> Indian Ayurvedic wellness brand (Est. 2013, Hanumangarh, Rajasthan) offering classical & modern Ayurvedic oils, churnas, capsules, wellness combos, and Vaidya consultations across India.',
+				'',
+				'## Brand Overview',
+				'- **Company:** ' . $brand_name . ' Private Limited (Established 2013)',
+				'- **Location:** ' . ( '' !== $addr ? $addr : 'Hanumangarh, Rajasthan 335513, India' ),
+			);
+			if ( '' !== $email ) {
+				$lines[] = '- **Support Email:** ' . $email;
+			}
+			$lines[] = '- **Core Categories:** Pain Relief, Digestive Wellness, Women\'s Wellness, General Wellness, Ayurvedic Combos';
+			$lines[] = '';
+			$lines[] = '## Store Sections';
+			$lines[] = '- [Shop All Formulations](' . esc_url_raw( $shop_url ) . '): Browse all Ayurvedic oils, capsules, churnas, and wellness combos.';
+			$lines[] = '- [Homepage](' . esc_url_raw( home_url( '/' ) ) . '): Featured bestsellers, combo deals, customer reviews, and wellness categories.';
+			$lines[] = '- [About Us](' . esc_url_raw( home_url( '/about-us/' ) ) . '): Brand story since 2013, hygienic small-batch preparation, and Ayurvedic philosophy.';
+			$lines[] = '- [Consult an Ayurvedic Expert](' . esc_url_raw( home_url( '/consult-expert/' ) ) . '): Book a consultation with an Ayurvedic specialist.';
+			$lines[] = '- [Track Order](' . esc_url_raw( home_url( '/track-order/' ) ) . '): Check live order and shipping status.';
+			$lines[] = '- [Contact Us](' . esc_url_raw( home_url( '/contact-us/' ) ) . '): Customer support and WhatsApp assistance.';
+
+			if ( function_exists( 'vanaveda_get_search_catalog' ) ) {
+				$catalog = vanaveda_get_search_catalog();
+				if ( ! empty( $catalog ) && is_array( $catalog ) ) {
+					$lines[] = '';
+					$lines[] = '## Notable Products & Formulations';
+					foreach ( array_slice( $catalog, 0, 24 ) as $item ) {
+						$p_title = ! empty( $item['title'] ) ? (string) $item['title'] : '';
+						$p_url   = ! empty( $item['url'] ) ? (string) $item['url'] : '';
+						$p_cat   = ! empty( $item['cat'] ) ? (string) $item['cat'] : 'Ayurveda';
+						$p_price = ! empty( $item['price'] ) ? (string) $item['price'] : '';
+						if ( '' === $p_title || '' === $p_url ) {
+							continue;
+						}
+						$meta_str = $p_cat . ( '' !== $p_price ? ' · ' . $p_price : '' );
+						$lines[]  = '- [' . $p_title . '](' . esc_url_raw( $p_url ) . ') (' . $meta_str . ')';
+					}
+				}
+			}
+
+			$lines[] = '';
+			$lines[] = '## Common Customer Questions';
+			$lines[] = '- **Joint, knee, or back pain relief:** Zero Pain Oil and Zero Pain Capsule (Pain Relief)';
+			$lines[] = '- **Constipation, gas, acidity, or digestion:** Kabjkaatu Churn (Digestive Wellness)';
+			$lines[] = '- **Women\'s wellness & unwanted hair care:** She-Feel Capsule, She-Feel Combo (Ointment & Oil), and She-Feel Hair-Free Complete Combo';
+			$lines[] = '- **Daily stamina, energy, sleep & immunity:** Balina Capsule and Awaji-X Capsule (General Wellness)';
+
+			$cached_llms = implode( "\n", $lines ) . "\n";
+			set_transient( 'vanaveda_llms_txt_v2', $cached_llms, 12 * HOUR_IN_SECONDS );
+		}
 
 		status_header( 200 );
 		header( 'Content-Type: text/markdown; charset=utf-8' );
-		header( 'X-Robots-Tag: noindex' );
+		header( $is_public ? 'X-Robots-Tag: noindex' : 'X-Robots-Tag: noindex, nofollow' );
 		header( 'Cache-Control: public, max-age=3600' );
-		echo implode( "\n", $lines ) . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		echo $cached_llms; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		exit;
 	}
 
 	if ( '/.well-known/ard.json' === $path || '/.well-known/ai-catalog.json' === $path ) {
-		$brand_name = function_exists( 'vanaveda_get_brand_name' ) ? vanaveda_get_brand_name() : get_bloginfo( 'name' );
+		$brand_name = function_exists( 'vanaveda_brand_name' ) ? vanaveda_brand_name() : get_bloginfo( 'name' );
+		$is_public  = (bool) get_option( 'blog_public' );
 		$host       = (string) wp_parse_url( home_url( '/' ), PHP_URL_HOST );
 		if ( '' === $host ) {
 			$host = 'localhost';
@@ -64,10 +109,11 @@ function vanaveda_serve_agent_discoverability_endpoints() {
 					'displayName'           => $brand_name . ' Store Guide (llms.txt)',
 					'type'                  => 'text/markdown',
 					'url'                   => esc_url_raw( home_url( '/llms.txt' ) ),
-					'description'           => 'Structured Markdown summary of ' . $brand_name . ' Ayurvedic products, combo deals, and Vaidya consultation services.',
+					'description'           => 'Structured Markdown summary of ' . $brand_name . ' Ayurvedic products, categories, combo deals, and Vaidya consultation services.',
 					'representativeQueries' => array(
 						'What Ayurvedic products does ' . $brand_name . ' offer?',
-						'Where can I buy pain relief and digestive wellness combos?',
+						'Best Ayurvedic oil for joint and knee pain in India',
+						'Ayurvedic churn for constipation and digestion',
 						'How do I book an Ayurvedic Vaidya consultation?',
 					),
 				),
@@ -76,6 +122,9 @@ function vanaveda_serve_agent_discoverability_endpoints() {
 
 		status_header( 200 );
 		header( 'Content-Type: application/json; charset=utf-8' );
+		if ( ! $is_public ) {
+			header( 'X-Robots-Tag: noindex, nofollow' );
+		}
 		header( 'Cache-Control: public, max-age=3600' );
 		echo wp_json_encode( $manifest, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT ) . "\n";
 		exit;

@@ -232,10 +232,19 @@ function vanaveda_output_seo_head() {
 	$addr  = function_exists( 'vanaveda_setting' ) ? (string) vanaveda_setting( 'office_address', '' ) : '';
 
 	$org = array(
-		'@type' => array( 'Organization', 'Store' ),
-		'@id'   => $home . '#organization',
-		'name'  => $ctx['brand'],
-		'url'   => $home,
+		'@type'        => array( 'Organization', 'Store' ),
+		'@id'          => $home . '#organization',
+		'name'         => $ctx['brand'],
+		'url'          => $home,
+		'foundingDate' => '2013',
+		'description'  => 'Indian Ayurvedic wellness brand based in Hanumangarh, Rajasthan offering classical & modern Ayurvedic pain relief oils, digestive churnas, women\'s wellness capsules, and combo packs.',
+		'knowsAbout'   => array(
+			'Ayurvedic Medicine',
+			'Joint and Knee Pain Relief',
+			'Digestive Wellness',
+			'Women\'s Wellness',
+			'General Wellness and Stamina',
+		),
 	);
 	if ( ! empty( $ctx['og_image'] ) && is_front_page() ) {
 		$org['logo'] = $ctx['og_image'];

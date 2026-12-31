@@ -1799,6 +1799,7 @@ function vanaveda_get_search_catalog() {
  */
 function vanaveda_flush_search_catalog_cache() {
 	delete_transient( 'vanaveda_search_catalog_v5' );
+	delete_transient( 'vanaveda_llms_txt_v2' );
 }
 add_action( 'save_post_product', 'vanaveda_flush_search_catalog_cache' );
 add_action( 'woocommerce_update_product', 'vanaveda_flush_search_catalog_cache' );
