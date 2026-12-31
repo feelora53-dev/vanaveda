@@ -280,7 +280,7 @@
       if (!item || !body) return;
       var willOpen = trigger.getAttribute('aria-expanded') !== 'true';
       if (willOpen) {
-        var accGroup = item.closest('.vv-pdp-acc');
+        var accGroup = item.closest('.vv-pdp-acc, .vv-pdp-faq-list');
         if (accGroup) {
           accGroup.querySelectorAll('.vv-pdp-acc-item.is-open').forEach(function (sib) {
             if (sib === item) return;
