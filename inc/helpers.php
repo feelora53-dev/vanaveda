@@ -1740,7 +1740,7 @@ function vanaveda_get_search_catalog() {
 	if ( ! function_exists( 'wc_get_products' ) ) {
 		return array();
 	}
-	$cache_key = 'vanaveda_search_catalog_v4';
+	$cache_key = 'vanaveda_search_catalog_v5';
 	$cached    = get_transient( $cache_key );
 	if ( is_array( $cached ) ) {
 		return $cached;
@@ -1755,11 +1755,29 @@ function vanaveda_get_search_catalog() {
 		)
 	);
 	foreach ( $header_products as $hp ) {
-		$hp_cats  = wp_get_post_terms( $hp->get_id(), 'product_cat', array( 'fields' => 'names' ) );
-		$hp_cat   = ( ! is_wp_error( $hp_cats ) && ! empty( $hp_cats ) ) ? (string) $hp_cats[0] : __( 'Ayurveda', 'vanaveda' );
-		$hp_raw   = $hp->get_price();
-		$hp_price = ( '' !== $hp_raw && is_numeric( $hp_raw ) && (float) $hp_raw > 0 ) ? vanaveda_format_inr( $hp_raw ) : __( 'Price on request', 'vanaveda' );
-		$catalog[] = array(
+		$hp_cats   = wp_get_post_terms( $hp->get_id(), 'product_cat', array( 'fields' => 'names' ) );
+		$hp_tags   = wp_get_post_terms( $hp->get_id(), 'product_tag', array( 'fields' => 'names' ) );
+		$hp_cat    = ( ! is_wp_error( $hp_cats ) && ! empty( $hp_cats ) ) ? (string) $hp_cats[0] : __( 'Ayurveda', 'vanaveda' );
+		$hp_raw    = $hp->get_price();
+		$hp_price  = ( '' !== $hp_raw && is_numeric( $hp_raw ) && (float) $hp_raw > 0 ) ? vanaveda_format_inr( $hp_raw ) : __( 'Price on request', 'vanaveda' );
+		$hp_desc   = substr( trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( (string) $hp->get_short_description() ) ) ), 0, 180 );
+		$hp_sub    = (string) get_post_meta( $hp->get_id(), '_vv_subtitle', true );
+		$hp_sku    = (string) $hp->get_sku();
+		$raw_terms = strtolower(
+			implode(
+				' ',
+				array(
+					$hp->get_name(),
+					implode( ' ', is_array( $hp_cats ) ? $hp_cats : array() ),
+					implode( ' ', is_array( $hp_tags ) ? $hp_tags : array() ),
+					$hp_sub,
+					$hp_desc,
+					$hp_sku,
+				)
+			)
+		);
+		$norm_words = array_unique( array_filter( explode( ' ', trim( (string) preg_replace( '/\s+/', ' ', preg_replace( '/[^a-z0-9\s]/', ' ', $raw_terms ) ) ) ) ) );
+		$catalog[]  = array(
 			'id'        => $hp->get_id(),
 			'title'     => $hp->get_name(),
 			'url'       => get_permalink( $hp->get_id() ),
@@ -1769,7 +1787,7 @@ function vanaveda_get_search_catalog() {
 			'price_num' => is_numeric( $hp_raw ) ? (float) $hp_raw : 0.0,
 			'featured'  => $hp->is_featured() ? 1 : 0,
 			'sales'     => (int) $hp->get_total_sales(),
-			'terms'     => strtolower( $hp->get_name() . ' ' . implode( ' ', is_array( $hp_cats ) ? $hp_cats : array() ) ),
+			'terms'     => implode( ' ', $norm_words ),
 		);
 	}
 	set_transient( $cache_key, $catalog, 12 * HOUR_IN_SECONDS );
@@ -1780,7 +1798,7 @@ function vanaveda_get_search_catalog() {
  * Flush cached header search catalog when products or categories change.
  */
 function vanaveda_flush_search_catalog_cache() {
-	delete_transient( 'vanaveda_search_catalog_v4' );
+	delete_transient( 'vanaveda_search_catalog_v5' );
 }
 add_action( 'save_post_product', 'vanaveda_flush_search_catalog_cache' );
 add_action( 'woocommerce_update_product', 'vanaveda_flush_search_catalog_cache' );

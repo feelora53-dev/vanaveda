@@ -397,12 +397,42 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 			else closeSearch();
 		}
 		var SYNONYMS = {
-			dard: 'pain', dird: 'pain', ghutne: 'pain', kamar: 'pain', joint: 'pain', knee: 'pain', back: 'pain', oyl: 'oil', tel: 'oil',
-			pet: 'digestive kabjkaatu', gas: 'digestive kabjkaatu', acidity: 'digestive kabjkaatu', kabz: 'kabjkaatu digestive', kabj: 'kabjkaatu digestive', pachan: 'digestive', churn: 'kabjkaatu', churan: 'kabjkaatu',
-			ladies: 'women she feel', mahila: 'women she feel', period: 'women she feel', hormone: 'women she feel', sefeel: 'she feel', shifel: 'she feel',
-			takat: 'balina general wellness', energy: 'balina general wellness', immunity: 'balina general wellness', kamzori: 'balina awaji', balna: 'balina',
-			pack: 'combo', offer: 'combo', set: 'combo', bundle: 'combo', jodi: 'combo', kombo: 'combo', conbo: 'combo', kambo: 'combo', cmbo: 'combo', combos: 'combo',
-			kapsule: 'capsule', kapsul: 'capsule', goli: 'capsule'
+			dard: 'pain', dird: 'pain', ghutne: 'pain', ghutno: 'pain', ghutna: 'pain', kamar: 'pain', peeth: 'pain', pith: 'pain',
+			joint: 'pain', jod: 'pain', jodo: 'pain', jodon: 'pain', knee: 'pain', back: 'pain', shoulder: 'pain', kandha: 'pain',
+			neck: 'pain', gardan: 'pain', ankle: 'pain', takhna: 'pain', elbow: 'pain', kohni: 'pain', pair: 'pain', tang: 'pain',
+			body: 'pain', sharir: 'pain', bone: 'pain', haddi: 'pain', sprain: 'pain', moch: 'pain', cramp: 'pain', nas: 'pain', nerve: 'pain',
+			arthritis: 'pain', gathiya: 'pain', gathia: 'pain', sciatica: 'pain', swelling: 'pain', sujan: 'pain', soojan: 'pain',
+			stiffness: 'pain', akdan: 'pain', jakdan: 'pain', muscle: 'pain', manspeshi: 'pain', massage: 'pain oil', malish: 'pain oil', maalish: 'pain oil',
+			ortho: 'pain', relief: 'pain', rahat: 'pain', zeropain: 'zero pain', oyl: 'oil', tel: 'oil', drop: 'oil', drops: 'oil',
+			pet: 'digestive kabjkaatu', gas: 'digestive kabjkaatu', acidity: 'digestive kabjkaatu', constipation: 'digestive kabjkaatu', constipat: 'digestive kabjkaatu',
+			kabz: 'kabjkaatu digestive', kabj: 'kabjkaatu digestive', kabja: 'kabjkaatu digestive', kabjiyat: 'kabjkaatu digestive', kabziyat: 'kabjkaatu digestive',
+			pachan: 'digestive', bloating: 'digestive kabjkaatu', afara: 'digestive kabjkaatu', indigestion: 'digestive kabjkaatu', badhazmi: 'digestive kabjkaatu', hazma: 'digestive kabjkaatu',
+			heartburn: 'digestive kabjkaatu', jalan: 'digestive kabjkaatu', seene: 'digestive kabjkaatu', stomach: 'digestive kabjkaatu', aant: 'digestive kabjkaatu',
+			cleanse: 'digestive kabjkaatu', detox: 'digestive kabjkaatu', safai: 'digestive kabjkaatu', motion: 'digestive kabjkaatu', toilet: 'digestive kabjkaatu',
+			latrine: 'digestive kabjkaatu', stool: 'digestive kabjkaatu', ulcer: 'digestive kabjkaatu', colic: 'digestive kabjkaatu', marod: 'digestive kabjkaatu', dast: 'digestive kabjkaatu',
+			churn: 'kabjkaatu', churan: 'kabjkaatu', churna: 'kabjkaatu', chooran: 'kabjkaatu', choorna: 'kabjkaatu', powder: 'kabjkaatu', phanki: 'kabjkaatu', faki: 'kabjkaatu',
+			kabjkattu: 'kabjkaatu', kabjkato: 'kabjkaatu', triphala: 'kabjkaatu digestive', hing: 'kabjkaatu digestive', ajwain: 'kabjkaatu digestive', saunf: 'kabjkaatu digestive',
+			ladies: 'women she feel', lady: 'women she feel', mahila: 'women she feel', female: 'women she feel', woman: 'women she feel', girl: 'women she feel', girls: 'women she feel', stree: 'women she feel', aurat: 'women she feel',
+			period: 'women she feel', periods: 'women she feel', hormone: 'women she feel', pcos: 'women she feel', pcod: 'women she feel', irregular: 'women she feel', mc: 'women she feel', mahavari: 'women she feel', cramps: 'women she feel',
+			white: 'women she feel', discharge: 'women she feel', leucorrhea: 'women she feel', leukorrhea: 'women she feel', likoria: 'women she feel', safed: 'women she feel balina', pani: 'women she feel',
+			menopause: 'women she feel', fertility: 'women she feel', uterus: 'women she feel', bachadani: 'women she feel',
+			hair: 'she feel', unwanted: 'she feel', facial: 'she feel', baal: 'she feel', chehra: 'she feel', skin: 'she feel',
+			cream: 'ointment she feel', ointment: 'she feel', malham: 'she feel', lep: 'she feel',
+			shefeel: 'she feel', shifeel: 'she feel', sefeel: 'she feel', shifel: 'she feel', sifeel: 'she feel',
+			takat: 'balina awaji general wellness', taqat: 'balina awaji general wellness', energy: 'balina awaji general wellness', immunity: 'balina general wellness',
+			kamzori: 'balina awaji', kamjori: 'balina awaji', balna: 'balina', balena: 'balina', baleena: 'balina', balin: 'balina',
+			awajix: 'awaji', awazix: 'awaji', awaaji: 'awaji',
+			stamina: 'balina awaji', strength: 'balina awaji', power: 'balina awaji', vitality: 'balina awaji', josh: 'awaji balina', shakti: 'awaji balina',
+			mardana: 'awaji balina', men: 'awaji balina', mens: 'awaji balina', male: 'awaji balina',
+			fatigue: 'balina awaji', thakan: 'balina awaji', thakawat: 'balina awaji', laziness: 'balina', susti: 'balina',
+			stress: 'balina general wellness', tanav: 'balina', tension: 'balina', sleep: 'balina', neend: 'balina', nind: 'balina', insomnia: 'balina',
+			rog: 'balina', health: 'wellness', sehat: 'wellness balina', bhookh: 'kabjkaatu balina', weight: 'balina', gain: 'balina', tonic: 'balina',
+			shilajit: 'awaji balina', ashwagandha: 'awaji balina', musli: 'awaji balina', kaunch: 'awaji balina',
+			pack: 'combo', offer: 'combo', set: 'combo', bundle: 'combo', jodi: 'combo', kit: 'combo', kits: 'combo',
+			kombo: 'combo', conbo: 'combo', kambo: 'combo', cmbo: 'combo', combos: 'combo',
+			value: 'combo', saving: 'combo', discount: 'combo', sale: 'combo', deal: 'combo', deals: 'combo', twin: 'combo', double: 'combo', duo: 'combo', family: 'combo',
+			kapsule: 'capsule', kapsul: 'capsule', goli: 'capsule', tablet: 'capsule', tablets: 'capsule',
+			bottle: 'oil capsule', jar: 'churn', dibbi: 'churn capsule'
 		};
 		function normText(s) {
 			return (s || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -458,7 +488,13 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 			}
 			return 0;
 		}
-		var STOP_WORDS = { 'for':1,'in':1,'the':1,'a':1,'an':1,'of':1,'with':1,'and':1,'ke':1,'ka':1,'ki':1,'me':1,'mein':1,'liye':1,'wala':1,'wali':1,'best':1,'good':1,'cheap':1,'sasta':1,'price':1,'rs':1,'inr':1,'rupees':1,'products':1,'product':1,'item':1,'items':1,'medicine':1,'ayurvedic':1,'only':1 };
+		var STOP_WORDS = {
+			'for':1,'in':1,'the':1,'a':1,'an':1,'of':1,'with':1,'and':1,'ke':1,'ka':1,'ki':1,'ko':1,'me':1,'mein':1,'se':1,'par':1,'pe':1,'bhi':1,
+			'liye':1,'wala':1,'wali':1,'chahiye':1,'chaiye':1,'batao':1,'dikhao':1,'do':1,'dena':1,'lena':1,'hai':1,'h':1,'sab':1,'all':1,
+			'best':1,'good':1,'ache':1,'achha':1,'accha':1,'badhiya':1,'badiya':1,'cheap':1,'sasta':1,'saste':1,'price':1,'rs':1,'inr':1,'rupees':1,
+			'products':1,'product':1,'item':1,'items':1,'medicine':1,'ayurvedic':1,'herbal':1,'natural':1,'organic':1,'pure':1,'shuddh':1,'shudh':1,
+			'dawai':1,'dawa':1,'ausadhi':1,'aushadhi':1,'jadibuti':1,'only':1,'daily':1,'use':1,'liya':1,'original':1,'asli':1,'recommended':1,'top':1,'new':1,'latest':1,'naya':1,'nayaa':1
+		};
 		function parseQueryIntent(raw) {
 			var q = (raw || '').toLowerCase();
 			var minP = null, maxP = null, bestsellerIntent = false;

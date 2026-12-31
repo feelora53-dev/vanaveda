@@ -548,7 +548,13 @@ function vanaveda_fuzzy_product_search_query( $query ) {
 	}
 
 	$norm_q = trim( (string) preg_replace( '/\s+/', ' ', preg_replace( '/[^a-z0-9\s]/', ' ', $q_lower ) ) );
-	$stop_words = array( 'for', 'in', 'the', 'a', 'an', 'of', 'with', 'and', 'ke', 'ka', 'ki', 'me', 'mein', 'liye', 'wala', 'wali', 'best', 'good', 'cheap', 'sasta', 'price', 'rs', 'inr', 'rupees', 'products', 'product', 'item', 'items', 'medicine', 'ayurvedic', 'only' );
+	$stop_words = array(
+		'for', 'in', 'the', 'a', 'an', 'of', 'with', 'and', 'ke', 'ka', 'ki', 'ko', 'me', 'mein', 'se', 'par', 'pe', 'bhi',
+		'liye', 'wala', 'wali', 'chahiye', 'chaiye', 'batao', 'dikhao', 'do', 'dena', 'lena', 'hai', 'h', 'sab', 'all',
+		'best', 'good', 'ache', 'achha', 'accha', 'badhiya', 'badiya', 'cheap', 'sasta', 'saste', 'price', 'rs', 'inr', 'rupees',
+		'products', 'product', 'item', 'items', 'medicine', 'ayurvedic', 'herbal', 'natural', 'organic', 'pure', 'shuddh', 'shudh',
+		'dawai', 'dawa', 'ausadhi', 'aushadhi', 'jadibuti', 'only', 'daily', 'use', 'liya', 'original', 'asli', 'recommended', 'top', 'new', 'latest', 'naya', 'nayaa',
+	);
 	$raw_tokens = '' !== $norm_q ? explode( ' ', $norm_q ) : array();
 	$tokens     = array_values( array_diff( $raw_tokens, $stop_words ) );
 
@@ -556,13 +562,67 @@ function vanaveda_fuzzy_product_search_query( $query ) {
 		return;
 	}
 
+	// Fast object-cache lookup for repeated identical queries under high concurrency.
+	$cache_key_sq = 'vanaveda_sq_' . md5( $raw_q );
+	$cached_ids   = wp_cache_get( $cache_key_sq, 'vanaveda_search' );
+	if ( is_array( $cached_ids ) && ! empty( $cached_ids ) ) {
+		$GLOBALS['vanaveda_original_search_query'] = $raw_q;
+		$query->set( 's', '' );
+		$query->set( 'post__in', $cached_ids );
+		if ( ! $query->get( 'orderby' ) ) {
+			$query->set( 'orderby', 'post__in' );
+		}
+		add_filter(
+			'get_search_query',
+			static function ( $val ) {
+				return ! empty( $GLOBALS['vanaveda_original_search_query'] ) ? $GLOBALS['vanaveda_original_search_query'] : $val;
+			}
+		);
+		return;
+	}
+
 	$synonyms = array(
-		'dard' => 'pain', 'dird' => 'pain', 'ghutne' => 'pain', 'kamar' => 'pain', 'joint' => 'pain', 'knee' => 'pain', 'back' => 'pain', 'oyl' => 'oil', 'tel' => 'oil',
-		'pet' => 'digestive kabjkaatu', 'gas' => 'digestive kabjkaatu', 'acidity' => 'digestive kabjkaatu', 'kabz' => 'kabjkaatu digestive', 'kabj' => 'kabjkaatu digestive', 'pachan' => 'digestive', 'churn' => 'kabjkaatu', 'churan' => 'kabjkaatu',
-		'ladies' => 'women she feel', 'mahila' => 'women she feel', 'period' => 'women she feel', 'hormone' => 'women she feel', 'sefeel' => 'she feel', 'shifel' => 'she feel',
-		'takat' => 'balina general wellness', 'energy' => 'balina general wellness', 'immunity' => 'balina general wellness', 'kamzori' => 'balina awaji', 'balna' => 'balina',
-		'pack' => 'combo', 'offer' => 'combo', 'set' => 'combo', 'bundle' => 'combo', 'jodi' => 'combo', 'kombo' => 'combo', 'conbo' => 'combo', 'kambo' => 'combo', 'cmbo' => 'combo', 'combos' => 'combo',
-		'kapsule' => 'capsule', 'kapsul' => 'capsule', 'goli' => 'capsule',
+		// Pain Relief (Zero Pain Oil / Capsule / Combos)
+		'dard' => 'pain', 'dird' => 'pain', 'ghutne' => 'pain', 'ghutno' => 'pain', 'ghutna' => 'pain', 'kamar' => 'pain', 'peeth' => 'pain', 'pith' => 'pain',
+		'joint' => 'pain', 'jod' => 'pain', 'jodo' => 'pain', 'jodon' => 'pain', 'knee' => 'pain', 'back' => 'pain', 'shoulder' => 'pain', 'kandha' => 'pain',
+		'neck' => 'pain', 'gardan' => 'pain', 'ankle' => 'pain', 'takhna' => 'pain', 'elbow' => 'pain', 'kohni' => 'pain', 'pair' => 'pain', 'tang' => 'pain',
+		'body' => 'pain', 'sharir' => 'pain', 'bone' => 'pain', 'haddi' => 'pain', 'sprain' => 'pain', 'moch' => 'pain', 'cramp' => 'pain', 'nas' => 'pain', 'nerve' => 'pain',
+		'arthritis' => 'pain', 'gathiya' => 'pain', 'gathia' => 'pain', 'sciatica' => 'pain', 'swelling' => 'pain', 'sujan' => 'pain', 'soojan' => 'pain',
+		'stiffness' => 'pain', 'akdan' => 'pain', 'jakdan' => 'pain', 'muscle' => 'pain', 'manspeshi' => 'pain', 'massage' => 'pain oil', 'malish' => 'pain oil', 'maalish' => 'pain oil',
+		'ortho' => 'pain', 'relief' => 'pain', 'rahat' => 'pain', 'zeropain' => 'zero pain', 'oyl' => 'oil', 'tel' => 'oil', 'drop' => 'oil', 'drops' => 'oil',
+		// Digestive Wellness (Kabjkaatu Churn)
+		'pet' => 'digestive kabjkaatu', 'gas' => 'digestive kabjkaatu', 'acidity' => 'digestive kabjkaatu', 'constipation' => 'digestive kabjkaatu', 'constipat' => 'digestive kabjkaatu',
+		'kabz' => 'kabjkaatu digestive', 'kabj' => 'kabjkaatu digestive', 'kabja' => 'kabjkaatu digestive', 'kabjiyat' => 'kabjkaatu digestive', 'kabziyat' => 'kabjkaatu digestive',
+		'pachan' => 'digestive', 'bloating' => 'digestive kabjkaatu', 'afara' => 'digestive kabjkaatu', 'indigestion' => 'digestive kabjkaatu', 'badhazmi' => 'digestive kabjkaatu', 'hazma' => 'digestive kabjkaatu',
+		'heartburn' => 'digestive kabjkaatu', 'jalan' => 'digestive kabjkaatu', 'seene' => 'digestive kabjkaatu', 'stomach' => 'digestive kabjkaatu', 'aant' => 'digestive kabjkaatu',
+		'cleanse' => 'digestive kabjkaatu', 'detox' => 'digestive kabjkaatu', 'safai' => 'digestive kabjkaatu', 'motion' => 'digestive kabjkaatu', 'toilet' => 'digestive kabjkaatu',
+		'latrine' => 'digestive kabjkaatu', 'stool' => 'digestive kabjkaatu', 'ulcer' => 'digestive kabjkaatu', 'colic' => 'digestive kabjkaatu', 'marod' => 'digestive kabjkaatu', 'dast' => 'digestive kabjkaatu',
+		'churn' => 'kabjkaatu', 'churan' => 'kabjkaatu', 'churna' => 'kabjkaatu', 'chooran' => 'kabjkaatu', 'choorna' => 'kabjkaatu', 'powder' => 'kabjkaatu', 'phanki' => 'kabjkaatu', 'faki' => 'kabjkaatu',
+		'kabjkattu' => 'kabjkaatu', 'kabjkato' => 'kabjkaatu', 'triphala' => 'kabjkaatu digestive', 'hing' => 'kabjkaatu digestive', 'ajwain' => 'kabjkaatu digestive', 'saunf' => 'kabjkaatu digestive',
+		// Women's Wellness (She-Feel Capsule / Combo / Hair-Free)
+		'ladies' => 'women she feel', 'lady' => 'women she feel', 'mahila' => 'women she feel', 'female' => 'women she feel', 'woman' => 'women she feel', 'girl' => 'women she feel', 'girls' => 'women she feel', 'stree' => 'women she feel', 'aurat' => 'women she feel',
+		'period' => 'women she feel', 'periods' => 'women she feel', 'hormone' => 'women she feel', 'pcos' => 'women she feel', 'pcod' => 'women she feel', 'irregular' => 'women she feel', 'mc' => 'women she feel', 'mahavari' => 'women she feel', 'cramps' => 'women she feel',
+		'white' => 'women she feel', 'discharge' => 'women she feel', 'leucorrhea' => 'women she feel', 'leukorrhea' => 'women she feel', 'likoria' => 'women she feel', 'safed' => 'women she feel balina', 'pani' => 'women she feel',
+		'menopause' => 'women she feel', 'fertility' => 'women she feel', 'uterus' => 'women she feel', 'bachadani' => 'women she feel',
+		'hair' => 'she feel', 'unwanted' => 'she feel', 'facial' => 'she feel', 'baal' => 'she feel', 'chehra' => 'she feel', 'skin' => 'she feel',
+		'cream' => 'ointment she feel', 'ointment' => 'she feel', 'malham' => 'she feel', 'lep' => 'she feel',
+		'shefeel' => 'she feel', 'shifeel' => 'she feel', 'sefeel' => 'she feel', 'shifel' => 'she feel', 'sifeel' => 'she feel',
+		// General Wellness / Stamina / Vitality (Balina / Awaji-X)
+		'takat' => 'balina awaji general wellness', 'taqat' => 'balina awaji general wellness', 'energy' => 'balina awaji general wellness', 'immunity' => 'balina general wellness',
+		'kamzori' => 'balina awaji', 'kamjori' => 'balina awaji', 'balna' => 'balina', 'balena' => 'balina', 'baleena' => 'balina', 'balin' => 'balina',
+		'awajix' => 'awaji', 'awazix' => 'awaji', 'awaaji' => 'awaji',
+		'stamina' => 'balina awaji', 'strength' => 'balina awaji', 'power' => 'balina awaji', 'vitality' => 'balina awaji', 'josh' => 'awaji balina', 'shakti' => 'awaji balina',
+		'mardana' => 'awaji balina', 'men' => 'awaji balina', 'mens' => 'awaji balina', 'male' => 'awaji balina',
+		'fatigue' => 'balina awaji', 'thakan' => 'balina awaji', 'thakawat' => 'balina awaji', 'laziness' => 'balina', 'susti' => 'balina',
+		'stress' => 'balina general wellness', 'tanav' => 'balina', 'tension' => 'balina', 'sleep' => 'balina', 'neend' => 'balina', 'nind' => 'balina', 'insomnia' => 'balina',
+		'rog' => 'balina', 'health' => 'wellness', 'sehat' => 'wellness balina', 'bhookh' => 'kabjkaatu balina', 'weight' => 'balina', 'gain' => 'balina', 'tonic' => 'balina',
+		'shilajit' => 'awaji balina', 'ashwagandha' => 'awaji balina', 'musli' => 'awaji balina', 'kaunch' => 'awaji balina',
+		// Forms, Combos & Offers
+		'pack' => 'combo', 'offer' => 'combo', 'set' => 'combo', 'bundle' => 'combo', 'jodi' => 'combo', 'kit' => 'combo', 'kits' => 'combo',
+		'kombo' => 'combo', 'conbo' => 'combo', 'kambo' => 'combo', 'cmbo' => 'combo', 'combos' => 'combo',
+		'value' => 'combo', 'saving' => 'combo', 'discount' => 'combo', 'sale' => 'combo', 'deal' => 'combo', 'deals' => 'combo', 'twin' => 'combo', 'double' => 'combo', 'duo' => 'combo', 'family' => 'combo',
+		'kapsule' => 'capsule', 'kapsul' => 'capsule', 'goli' => 'capsule', 'tablet' => 'capsule', 'tablets' => 'capsule',
+		'bottle' => 'oil capsule', 'jar' => 'churn', 'dibbi' => 'churn capsule',
 	);
 
 	$catalog = vanaveda_get_search_catalog();
@@ -604,9 +664,10 @@ function vanaveda_fuzzy_product_search_query( $query ) {
 			)
 		);
 		$hay_norm = trim( (string) preg_replace( '/\s+/', ' ', preg_replace( '/[^a-z0-9\s]/', ' ', $haystack ) ) );
-		$words    = '' !== $hay_norm ? explode( ' ', $hay_norm ) : array();
-		$p_words  = array_map( 'vanaveda_search_phonetic', $words );
-		$p_hay    = implode( ' ', $p_words );
+		// Lazy phonetic/word arrays — only computed if exact & synonym checks miss.
+		$words   = null;
+		$p_words = null;
+		$p_hay   = null;
 
 		$score = 0;
 		$ok    = true;
@@ -614,6 +675,7 @@ function vanaveda_fuzzy_product_search_query( $query ) {
 			if ( '' === $tk ) {
 				continue;
 			}
+			$tk       = substr( $tk, 0, 32 );
 			$tk_score = 0;
 			if ( false !== strpos( $hay_norm, $tk ) ) {
 				$tk_score = 100;
@@ -626,14 +688,21 @@ function vanaveda_fuzzy_product_search_query( $query ) {
 				}
 			}
 			if ( 0 === $tk_score ) {
+				if ( null === $words ) {
+					$words   = '' !== $hay_norm ? explode( ' ', $hay_norm ) : array();
+					$p_words = array_map( 'vanaveda_search_phonetic', $words );
+					$p_hay   = implode( ' ', $p_words );
+				}
 				$p_tk = vanaveda_search_phonetic( $tk );
 				if ( strlen( $p_tk ) >= 3 && false !== strpos( $p_hay, $p_tk ) ) {
 					$tk_score = 85;
 				} else {
-					$max_d = strlen( $tk ) >= 6 ? 2 : ( strlen( $tk ) >= 3 ? 1 : 0 );
+					$tk_len = strlen( $tk );
+					$max_d  = $tk_len >= 6 ? 2 : ( $tk_len >= 3 ? 1 : 0 );
 					if ( $max_d > 0 ) {
 						foreach ( $words as $idx => $wd ) {
-							if ( strlen( $wd ) < 3 ) {
+							$wd_len = strlen( $wd );
+							if ( $wd_len < 3 || abs( $tk_len - $wd_len ) > $max_d ) {
 								continue;
 							}
 							if ( levenshtein( $tk, $wd ) <= $max_d || levenshtein( $p_tk, $p_words[ $idx ] ) <= 1 ) {
@@ -665,6 +734,7 @@ function vanaveda_fuzzy_product_search_query( $query ) {
 
 	arsort( $matched, SORT_NUMERIC );
 	$matched_ids = array_keys( $matched );
+	wp_cache_set( $cache_key_sq, $matched_ids, 'vanaveda_search', 900 );
 
 	$GLOBALS['vanaveda_original_search_query'] = $raw_q;
 	$query->set( 's', '' );
