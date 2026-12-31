@@ -424,7 +424,14 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 					<?php
 					foreach ( $bestsellers as $b_index => $prod ) {
 						echo '<div class="vv-bestseller-item h-full"' . ( $b_index >= 4 ? ' hidden' : '' ) . '>';
-						get_template_part( 'template-parts/components/product-card', null, array( 'product' => $prod ) );
+						get_template_part(
+							'template-parts/components/product-card',
+							null,
+							array(
+								'product'       => $prod,
+								'default_badge' => __( 'Bestseller', 'vanaveda' ),
+							)
+						);
 						echo '</div>';
 					}
 					?>
