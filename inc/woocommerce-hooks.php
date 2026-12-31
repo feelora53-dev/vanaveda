@@ -480,3 +480,146 @@ function vanaveda_get_product_reviews( $product_id, $limit = 0 ) {
 	return is_array( $reviews ) ? $reviews : array();
 }
 
+/**
+ * Normalize a token for Indian-English / Hinglish phonetic matching.
+ *
+ * @param string $word Word to normalize.
+ * @return string
+ */
+function vanaveda_search_phonetic( $word ) {
+	$word = preg_replace( '/[^a-z0-9]/', '', strtolower( (string) $word ) );
+	$word = str_replace( array( 'ph', 'sh', 'ee', 'ea', 'ie', 'oo', 'ou', 'ow', 'au' ), array( 'f', 's', 'i', 'i', 'i', 'o', 'o', 'o', 'o' ), $word );
+	$word = strtr( $word, array( 'c' => 'k', 'q' => 'k', 'w' => 'v', 'z' => 'j' ) );
+	return (string) preg_replace( '/([a-z])\1+/', '$1', $word );
+}
+
+/**
+ * Typo-tolerant & Hinglish-aware WooCommerce product search on ?post_type=product&s=...
+ * Uses the cached search catalog so even misspellings like "conbo" or "kombo" return matching products.
+ *
+ * @param WP_Query $query Main query instance.
+ */
+function vanaveda_fuzzy_product_search_query( $query ) {
+	if ( is_admin() || ! $query->is_main_query() || ! $query->is_search() ) {
+		return;
+	}
+	$post_type = $query->get( 'post_type' );
+	if ( 'product' !== $post_type && ! ( is_array( $post_type ) && in_array( 'product', $post_type, true ) ) ) {
+		return;
+	}
+	if ( ! function_exists( 'vanaveda_get_search_catalog' ) ) {
+		return;
+	}
+
+	$raw_q = trim( (string) $query->get( 's' ) );
+	if ( '' === $raw_q ) {
+		return;
+	}
+	$norm_q = trim( (string) preg_replace( '/\s+/', ' ', preg_replace( '/[^a-z0-9\s]/', ' ', strtolower( $raw_q ) ) ) );
+	if ( '' === $norm_q ) {
+		return;
+	}
+
+	$synonyms = array(
+		'dard' => 'pain', 'dird' => 'pain', 'ghutne' => 'pain', 'kamar' => 'pain', 'joint' => 'pain', 'knee' => 'pain', 'back' => 'pain', 'oyl' => 'oil', 'tel' => 'oil',
+		'pet' => 'digestive kabjkaatu', 'gas' => 'digestive kabjkaatu', 'acidity' => 'digestive kabjkaatu', 'kabz' => 'kabjkaatu digestive', 'kabj' => 'kabjkaatu digestive', 'pachan' => 'digestive', 'churn' => 'kabjkaatu', 'churan' => 'kabjkaatu',
+		'ladies' => 'women she feel', 'mahila' => 'women she feel', 'period' => 'women she feel', 'hormone' => 'women she feel', 'sefeel' => 'she feel', 'shifel' => 'she feel',
+		'takat' => 'balina general wellness', 'energy' => 'balina general wellness', 'immunity' => 'balina general wellness', 'kamzori' => 'balina awaji', 'balna' => 'balina',
+		'pack' => 'combo', 'offer' => 'combo', 'set' => 'combo', 'bundle' => 'combo', 'jodi' => 'combo', 'kombo' => 'combo', 'conbo' => 'combo', 'kambo' => 'combo', 'cmbo' => 'combo', 'combos' => 'combo',
+		'kapsule' => 'capsule', 'kapsul' => 'capsule', 'goli' => 'capsule',
+	);
+
+	$catalog = vanaveda_get_search_catalog();
+	if ( empty( $catalog ) || ! is_array( $catalog ) ) {
+		return;
+	}
+
+	$tokens  = explode( ' ', $norm_q );
+	$matched = array();
+
+	foreach ( $catalog as $item ) {
+		$pid = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		if ( $pid <= 0 ) {
+			continue;
+		}
+		$haystack = strtolower(
+			trim(
+				( $item['title'] ?? '' ) . ' ' .
+				( $item['category'] ?? '' ) . ' ' .
+				( $item['terms'] ?? '' )
+			)
+		);
+		$hay_norm = trim( (string) preg_replace( '/\s+/', ' ', preg_replace( '/[^a-z0-9\s]/', ' ', $haystack ) ) );
+		$words    = '' !== $hay_norm ? explode( ' ', $hay_norm ) : array();
+		$p_words  = array_map( 'vanaveda_search_phonetic', $words );
+		$p_hay    = implode( ' ', $p_words );
+
+		$score = 0;
+		$ok    = true;
+		foreach ( $tokens as $tk ) {
+			if ( '' === $tk ) {
+				continue;
+			}
+			$tk_score = 0;
+			if ( false !== strpos( $hay_norm, $tk ) ) {
+				$tk_score = 100;
+			} elseif ( isset( $synonyms[ $tk ] ) ) {
+				foreach ( explode( ' ', $synonyms[ $tk ] ) as $sp ) {
+					if ( false !== strpos( $hay_norm, $sp ) ) {
+						$tk_score = 90;
+						break;
+					}
+				}
+			}
+			if ( 0 === $tk_score ) {
+				$p_tk = vanaveda_search_phonetic( $tk );
+				if ( strlen( $p_tk ) >= 3 && false !== strpos( $p_hay, $p_tk ) ) {
+					$tk_score = 85;
+				} else {
+					$max_d = strlen( $tk ) >= 6 ? 2 : ( strlen( $tk ) >= 3 ? 1 : 0 );
+					if ( $max_d > 0 ) {
+						foreach ( $words as $idx => $wd ) {
+							if ( strlen( $wd ) < 3 ) {
+								continue;
+							}
+							if ( levenshtein( $tk, $wd ) <= $max_d || levenshtein( $p_tk, $p_words[ $idx ] ) <= 1 ) {
+								$tk_score = 65;
+								break;
+							}
+						}
+					}
+				}
+			}
+			if ( 0 === $tk_score ) {
+				$ok = false;
+				break;
+			}
+			$score += $tk_score;
+		}
+		if ( $ok ) {
+			$matched[ $pid ] = $score;
+		}
+	}
+
+	if ( empty( $matched ) ) {
+		return;
+	}
+
+	arsort( $matched, SORT_NUMERIC );
+	$matched_ids = array_keys( $matched );
+
+	$GLOBALS['vanaveda_original_search_query'] = $raw_q;
+	$query->set( 's', '' );
+	$query->set( 'post__in', $matched_ids );
+	if ( ! $query->get( 'orderby' ) ) {
+		$query->set( 'orderby', 'post__in' );
+	}
+	add_filter(
+		'get_search_query',
+		static function ( $val ) {
+			return ! empty( $GLOBALS['vanaveda_original_search_query'] ) ? $GLOBALS['vanaveda_original_search_query'] : $val;
+		}
+	);
+}
+add_action( 'pre_get_posts', 'vanaveda_fuzzy_product_search_query', 20 );
+
