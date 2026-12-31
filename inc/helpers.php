@@ -487,6 +487,9 @@ function vanaveda_studio_packshot_url( $product, $current_url = '' ) {
 	$candidates = array();
 	if ( '' !== $current_url ) {
 		$path_part = (string) strtok( $current_url, '?' );
+		if ( preg_match( '/\.webp$/i', $path_part ) ) {
+			return '';
+		}
 		$base      = wp_basename( $path_part );
 		$stem      = strtolower( (string) preg_replace( '/(?:-\d+x\d+|-scaled|-\d+)*\.(?:jpe?g|png|webp)$/i', '', $base ) );
 		if ( '' !== $stem ) {
