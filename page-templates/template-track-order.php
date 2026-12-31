@@ -92,42 +92,240 @@ get_header();
 	</section>
 
 	<?php if ( $order ) :
-		$status   = $order->get_status();
-		$has_awb  = ! empty( $order->get_meta( '_vv_tracking_number' ) );
+		$status      = $order->get_status();
+		$courier     = trim( (string) $order->get_meta( '_vv_courier_name' ) );
+		$awb         = trim( (string) $order->get_meta( '_vv_tracking_number' ) );
+		$has_awb     = '' !== $awb;
+		$cur_loc     = trim( (string) $order->get_meta( '_vv_current_location' ) );
+		$ship_stage  = (string) $order->get_meta( '_vv_ship_stage' );
+		$exp_raw     = trim( (string) $order->get_meta( '_vv_expected_delivery' ) );
+		$logs_raw    = trim( (string) $order->get_meta( '_vv_tracking_logs' ) );
+		$date_created = $order->get_date_created();
+		$placed_str   = $date_created ? $date_created->date_i18n( 'd M Y, h:i A' ) : '';
+		$dest_city    = trim( $order->get_shipping_city() . ( $order->get_shipping_state() ? ', ' . $order->get_shipping_state() : '' ) );
+		if ( '' === $dest_city ) {
+			$dest_city = trim( $order->get_billing_city() . ( $order->get_billing_state() ? ', ' . $order->get_billing_state() : '' ) );
+		}
+
+		// Expected delivery date (stored date or order_date + 4 days).
+		$exp_ts = '' !== $exp_raw ? strtotime( $exp_raw ) : ( $date_created ? ( $date_created->getTimestamp() + 4 * DAY_IN_SECONDS ) : ( time() + 4 * DAY_IN_SECONDS ) );
+		$exp_display = $exp_ts ? wp_date( 'D, d M Y', $exp_ts ) : '';
+
+		// Resolve effective stage index (0=Placed, 1=Confirmed, 2=Packed, 3=Shipped, 4=In Transit, 5=Out for Delivery, 6=Delivered).
+		$stage_idx = 0;
+		if ( 'completed' === $status || 'delivered' === $ship_stage ) {
+			$stage_idx = 6;
+		} elseif ( 'out_for_delivery' === $ship_stage ) {
+			$stage_idx = 5;
+		} elseif ( 'in_transit' === $ship_stage || ( '' !== $cur_loc && $has_awb ) ) {
+			$stage_idx = 4;
+		} elseif ( 'shipped' === $ship_stage || $has_awb ) {
+			$stage_idx = 3;
+		} elseif ( 'packed' === $ship_stage || 'processing' === $status ) {
+			$stage_idx = 2;
+		} elseif ( ! in_array( $status, array( 'pending', 'failed', 'cancelled' ), true ) ) {
+			$stage_idx = 1;
+		}
+
+		$stage_titles = array(
+			0 => __( 'Order Placed', 'vanaveda' ),
+			1 => __( 'Order Confirmed', 'vanaveda' ),
+			2 => __( 'Packed at Warehouse', 'vanaveda' ),
+			3 => __( 'Shipped', 'vanaveda' ),
+			4 => __( 'In Transit', 'vanaveda' ),
+			5 => __( 'Out for Delivery', 'vanaveda' ),
+			6 => __( 'Delivered', 'vanaveda' ),
+		);
+		$headline_status = in_array( $status, array( 'cancelled', 'failed', 'refunded' ), true )
+			? wc_get_order_status_name( $status )
+			: ( $stage_titles[ $stage_idx ] ?? wc_get_order_status_name( $status ) );
+
+		// External courier tracking URL helper.
+		$courier_url = '';
+		if ( $has_awb ) {
+			$cl = strtolower( $courier );
+			$ewb = rawurlencode( $awb );
+			if ( false !== strpos( $cl, 'delhivery' ) ) {
+				$courier_url = 'https://www.delhivery.com/track/package/' . $ewb;
+			} elseif ( false !== strpos( $cl, 'blue' ) ) {
+				$courier_url = 'https://www.bluedart.com/tracking?trackFor=0&trackNo=' . $ewb;
+			} elseif ( false !== strpos( $cl, 'dtdc' ) ) {
+				$courier_url = 'https://www.dtdc.in/tracking.asp?strCnno=' . $ewb;
+			} elseif ( false !== strpos( $cl, 'shiprocket' ) ) {
+				$courier_url = 'https://shiprocket.co/tracking/' . $ewb;
+			} elseif ( false !== strpos( $cl, 'xpress' ) ) {
+				$courier_url = 'https://www.xpressbees.com/track?awb=' . $ewb;
+			} elseif ( false !== strpos( $cl, 'india post' ) ) {
+				$courier_url = 'https://www.indiapost.gov.in/_layouts/15/dop.portal.tracking/trackconsignment.aspx';
+			}
+		}
+
+		// Parse admin hub logs ("31 Dec, 02:55 PM | Jaipur Hub | Reached Jaipur sorting facility").
+		$hub_logs = array();
+		if ( '' !== $logs_raw ) {
+			foreach ( explode( "\n", $logs_raw ) as $line ) {
+				$line = trim( $line );
+				if ( '' === $line ) {
+					continue;
+				}
+				$parts      = array_map( 'trim', explode( '|', $line ) );
+				$hub_logs[] = array(
+					'time' => $parts[0] ?? '',
+					'loc'  => $parts[1] ?? '',
+					'msg'  => $parts[2] ?? ( $parts[1] ?? $line ),
+				);
+			}
+		}
+
 		$timeline = array(
-			array( __( 'Order placed', 'vanaveda' ), true ),
-			array( __( 'Order confirmed', 'vanaveda' ), ! in_array( $status, array( 'pending', 'failed', 'cancelled' ), true ) ),
-			array( __( 'Packed', 'vanaveda' ), in_array( $status, array( 'processing', 'completed' ), true ) ),
-			array( __( 'Shipped', 'vanaveda' ), $has_awb || 'completed' === $status ),
-			array( __( 'Out for delivery', 'vanaveda' ), 'completed' === $status ),
-			array( __( 'Delivered', 'vanaveda' ), 'completed' === $status ),
+			array(
+				'title' => __( 'Order Placed', 'vanaveda' ),
+				'sub'   => $placed_str ? sprintf( __( 'Order #%1$s received on %2$s', 'vanaveda' ), $order->get_order_number(), $placed_str ) : __( 'Order received by Namo Ayurveda', 'vanaveda' ),
+				'done'  => true,
+				'curr'  => ( 0 === $stage_idx ),
+			),
+			array(
+				'title' => __( 'Packed & Ready for Dispatch', 'vanaveda' ),
+				'sub'   => __( 'Hanumangarh Warehouse, Rajasthan · Quality checked & packed', 'vanaveda' ),
+				'done'  => ( $stage_idx >= 2 ),
+				'curr'  => ( 1 === $stage_idx || 2 === $stage_idx ),
+			),
+			array(
+				'title' => __( 'Shipped', 'vanaveda' ),
+				'sub'   => $has_awb
+					? sprintf( __( 'Picked up by %1$s · AWB %2$s', 'vanaveda' ), $courier ?: __( 'Courier Partner', 'vanaveda' ), $awb )
+					: __( 'Waiting for courier pickup', 'vanaveda' ),
+				'done'  => ( $stage_idx >= 3 ),
+				'curr'  => ( 3 === $stage_idx ),
+			),
+			array(
+				'title' => $cur_loc ? sprintf( __( 'In Transit · %s', 'vanaveda' ), $cur_loc ) : __( 'In Transit', 'vanaveda' ),
+				'sub'   => $cur_loc
+					? sprintf( __( 'Currently at %s', 'vanaveda' ), $cur_loc )
+					: ( $stage_idx >= 3 ? __( 'Moving towards destination city hub', 'vanaveda' ) : __( 'Parcel will move through transit hubs after dispatch', 'vanaveda' ) ),
+				'done'  => ( $stage_idx >= 4 ),
+				'curr'  => ( 4 === $stage_idx ),
+				'logs'  => $hub_logs,
+			),
+			array(
+				'title' => __( 'Out for Delivery', 'vanaveda' ),
+				'sub'   => $dest_city
+					? sprintf( __( 'Local delivery agent in %s', 'vanaveda' ), $dest_city )
+					: __( 'Courier delivery executive on the way', 'vanaveda' ),
+				'done'  => ( $stage_idx >= 5 ),
+				'curr'  => ( 5 === $stage_idx ),
+			),
+			array(
+				'title' => $stage_idx >= 6 ? __( 'Delivered', 'vanaveda' ) : ( $exp_display ? sprintf( __( 'Expected Delivery by %s', 'vanaveda' ), $exp_display ) : __( 'Delivered', 'vanaveda' ) ),
+				'sub'   => $stage_idx >= 6
+					? ( $dest_city ? sprintf( __( 'Delivered safely in %s', 'vanaveda' ), $dest_city ) : __( 'Delivered safely to customer', 'vanaveda' ) )
+					: __( 'Standard prepaid & COD delivery', 'vanaveda' ),
+				'done'  => ( $stage_idx >= 6 ),
+				'curr'  => ( 6 === $stage_idx ),
+			),
 		);
 		?>
 		<section class="vv-min-section">
-			<div class="vv-min-container flex flex-col gap-10">
-				<div class="pb-8 border-b border-outline-variant flex flex-col gap-6">
-					<div class="flex flex-wrap items-center justify-between gap-4">
-						<div>
+			<div class="vv-min-container flex flex-col gap-8">
+				<!-- Meesho-Style Top Status & Expected Delivery Card -->
+				<div class="rounded-2xl border border-outline-variant bg-white p-5 sm:p-6 flex flex-col gap-6 shadow-sm">
+					<div class="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-outline-variant">
+						<div class="flex flex-col gap-1.5">
 							<span class="vv-min-eyebrow"><?php echo esc_html( sprintf( __( 'Order #%s', 'vanaveda' ), $order->get_order_number() ) ); ?></span>
-							<h2 class="font-headline text-headline-sm text-on-surface mt-1"><?php echo esc_html( function_exists( 'wc_get_order_status_name' ) ? wc_get_order_status_name( $status ) : ucfirst( $status ) ); ?></h2>
+							<div class="flex flex-wrap items-center gap-2.5">
+								<h2 class="font-headline text-headline-sm text-on-surface"><?php echo esc_html( $headline_status ); ?></h2>
+								<?php if ( $stage_idx < 6 && $exp_display && ! in_array( $status, array( 'cancelled', 'failed', 'refunded' ), true ) ) : ?>
+									<span class="px-2.5 py-1 rounded-full bg-[#EEF5EA] text-[#1E3A1F] font-label text-label-sm font-semibold">
+										<?php echo esc_html( sprintf( __( 'Delivery by %s', 'vanaveda' ), $exp_display ) ); ?>
+									</span>
+								<?php endif; ?>
+							</div>
+							<?php if ( $cur_loc ) : ?>
+								<p class="font-body text-body-sm text-primary font-medium mt-0.5">
+									<?php echo esc_html( sprintf( __( 'Latest Location: %s', 'vanaveda' ), $cur_loc ) ); ?>
+								</p>
+							<?php endif; ?>
 						</div>
-						<div class="text-left sm:text-right">
-							<span class="font-body text-label-sm text-on-surface-variant block"><?php esc_html_e( 'Courier & Tracking', 'vanaveda' ); ?></span>
-							<span class="font-body text-body-md text-primary tabular-nums"><?php echo esc_html( ( $order->get_meta( '_vv_courier_name' ) ?: __( 'Standard Carrier', 'vanaveda' ) ) . ' · ' . ( $order->get_meta( '_vv_tracking_number' ) ?: __( 'Pending Dispatch', 'vanaveda' ) ) ); ?></span>
+
+						<div class="flex flex-col items-start sm:items-end gap-1.5">
+							<span class="font-body text-label-sm text-on-surface-variant"><?php esc_html_e( 'Courier & Tracking', 'vanaveda' ); ?></span>
+							<div class="flex flex-wrap items-center gap-2">
+								<span class="font-body text-body-md font-semibold text-primary tabular-nums">
+									<?php echo esc_html( ( $courier ?: __( 'Standard Carrier', 'vanaveda' ) ) . ' · ' . ( $awb ?: __( 'Pending Dispatch', 'vanaveda' ) ) ); ?>
+								</span>
+								<?php if ( $has_awb ) : ?>
+									<button type="button" data-copy-awb="<?php echo esc_attr( $awb ); ?>" class="px-2.5 py-1 rounded border border-outline-variant text-xs font-semibold text-on-surface hover:border-primary hover:text-primary transition-colors">
+										<?php esc_html_e( 'Copy AWB', 'vanaveda' ); ?>
+									</button>
+								<?php endif; ?>
+							</div>
+							<?php if ( $courier_url ) : ?>
+								<a href="<?php echo esc_url( $courier_url ); ?>" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-primary underline hover:opacity-80">
+									<?php echo esc_html( sprintf( __( 'Track live on %s →', 'vanaveda' ), $courier ?: 'Courier' ) ); ?>
+								</a>
+							<?php endif; ?>
 						</div>
 					</div>
 
-					<ol class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
-						<?php foreach ( $timeline as $step ) : ?>
-							<li class="flex lg:flex-col items-center lg:items-start gap-2.5 border-l-2 lg:border-l-0 lg:border-t-2 <?php echo $step[1] ? 'border-primary' : 'border-outline-variant'; ?> pl-3 lg:pl-0 lg:pt-3">
-								<span class="inline-flex items-center gap-1.5 <?php echo $step[1] ? 'text-primary' : 'text-on-surface-variant'; ?>">
-									<?php echo vanaveda_icon( $step[1] ? 'check_circle' : 'schedule', 'text-[17px]', $step[1] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-									<span class="font-body text-label-md"><?php echo esc_html( $step[0] ); ?></span>
+					<!-- Meesho-Style Vertical Connected Stepper Timeline -->
+					<ol class="flex flex-col">
+						<?php
+						$total_steps = count( $timeline );
+						foreach ( $timeline as $s_idx => $step ) :
+							$is_last = ( $s_idx === $total_steps - 1 );
+							$done    = ! empty( $step['done'] );
+							$curr    = ! empty( $step['curr'] );
+							?>
+							<li class="relative flex gap-4 <?php echo $is_last ? '' : 'pb-6'; ?>">
+								<?php if ( ! $is_last ) : ?>
+									<span aria-hidden="true" class="absolute left-[11px] top-6 bottom-0 w-0.5 <?php echo $done ? 'bg-[#2D5A27]' : 'bg-[#DCE3D7]'; ?>"></span>
+								<?php endif; ?>
+								<span class="relative z-10 mt-0.5 w-6 h-6 rounded-full flex items-center justify-center shrink-0 <?php echo $done ? 'bg-[#2D5A27] text-white' : ( $curr ? 'bg-[#EEF5EA] border-2 border-[#2D5A27] text-[#2D5A27]' : 'bg-white border-2 border-[#CBD5C5] text-[#8B9787]' ); ?>">
+									<?php if ( $done ) : ?>
+										<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+									<?php else : ?>
+										<span class="w-2 h-2 rounded-full <?php echo $curr ? 'bg-[#2D5A27]' : 'bg-[#CBD5C5]'; ?>"></span>
+									<?php endif; ?>
 								</span>
+								<div class="flex flex-col gap-1 min-w-0 flex-1">
+									<p class="font-title text-title-sm <?php echo ( $done || $curr ) ? 'text-on-surface font-semibold' : 'text-on-surface-variant'; ?>">
+										<?php echo esc_html( $step['title'] ); ?>
+									</p>
+									<p class="font-body text-body-sm text-on-surface-variant">
+										<?php echo esc_html( $step['sub'] ); ?>
+									</p>
+									<?php if ( ! empty( $step['logs'] ) ) : ?>
+										<ul class="mt-2 rounded-xl bg-[#F6F8F4] border border-[#E2E9DD] p-3 flex flex-col gap-2">
+											<?php foreach ( $step['logs'] as $hl ) : ?>
+												<li class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs">
+													<span class="font-semibold text-[#1E3A1F]"><?php echo esc_html( ( $hl['loc'] ? $hl['loc'] . ' — ' : '' ) . $hl['msg'] ); ?></span>
+													<?php if ( '' !== $hl['time'] ) : ?>
+														<span class="text-[#5A6B57] tabular-nums"><?php echo esc_html( $hl['time'] ); ?></span>
+													<?php endif; ?>
+												</li>
+											<?php endforeach; ?>
+										</ul>
+									<?php endif; ?>
+								</div>
 							</li>
 						<?php endforeach; ?>
 					</ol>
 				</div>
+				<script>
+				(function(){
+					document.querySelectorAll('[data-copy-awb]').forEach(function(btn){
+						btn.addEventListener('click', function(){
+							var val = btn.getAttribute('data-copy-awb') || '';
+							if (!val || !navigator.clipboard) return;
+							navigator.clipboard.writeText(val).then(function(){
+								var orig = btn.textContent;
+								btn.textContent = 'Copied ✓';
+								setTimeout(function(){ btn.textContent = orig; }, 1600);
+							});
+						});
+					});
+				})();
+				</script>
 
 				<div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
 					<div class="lg:col-span-7">

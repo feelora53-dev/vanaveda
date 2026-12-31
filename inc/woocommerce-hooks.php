@@ -329,9 +329,21 @@ function vanaveda_render_order_tracking_meta_box( $post_or_order ) {
 	}
 
 	wp_nonce_field( 'vanaveda_save_order_tracking', 'vv_order_tracking_nonce' );
-	$courier     = (string) $order->get_meta( '_vv_courier_name' );
-	$tracking    = (string) $order->get_meta( '_vv_tracking_number' );
-	$couriers    = array( 'Delhivery', 'Blue Dart', 'DTDC', 'Shiprocket', 'India Post', 'Xpressbees', 'Ecom Express' );
+	$courier      = (string) $order->get_meta( '_vv_courier_name' );
+	$tracking     = (string) $order->get_meta( '_vv_tracking_number' );
+	$exp_deliv    = (string) $order->get_meta( '_vv_expected_delivery' );
+	$cur_loc      = (string) $order->get_meta( '_vv_current_location' );
+	$ship_stage   = (string) $order->get_meta( '_vv_ship_stage' );
+	$track_logs   = (string) $order->get_meta( '_vv_tracking_logs' );
+	$couriers     = array( 'Delhivery', 'Blue Dart', 'DTDC', 'Shiprocket', 'India Post', 'Xpressbees', 'Ecom Express' );
+	$stages       = array(
+		'auto'             => __( 'Auto (from Status & AWB)', 'vanaveda' ),
+		'packed'           => __( 'Packed at Warehouse', 'vanaveda' ),
+		'shipped'          => __( 'Shipped / Dispatched', 'vanaveda' ),
+		'in_transit'       => __( 'In Transit (Hub Scan)', 'vanaveda' ),
+		'out_for_delivery' => __( 'Out for Delivery', 'vanaveda' ),
+		'delivered'        => __( 'Delivered', 'vanaveda' ),
+	);
 	?>
 	<p style="margin:0 0 8px;">
 		<label for="vv_courier_name" style="display:block;font-weight:600;margin-bottom:4px;"><?php esc_html_e( 'Courier Partner', 'vanaveda' ); ?></label>
@@ -342,16 +354,36 @@ function vanaveda_render_order_tracking_meta_box( $post_or_order ) {
 			<?php endforeach; ?>
 		</datalist>
 	</p>
-	<p style="margin:0 0 6px;">
+	<p style="margin:0 0 8px;">
 		<label for="vv_tracking_number" style="display:block;font-weight:600;margin-bottom:4px;"><?php esc_html_e( 'AWB / Tracking Number', 'vanaveda' ); ?></label>
 		<input type="text" id="vv_tracking_number" name="vv_tracking_number" value="<?php echo esc_attr( $tracking ); ?>" placeholder="<?php esc_attr_e( 'e.g. DL123456789IN', 'vanaveda' ); ?>" style="width:100%;">
 	</p>
-	<p class="description" style="margin:0;"><?php esc_html_e( 'Shown live on Track Order & customer My Account order view.', 'vanaveda' ); ?></p>
+	<p style="margin:0 0 8px;">
+		<label for="vv_ship_stage" style="display:block;font-weight:600;margin-bottom:4px;"><?php esc_html_e( 'Shipment Stage', 'vanaveda' ); ?></label>
+		<select id="vv_ship_stage" name="vv_ship_stage" style="width:100%;">
+			<?php foreach ( $stages as $sk => $sl ) : ?>
+				<option value="<?php echo esc_attr( $sk ); ?>" <?php selected( $ship_stage ?: 'auto', $sk ); ?>><?php echo esc_html( $sl ); ?></option>
+			<?php endforeach; ?>
+		</select>
+	</p>
+	<p style="margin:0 0 8px;">
+		<label for="vv_current_location" style="display:block;font-weight:600;margin-bottom:4px;"><?php esc_html_e( 'Current Location / Hub', 'vanaveda' ); ?></label>
+		<input type="text" id="vv_current_location" name="vv_current_location" value="<?php echo esc_attr( $cur_loc ); ?>" placeholder="<?php esc_attr_e( 'e.g. Jaipur Sorting Hub, RJ', 'vanaveda' ); ?>" style="width:100%;">
+	</p>
+	<p style="margin:0 0 8px;">
+		<label for="vv_expected_delivery" style="display:block;font-weight:600;margin-bottom:4px;"><?php esc_html_e( 'Expected Delivery Date', 'vanaveda' ); ?></label>
+		<input type="date" id="vv_expected_delivery" name="vv_expected_delivery" value="<?php echo esc_attr( $exp_deliv ); ?>" style="width:100%;">
+	</p>
+	<p style="margin:0 0 6px;">
+		<label for="vv_tracking_logs" style="display:block;font-weight:600;margin-bottom:4px;"><?php esc_html_e( 'Tracking Timeline Log (1 per line)', 'vanaveda' ); ?></label>
+		<textarea id="vv_tracking_logs" name="vv_tracking_logs" rows="3" placeholder="<?php esc_attr_e( '31 Dec, 02:55 PM | Jaipur Hub | Reached Jaipur sorting facility', 'vanaveda' ); ?>" style="width:100%;font-size:12px;"><?php echo esc_textarea( $track_logs ); ?></textarea>
+	</p>
+	<p class="description" style="margin:0;"><?php esc_html_e( 'Updating Current Location auto-adds a timestamped entry to the customer timeline.', 'vanaveda' ); ?></p>
 	<?php
 }
 
 /**
- * Save Courier Partner & AWB Tracking Number on WooCommerce Order update.
+ * Save Courier Partner, AWB, Stage, Location, Expected Date & Timeline on Order update.
  */
 add_action( 'woocommerce_process_shop_order_meta', 'vanaveda_save_order_tracking_meta_box', 20 );
 function vanaveda_save_order_tracking_meta_box( $order_id ) {
@@ -366,12 +398,31 @@ function vanaveda_save_order_tracking_meta_box( $order_id ) {
 		return;
 	}
 
-	$courier      = isset( $_POST['vv_courier_name'] ) ? sanitize_text_field( wp_unslash( $_POST['vv_courier_name'] ) ) : '';
-	$tracking     = isset( $_POST['vv_tracking_number'] ) ? sanitize_text_field( wp_unslash( $_POST['vv_tracking_number'] ) ) : '';
-	$prev_awb     = (string) $order->get_meta( '_vv_tracking_number' );
+	$courier    = isset( $_POST['vv_courier_name'] ) ? sanitize_text_field( wp_unslash( $_POST['vv_courier_name'] ) ) : '';
+	$tracking   = isset( $_POST['vv_tracking_number'] ) ? sanitize_text_field( wp_unslash( $_POST['vv_tracking_number'] ) ) : '';
+	$ship_stage = isset( $_POST['vv_ship_stage'] ) ? sanitize_key( wp_unslash( $_POST['vv_ship_stage'] ) ) : 'auto';
+	$cur_loc    = isset( $_POST['vv_current_location'] ) ? sanitize_text_field( wp_unslash( $_POST['vv_current_location'] ) ) : '';
+	$exp_deliv  = isset( $_POST['vv_expected_delivery'] ) ? sanitize_text_field( wp_unslash( $_POST['vv_expected_delivery'] ) ) : '';
+	$track_logs = isset( $_POST['vv_tracking_logs'] ) ? sanitize_textarea_field( wp_unslash( $_POST['vv_tracking_logs'] ) ) : '';
+
+	$prev_awb   = (string) $order->get_meta( '_vv_tracking_number' );
+	$prev_loc   = (string) $order->get_meta( '_vv_current_location' );
+	$prev_logs  = (string) $order->get_meta( '_vv_tracking_logs' );
+
+	// Auto-append a timestamped hub scan if Current Location changed and admin didn't manually edit logs.
+	if ( '' !== $cur_loc && $cur_loc !== $prev_loc && trim( $track_logs ) === trim( $prev_logs ) ) {
+		$stamp     = wp_date( 'd M, h:i A' );
+		$new_entry = sprintf( '%s | %s | %s', $stamp, $cur_loc, __( 'Shipment arrived at hub', 'vanaveda' ) );
+		$track_logs = '' !== trim( $track_logs ) ? ( $new_entry . "\n" . trim( $track_logs ) ) : $new_entry;
+	}
 
 	$order->update_meta_data( '_vv_courier_name', $courier );
 	$order->update_meta_data( '_vv_tracking_number', $tracking );
+	$order->update_meta_data( '_vv_ship_stage', $ship_stage );
+	$order->update_meta_data( '_vv_current_location', $cur_loc );
+	$order->update_meta_data( '_vv_expected_delivery', $exp_deliv );
+	$order->update_meta_data( '_vv_tracking_logs', $track_logs );
+
 	if ( '' !== $tracking && $tracking !== $prev_awb ) {
 		$order->add_order_note(
 			sprintf(
