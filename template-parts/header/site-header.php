@@ -199,9 +199,6 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 			<div class="relative group/acct">
 				<a href="<?php echo esc_url( $account_url ); ?>" <?php echo $acct_logged_in ? '' : 'data-auth-open="login"'; ?> title="<?php echo $acct_logged_in ? esc_attr__( 'My Account', 'vanaveda' ) : esc_attr__( 'Login / Register', 'vanaveda' ); ?>" aria-label="<?php echo $acct_logged_in ? esc_attr__( 'My Account', 'vanaveda' ) : esc_attr__( 'Login / Register', 'vanaveda' ); ?>" class="relative w-10 h-10 rounded-full flex items-center justify-center text-on-surface hover:text-primary transition-colors duration-state-change">
 					<?php echo vanaveda_icon( 'person', 'text-[24px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-					<?php if ( $acct_logged_in ) : ?>
-						<span aria-hidden="true" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-primary ring-2 ring-white"></span>
-					<?php endif; ?>
 				</a>
 				<div class="hidden group-hover/acct:block group-focus-within/acct:block absolute right-0 top-full pt-2 w-60 z-50">
 					<div class="rounded-2xl bg-white border border-outline-variant shadow-lg p-3 flex flex-col gap-1">
@@ -341,9 +338,6 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 
 			<a href="<?php echo esc_url( $account_url ); ?>" <?php echo $acct_logged_in ? '' : 'data-auth-open="login"'; ?> title="<?php echo $acct_logged_in ? esc_attr__( 'My Account', 'vanaveda' ) : esc_attr__( 'Login / Register', 'vanaveda' ); ?>" aria-label="<?php echo $acct_logged_in ? esc_attr__( 'My Account', 'vanaveda' ) : esc_attr__( 'Login / Register', 'vanaveda' ); ?>" class="relative w-9 h-9 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors" style="width:34px;height:34px;">
 				<?php echo vanaveda_icon( 'person', 'text-[21px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-				<?php if ( $acct_logged_in ) : ?>
-					<span aria-hidden="true" class="absolute top-1 right-1 w-2 h-2 rounded-full bg-primary ring-2 ring-white"></span>
-				<?php endif; ?>
 			</a>
 
 			<a href="<?php echo esc_url( $cart_url ); ?>" data-cart-open aria-haspopup="dialog" aria-controls="vv-cart-drawer" aria-label="<?php echo esc_attr( sprintf( __( 'Shopping cart (%d items)', 'vanaveda' ), $cart_count ) ); ?>" class="relative w-9 h-9 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors" style="width:34px;height:34px;">
