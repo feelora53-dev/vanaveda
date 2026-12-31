@@ -21,7 +21,7 @@ $email_val     = $is_synth_mail ? '' : $user->user_email;
 		<div class="flex flex-wrap items-center justify-between gap-4 border-b border-outline-variant pb-4">
 			<div>
 				<h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface"><?php esc_html_e( 'My Profile', 'vanaveda' ); ?></h1>
-				<p class="font-body text-body-md text-on-surface-variant"><?php esc_html_e( 'Manage your personal contact information and account password.', 'vanaveda' ); ?></p>
+				<p class="font-body text-body-md text-on-surface-variant"><?php esc_html_e( 'Manage your personal contact information and OTP-verified account.', 'vanaveda' ); ?></p>
 			</div>
 			<button id="vv-edit-profile-btn" type="button" class="vv-min-btn vv-min-btn-outline inline-flex items-center gap-1.5">
 				<?php echo vanaveda_icon( 'edit', 'text-[18px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
@@ -52,24 +52,6 @@ $email_val     = $is_synth_mail ? '' : $user->user_email;
 					<input type="tel" id="vv_account_phone" value="<?php echo esc_attr( $phone ); ?>" readonly class="vv-min-input w-full bg-surface-container/60 text-on-surface-variant tabular-nums">
 				</div>
 			</div>
-
-			<fieldset class="border-t border-outline-variant pt-5 flex flex-col gap-4">
-				<legend class="font-title text-title-md text-on-surface mb-2"><?php esc_html_e( 'Password Change (Optional)', 'vanaveda' ); ?></legend>
-				<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-					<div class="flex flex-col gap-1.5">
-						<label for="password_current" class="font-label text-label-sm text-on-surface-variant"><?php esc_html_e( 'Current Password', 'vanaveda' ); ?></label>
-						<input type="password" name="password_current" id="password_current" autocomplete="off" class="vv-min-input w-full">
-					</div>
-					<div class="flex flex-col gap-1.5">
-						<label for="password_1" class="font-label text-label-sm text-on-surface-variant"><?php esc_html_e( 'New Password', 'vanaveda' ); ?></label>
-						<input type="password" name="password_1" id="password_1" autocomplete="off" class="vv-min-input w-full">
-					</div>
-					<div class="flex flex-col gap-1.5">
-						<label for="password_2" class="font-label text-label-sm text-on-surface-variant"><?php esc_html_e( 'Confirm New Password', 'vanaveda' ); ?></label>
-						<input type="password" name="password_2" id="password_2" autocomplete="off" class="vv-min-input w-full">
-					</div>
-				</div>
-			</fieldset>
 
 			<?php wp_nonce_field( 'save_account_details', 'save-account-details-nonce' ); ?>
 			<input type="hidden" name="action" value="save_account_details">
