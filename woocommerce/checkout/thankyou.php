@@ -137,7 +137,7 @@ defined( 'ABSPATH' ) || exit;
 				<section class="bg-white border border-[#E6ECE3] rounded-xl p-5 flex flex-col gap-4">
 					<div class="flex items-center justify-between gap-3 pb-3 border-b border-[#EEF2EC]">
 						<div class="inline-flex items-center gap-2 text-[#1E3A1F] font-semibold text-[15px]">
-							<?php echo vanaveda_icon( 'shopping_cart', 'text-[19px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+							<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" class="shrink-0" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
 							<span><?php esc_html_e( 'Order summary', 'vanaveda' ); ?></span>
 						</div>
 						<span class="font-title text-[19px] font-bold text-[#111827] tabular-nums"><?php echo wp_kses_post( $order->get_formatted_order_total() ); ?></span>
