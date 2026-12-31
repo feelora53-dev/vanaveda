@@ -461,7 +461,7 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 		var STOP_WORDS = { 'for':1,'in':1,'the':1,'a':1,'an':1,'of':1,'with':1,'and':1,'ke':1,'ka':1,'ki':1,'me':1,'mein':1,'liye':1,'wala':1,'wali':1,'best':1,'good':1,'cheap':1,'sasta':1,'price':1,'rs':1,'inr':1,'rupees':1,'products':1,'product':1,'item':1,'items':1,'medicine':1,'ayurvedic':1,'only':1 };
 		function parseQueryIntent(raw) {
 			var q = (raw || '').toLowerCase();
-			var minP = null, maxP = null;
+			var minP = null, maxP = null, bestsellerIntent = false;
 			var m = q.match(/\b(?:between\s+)?(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\s*(?:to|-|and)\s*(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\b/);
 			if (m) { minP = parseFloat(m[1]); maxP = parseFloat(m[2]); q = q.replace(m[0], ' '); }
 			m = q.match(/\b(?:under|below|less\s+than|upto|up\s+to|within|max)\s*(?:rs\.?|inr|₹)?\s*(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\b/);
@@ -476,9 +476,11 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 				m = q.match(/\b(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\s*(?:se\s+(?:zyada|jyada|upar)|above|plus)\b/);
 				if (m) { minP = parseFloat(m[1]); q = q.replace(m[0], ' '); }
 			}
+			var bm = q.match(/\b(?:best\s*sellers?|bestsellers?|top\s*selling|most\s*selling|popular|trending|famous|sabse\s*(?:zyada|jyada)\s*bikne)\b/);
+			if (bm) { bestsellerIntent = true; q = q.replace(bm[0], ' '); }
 			var cleaned = normText(q);
 			var tokens = cleaned ? cleaned.split(' ').filter(function (tk) { return tk && !STOP_WORDS[tk]; }) : [];
-			return { raw: normText(raw), tokens: tokens, minP: minP, maxP: maxP };
+			return { raw: normText(raw), tokens: tokens, minP: minP, maxP: maxP, bestsellerIntent: bestsellerIntent };
 		}
 		function filterSearchResults() {
 			if (!searchInput || !searchItems.length) return;

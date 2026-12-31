@@ -540,12 +540,19 @@ function vanaveda_fuzzy_product_search_query( $query ) {
 		$q_lower   = str_replace( $pm[0], ' ', $q_lower );
 	}
 
+	// Parse bestseller / popularity intents: "best seller", "bestseller", "popular", "trending", "top selling".
+	$bestseller_intent = false;
+	if ( preg_match( '/\b(?:best\s*sellers?|bestsellers?|top\s*selling|most\s*selling|popular|trending|famous|sabse\s*(?:zyada|jyada)\s*bikne)\b/', $q_lower, $bm ) ) {
+		$bestseller_intent = true;
+		$q_lower           = str_replace( $bm[0], ' ', $q_lower );
+	}
+
 	$norm_q = trim( (string) preg_replace( '/\s+/', ' ', preg_replace( '/[^a-z0-9\s]/', ' ', $q_lower ) ) );
 	$stop_words = array( 'for', 'in', 'the', 'a', 'an', 'of', 'with', 'and', 'ke', 'ka', 'ki', 'me', 'mein', 'liye', 'wala', 'wali', 'best', 'good', 'cheap', 'sasta', 'price', 'rs', 'inr', 'rupees', 'products', 'product', 'item', 'items', 'medicine', 'ayurvedic', 'only' );
 	$raw_tokens = '' !== $norm_q ? explode( ' ', $norm_q ) : array();
 	$tokens     = array_values( array_diff( $raw_tokens, $stop_words ) );
 
-	if ( empty( $tokens ) && null === $min_price && null === $max_price ) {
+	if ( empty( $tokens ) && null === $min_price && null === $max_price && ! $bestseller_intent ) {
 		return;
 	}
 
@@ -581,7 +588,12 @@ function vanaveda_fuzzy_product_search_query( $query ) {
 			continue;
 		}
 		if ( empty( $tokens ) ) {
-			$matched[ $pid ] = 100;
+			$b_score = 100;
+			if ( $bestseller_intent ) {
+				$b_score += ! empty( $item['featured'] ) ? 50 : 0;
+				$b_score += min( 40, (int) ( $item['sales'] ?? 0 ) );
+			}
+			$matched[ $pid ] = $b_score;
 			continue;
 		}
 		$haystack = strtolower(
@@ -639,6 +651,10 @@ function vanaveda_fuzzy_product_search_query( $query ) {
 			$score += $tk_score;
 		}
 		if ( $ok ) {
+			if ( $bestseller_intent ) {
+				$score += ! empty( $item['featured'] ) ? 50 : 0;
+				$score += min( 40, (int) ( $item['sales'] ?? 0 ) );
+			}
 			$matched[ $pid ] = $score;
 		}
 	}
