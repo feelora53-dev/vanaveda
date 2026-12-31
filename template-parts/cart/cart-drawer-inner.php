@@ -23,7 +23,7 @@ foreach ( $items as $item ) {
 		continue;
 	}
 	$qty        = (int) ( $item['quantity'] ?? 0 );
-	$line_total = (float) ( $item['line_total'] ?? 0 );
+	$line_total = (float) ( $item['line_subtotal'] ?? $item['line_total'] ?? 0 );
 	$unit_price = $qty > 0 ? ( $line_total / $qty ) : (float) $product->get_price();
 	$regular    = (float) $product->get_regular_price();
 	$items_total += $line_total;
