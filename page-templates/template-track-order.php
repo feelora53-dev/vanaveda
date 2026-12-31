@@ -267,49 +267,152 @@ get_header();
 						</div>
 					</div>
 
-					<!-- Meesho-Style Vertical Connected Stepper Timeline -->
+					<!-- Meesho-Style 3-Column Connected Timeline (Namo Ayurveda Forest-Green Palette) -->
+					<?php
+					$short_placed_date = $date_created ? $date_created->date_i18n( 'd M' ) : '';
+					$short_placed_time = $date_created ? $date_created->date_i18n( 'g:i A' ) : '';
+					$short_exp_date    = $exp_ts ? wp_date( 'd M', $exp_ts ) : '';
+
+					// Build flat chronological rows matching real eCommerce hub updates.
+					$rows = array(
+						array(
+							'date'  => $short_placed_date,
+							'pill'  => __( 'Order Placed', 'vanaveda' ),
+							'time'  => $short_placed_time,
+							'title' => sprintf( __( 'Order #%s has been placed.', 'vanaveda' ), $order->get_order_number() ),
+							'done'  => true,
+							'truck' => ( $stage_idx <= 2 ),
+						),
+					);
+					if ( $stage_idx >= 2 ) {
+						$rows[] = array(
+							'date'  => $short_placed_date,
+							'pill'  => '',
+							'time'  => '',
+							'title' => __( 'Packed & ready at Hanumangarh Warehouse, Rajasthan.', 'vanaveda' ),
+							'done'  => true,
+							'truck' => false,
+						);
+					}
+					$rows[] = array(
+						'date'  => $stage_idx >= 3 ? ( ! empty( $hub_logs ) ? ( explode( ',', $hub_logs[ count( $hub_logs ) - 1 ]['time'] )[0] ?? $short_placed_date ) : $short_placed_date ) : '',
+						'pill'  => __( 'Shipped', 'vanaveda' ),
+						'time'  => '',
+						'title' => $has_awb
+							? sprintf( __( 'Your item has been shipped via %1$s (%2$s).', 'vanaveda' ), $courier ?: __( 'Courier', 'vanaveda' ), $awb )
+							: __( 'Awaiting courier pickup from warehouse.', 'vanaveda' ),
+						'done'  => ( $stage_idx >= 3 ),
+						'truck' => ( 3 === $stage_idx ),
+					);
+
+					// Chronological hub scans (oldest -> newest so active hub is right above Out for Delivery).
+					if ( ! empty( $hub_logs ) ) {
+						$ordered_logs = array_reverse( $hub_logs );
+						$last_log_idx = count( $ordered_logs ) - 1;
+						foreach ( $ordered_logs as $l_idx => $hl ) {
+							$t_parts = array_map( 'trim', explode( ',', (string) $hl['time'] ) );
+							$rows[]  = array(
+								'date'  => $t_parts[0] ?? '',
+								'pill'  => '',
+								'time'  => $t_parts[1] ?? '',
+								'title' => $hl['loc'] ? sprintf( __( 'Reached at %s', 'vanaveda' ), $hl['loc'] ) : $hl['msg'],
+								'done'  => true,
+								'truck' => ( 4 === $stage_idx && $l_idx === $last_log_idx ),
+							);
+						}
+					} elseif ( '' !== $cur_loc ) {
+						$rows[] = array(
+							'date'  => wp_date( 'd M' ),
+							'pill'  => '',
+							'time'  => '',
+							'title' => sprintf( __( 'Reached at %s', 'vanaveda' ), $cur_loc ),
+							'done'  => ( $stage_idx >= 4 ),
+							'truck' => ( 4 === $stage_idx ),
+						);
+					}
+
+					$rows[] = array(
+						'date'  => $short_exp_date,
+						'pill'  => '',
+						'time'  => '',
+						'title' => $dest_city ? sprintf( __( 'Out for Delivery (%s)', 'vanaveda' ), $dest_city ) : __( 'Out for Delivery', 'vanaveda' ),
+						'done'  => ( $stage_idx >= 5 ),
+						'truck' => ( 5 === $stage_idx ),
+					);
+					$rows[] = array(
+						'date'  => $short_exp_date,
+						'pill'  => $stage_idx >= 6 ? __( 'Delivered', 'vanaveda' ) : '',
+						'time'  => '',
+						'title' => $stage_idx >= 6 ? __( 'Delivered', 'vanaveda' ) : ( $short_exp_date ? sprintf( __( 'Expected Delivery (%s)', 'vanaveda' ), $short_exp_date ) : __( 'Delivered', 'vanaveda' ) ),
+						'done'  => ( $stage_idx >= 6 ),
+						'truck' => false,
+					);
+					?>
+
 					<ol class="flex flex-col">
 						<?php
-						$total_steps = count( $timeline );
-						foreach ( $timeline as $s_idx => $step ) :
-							$is_last = ( $s_idx === $total_steps - 1 );
-							$done    = ! empty( $step['done'] );
-							$curr    = ! empty( $step['curr'] );
+						$total_rows = count( $rows );
+						foreach ( $rows as $r_idx => $row ) :
+							$is_last = ( $r_idx === $total_rows - 1 );
+							$done    = ! empty( $row['done'] );
+							$truck   = ! empty( $row['truck'] );
 							?>
-							<li class="relative flex gap-4 <?php echo $is_last ? '' : 'pb-6'; ?>">
-								<?php if ( ! $is_last ) : ?>
-									<span aria-hidden="true" class="absolute left-[11px] top-6 bottom-0 w-0.5 <?php echo $done ? 'bg-[#2D5A27]' : 'bg-[#DCE3D7]'; ?>"></span>
-								<?php endif; ?>
-								<span class="relative z-10 mt-0.5 w-6 h-6 rounded-full flex items-center justify-center shrink-0 <?php echo $done ? 'bg-[#2D5A27] text-white' : ( $curr ? 'bg-[#EEF5EA] border-2 border-[#2D5A27] text-[#2D5A27]' : 'bg-white border-2 border-[#CBD5C5] text-[#8B9787]' ); ?>">
-									<?php if ( $done ) : ?>
-										<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-									<?php else : ?>
-										<span class="w-2 h-2 rounded-full <?php echo $curr ? 'bg-[#2D5A27]' : 'bg-[#CBD5C5]'; ?>"></span>
-									<?php endif; ?>
+							<li class="relative flex items-start gap-3 sm:gap-4 <?php echo $is_last ? '' : 'pb-5'; ?>">
+								<!-- Left Date Column -->
+								<span class="w-12 sm:w-14 shrink-0 pt-0.5 text-right font-body text-xs sm:text-[13px] font-medium <?php echo $done ? 'text-on-surface' : 'text-on-surface-variant'; ?> tabular-nums">
+									<?php echo esc_html( $row['date'] ); ?>
 								</span>
-								<div class="flex flex-col gap-1 min-w-0 flex-1">
-									<p class="font-title text-title-sm <?php echo ( $done || $curr ) ? 'text-on-surface font-semibold' : 'text-on-surface-variant'; ?>">
-										<?php echo esc_html( $step['title'] ); ?>
+
+								<!-- Center Line & Icon -->
+								<div class="relative flex flex-col items-center shrink-0">
+									<?php if ( ! $is_last ) : ?>
+										<span aria-hidden="true" class="absolute top-6 bottom-[-20px] w-0.5 <?php echo $done ? 'bg-[#2D5A27]' : 'bg-[#DCE3D7]'; ?>"></span>
+									<?php endif; ?>
+									<?php if ( $truck ) : ?>
+										<span class="relative z-10 w-6 h-6 rounded-full bg-[#EEF5EA] border border-[#2D5A27] text-[#2D5A27] flex items-center justify-center">
+											<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>
+										</span>
+									<?php elseif ( $done ) : ?>
+										<span class="relative z-10 w-6 h-6 rounded-full bg-[#2D5A27] text-white flex items-center justify-center">
+											<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+										</span>
+									<?php else : ?>
+										<span class="relative z-10 w-6 h-6 rounded-full bg-[#E5EBE1] text-[#8B9787] flex items-center justify-center">
+											<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+										</span>
+									<?php endif; ?>
+								</div>
+
+								<!-- Right Status Pill, Time & Location Detail -->
+								<div class="flex flex-col gap-1 min-w-0 flex-1 pt-0.5">
+									<?php if ( '' !== $row['pill'] ) : ?>
+										<span class="w-fit px-2.5 py-0.5 rounded-full bg-[#EEF5EA] text-[#1E3A1F] font-label text-xs font-semibold">
+											<?php echo esc_html( $row['pill'] ); ?>
+										</span>
+									<?php endif; ?>
+									<p class="font-body text-sm <?php echo ( $done || $truck ) ? 'text-on-surface font-medium' : 'text-on-surface-variant'; ?>">
+										<?php echo esc_html( $row['title'] ); ?>
 									</p>
-									<p class="font-body text-body-sm text-on-surface-variant">
-										<?php echo esc_html( $step['sub'] ); ?>
-									</p>
-									<?php if ( ! empty( $step['logs'] ) ) : ?>
-										<ul class="mt-2 rounded-xl bg-[#F6F8F4] border border-[#E2E9DD] p-3 flex flex-col gap-2">
-											<?php foreach ( $step['logs'] as $hl ) : ?>
-												<li class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs">
-													<span class="font-semibold text-[#1E3A1F]"><?php echo esc_html( ( $hl['loc'] ? $hl['loc'] . ' — ' : '' ) . $hl['msg'] ); ?></span>
-													<?php if ( '' !== $hl['time'] ) : ?>
-														<span class="text-[#5A6B57] tabular-nums"><?php echo esc_html( $hl['time'] ); ?></span>
-													<?php endif; ?>
-												</li>
-											<?php endforeach; ?>
-										</ul>
+									<?php if ( '' !== $row['time'] ) : ?>
+										<span class="font-body text-xs text-on-surface-variant tabular-nums"><?php echo esc_html( $row['time'] ); ?></span>
 									<?php endif; ?>
 								</div>
 							</li>
 						<?php endforeach; ?>
 					</ol>
+
+					<!-- Bottom Action Buttons (Open Tracking Link + Go Back) -->
+					<div class="pt-4 border-t border-outline-variant flex flex-col sm:flex-row gap-3">
+						<?php if ( $courier_url ) : ?>
+							<a href="<?php echo esc_url( $courier_url ); ?>" target="_blank" rel="noopener noreferrer" class="vv-min-btn vv-min-btn-outline flex-1 justify-center">
+								<?php echo vanaveda_icon( 'open_in_new', 'text-[17px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+								<span><?php esc_html_e( 'Open Tracking Link', 'vanaveda' ); ?></span>
+							</a>
+						<?php endif; ?>
+						<button type="button" onclick="if(window.history.length>1){window.history.back();}else{window.location.href='<?php echo esc_url( vanaveda_account_url( 'orders' ) ); ?>';}" class="vv-min-btn vv-min-btn-primary flex-1 justify-center">
+							<span><?php esc_html_e( 'Go Back', 'vanaveda' ); ?></span>
+						</button>
+					</div>
 				</div>
 				<script>
 				(function(){

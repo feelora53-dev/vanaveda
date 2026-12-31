@@ -378,7 +378,19 @@ function vanaveda_render_order_tracking_meta_box( $post_or_order ) {
 		<label for="vv_tracking_logs" style="display:block;font-weight:600;margin-bottom:4px;"><?php esc_html_e( 'Tracking Timeline Log (1 per line)', 'vanaveda' ); ?></label>
 		<textarea id="vv_tracking_logs" name="vv_tracking_logs" rows="3" placeholder="<?php esc_attr_e( '31 Dec, 02:55 PM | Jaipur Hub | Reached Jaipur sorting facility', 'vanaveda' ); ?>" style="width:100%;font-size:12px;"><?php echo esc_textarea( $track_logs ); ?></textarea>
 	</p>
-	<p class="description" style="margin:0;"><?php esc_html_e( 'Updating Current Location auto-adds a timestamped entry to the customer timeline.', 'vanaveda' ); ?></p>
+	<p class="description" style="margin:0 0 8px;"><?php esc_html_e( 'Updating Current Location auto-adds a timestamped entry to the customer timeline.', 'vanaveda' ); ?></p>
+	<?php
+	$wh_token = get_option( 'vanaveda_courier_webhook_token', '' );
+	if ( '' === (string) $wh_token ) {
+		$wh_token = wp_generate_password( 24, false, false );
+		update_option( 'vanaveda_courier_webhook_token', $wh_token, false );
+	}
+	?>
+	<details style="margin-top:6px;font-size:11.5px;color:#475569;">
+		<summary style="cursor:pointer;font-weight:600;"><?php esc_html_e( 'Shiprocket / Delhivery Auto-Webhook Setup', 'vanaveda' ); ?></summary>
+		<p style="margin:6px 0 4px;"><strong>URL:</strong><br><code style="word-break:break-all;"><?php echo esc_html( rest_url( 'vanaveda/v1/courier-webhook' ) ); ?></code></p>
+		<p style="margin:4px 0 0;"><strong>Token (X-Api-Key):</strong><br><code><?php echo esc_html( $wh_token ); ?></code></p>
+	</details>
 	<?php
 }
 
@@ -902,5 +914,96 @@ function vanaveda_assign_order_number_on_create( $order_id, $order = null ) {
 		$order->update_meta_data( '_vv_order_number', vanaveda_compute_order_number( $order_id ) );
 		$order->save_meta_data();
 	}
+}
+
+/**
+ * Pre-built Shiprocket / Delhivery Webhook endpoint for automatic live hub tracking updates.
+ * Endpoint: POST /wp-json/vanaveda/v1/courier-webhook (Header: X-Api-Key: <token>).
+ */
+add_action( 'rest_api_init', 'vanaveda_register_courier_webhook_route' );
+function vanaveda_register_courier_webhook_route() {
+	register_rest_route(
+		'vanaveda/v1',
+		'/courier-webhook',
+		array(
+			'methods'             => 'POST',
+			'callback'            => 'vanaveda_handle_courier_webhook',
+			'permission_callback' => '__return_true',
+		)
+	);
+}
+
+function vanaveda_handle_courier_webhook( WP_REST_Request $request ) {
+	$expected = (string) get_option( 'vanaveda_courier_webhook_token', '' );
+	$provided = (string) ( $request->get_header( 'x-api-key' ) ?: $request->get_header( 'x-webhook-token' ) ?: $request->get_param( 'token' ) );
+	if ( '' === $expected || '' === $provided || ! hash_equals( $expected, $provided ) ) {
+		return new WP_REST_Response( array( 'ok' => false, 'message' => 'Unauthorized webhook token' ), 401 );
+	}
+	if ( ! function_exists( 'wc_get_order' ) ) {
+		return new WP_REST_Response( array( 'ok' => false, 'message' => 'WooCommerce inactive' ), 500 );
+	}
+
+	$data     = (array) $request->get_json_params();
+	$awb      = sanitize_text_field( (string) ( $data['awb'] ?? $data['tracking_number'] ?? '' ) );
+	$order_id = sanitize_text_field( (string) ( $data['order_id'] ?? '' ) );
+	$status_s = strtolower( sanitize_text_field( (string) ( $data['current_status'] ?? $data['status'] ?? '' ) ) );
+	$location = sanitize_text_field( (string) ( $data['location'] ?? $data['current_location'] ?? '' ) );
+	$etd      = sanitize_text_field( (string) ( $data['etd'] ?? $data['expected_delivery'] ?? '' ) );
+	$courier  = sanitize_text_field( (string) ( $data['courier_name'] ?? $data['courier'] ?? '' ) );
+
+	$order = false;
+	if ( '' !== $awb && function_exists( 'wc_get_orders' ) ) {
+		$found = wc_get_orders( array( 'meta_key' => '_vv_tracking_number', 'meta_value' => $awb, 'limit' => 1 ) );
+		$order = ! empty( $found ) ? $found[0] : false;
+	}
+	if ( ! $order && '' !== $order_id ) {
+		$order = wc_get_order( absint( $order_id ) );
+		if ( ! $order && function_exists( 'wc_get_orders' ) ) {
+			$found = wc_get_orders( array( 'meta_key' => '_vv_order_number', 'meta_value' => ltrim( $order_id, '#' ), 'limit' => 1 ) );
+			$order = ! empty( $found ) ? $found[0] : false;
+		}
+	}
+	if ( ! $order ) {
+		return new WP_REST_Response( array( 'ok' => false, 'message' => 'Order not found' ), 404 );
+	}
+
+	if ( '' !== $courier ) {
+		$order->update_meta_data( '_vv_courier_name', $courier );
+	}
+	if ( '' !== $awb ) {
+		$order->update_meta_data( '_vv_tracking_number', $awb );
+	}
+	if ( '' !== $etd && false !== strtotime( $etd ) ) {
+		$order->update_meta_data( '_vv_expected_delivery', gmdate( 'Y-m-d', strtotime( $etd ) ) );
+	}
+	if ( '' !== $location ) {
+		$order->update_meta_data( '_vv_current_location', $location );
+	}
+
+	$stage = '';
+	if ( false !== strpos( $status_s, 'deliver' ) && false === strpos( $status_s, 'out for' ) ) {
+		$stage = 'delivered';
+	} elseif ( false !== strpos( $status_s, 'out for' ) ) {
+		$stage = 'out_for_delivery';
+	} elseif ( false !== strpos( $status_s, 'transit' ) || false !== strpos( $status_s, 'reach' ) || '' !== $location ) {
+		$stage = 'in_transit';
+	} elseif ( false !== strpos( $status_s, 'ship' ) || false !== strpos( $status_s, 'pickup' ) ) {
+		$stage = 'shipped';
+	}
+	if ( '' !== $stage ) {
+		$order->update_meta_data( '_vv_ship_stage', $stage );
+	}
+
+	$stamp     = wp_date( 'd M, h:i A' );
+	$log_entry = sprintf( '%s | %s | %s', $stamp, $location ?: __( 'Transit Hub', 'vanaveda' ), $status_s ? ucwords( $status_s ) : __( 'Shipment update', 'vanaveda' ) );
+	$prev_logs = trim( (string) $order->get_meta( '_vv_tracking_logs' ) );
+	$order->update_meta_data( '_vv_tracking_logs', '' !== $prev_logs ? ( $log_entry . "\n" . $prev_logs ) : $log_entry );
+
+	if ( 'delivered' === $stage && 'completed' !== $order->get_status() ) {
+		$order->update_status( 'completed', __( 'Marked delivered via courier webhook.', 'vanaveda' ) );
+	}
+	$order->save();
+
+	return new WP_REST_Response( array( 'ok' => true, 'order_id' => $order->get_id(), 'stage' => $stage ), 200 );
 }
 
