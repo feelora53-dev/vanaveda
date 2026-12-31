@@ -105,6 +105,25 @@ function vanaveda_render_product_data_panel() {
 			);
 			?>
 		</div>
+		<div class="options_group">
+			<?php
+			woocommerce_wp_text_input(
+				array(
+					'id'          => '_vv_seo_title',
+					'label'       => __( 'SEO Meta Title', 'vanaveda' ),
+					'placeholder' => __( 'e.g. Zero Pain Oil – Ayurvedic Joint & Knee Pain Relief Oil | Namo Ayurveda', 'vanaveda' ),
+					'description' => __( 'Optional custom title for Google Search (50–60 chars recommended).', 'vanaveda' ),
+				)
+			);
+			woocommerce_wp_textarea_input(
+				array(
+					'id'          => '_vv_seo_desc',
+					'label'       => __( 'SEO Meta Description', 'vanaveda' ),
+					'placeholder' => __( 'Concise 140–155 character summary with key benefits and ingredients for Google.', 'vanaveda' ),
+				)
+			);
+			?>
+		</div>
 	</div>
 	<?php
 }
@@ -122,13 +141,14 @@ function vanaveda_save_product_meta( $post_id ) {
 		'_vv_batch_expiry',
 		'_vv_licence_info',
 		'_vv_return_note',
+		'_vv_seo_title',
 	);
 	foreach ( $text_keys as $key ) {
 		if ( isset( $_POST[ $key ] ) ) {
 			update_post_meta( $post_id, $key, sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) );
 		}
 	}
-	$textarea_keys = array( '_vv_highlights', '_vv_ingredients', '_vv_how_to_use', '_vv_precautions' );
+	$textarea_keys = array( '_vv_highlights', '_vv_ingredients', '_vv_how_to_use', '_vv_precautions', '_vv_seo_desc' );
 	foreach ( $textarea_keys as $key ) {
 		if ( isset( $_POST[ $key ] ) ) {
 			update_post_meta( $post_id, $key, sanitize_textarea_field( wp_unslash( $_POST[ $key ] ) ) );
