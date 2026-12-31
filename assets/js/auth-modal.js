@@ -204,7 +204,9 @@
         if (res && res.success) {
           stopWebOtp();
           showMsg((res.data && res.data.message) || 'OTP verified! Signing you in...', false);
-          window.location.href = (res.data && res.data.redirect) || window.location.href;
+          var target = (res.data && res.data.redirect) || window.location.href;
+          var sep = target.indexOf('?') === -1 ? '?' : '&';
+          window.location.replace(target + sep + 'vv_auth=1');
         } else {
           isVerifying = false;
           if (verifyingBadge) verifyingBadge.hidden = true;

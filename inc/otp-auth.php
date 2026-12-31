@@ -639,6 +639,7 @@ function vanaveda_ajax_verify_otp() {
 							}
 						}
 						if ( $new_uid > 0 ) {
+							wp_update_user( array( 'ID' => $new_uid, 'display_name' => '+91 ' . $clean_id ) );
 							update_user_meta( $new_uid, 'billing_phone', $clean_id );
 							$user = get_user_by( 'id', $new_uid );
 						}

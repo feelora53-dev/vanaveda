@@ -12,6 +12,17 @@ $orders       = function_exists( 'wc_get_orders' ) ? wc_get_orders( array( 'cust
 $total_orders = function_exists( 'wc_get_customer_order_count' ) ? wc_get_customer_order_count( $user->ID ) : 0;
 $addresses    = vanaveda_get_saved_addresses( $user->ID );
 $wishlist_ids = vanaveda_get_wishlist_ids();
+
+$bill_name = trim( get_user_meta( $user->ID, 'billing_first_name', true ) . ' ' . get_user_meta( $user->ID, 'billing_last_name', true ) );
+$wp_name   = trim( $user->first_name . ' ' . $user->last_name );
+$raw_phone = preg_replace( '/\D+/', '', (string) get_user_meta( $user->ID, 'billing_phone', true ) );
+$mob10     = strlen( $raw_phone ) >= 10 ? substr( $raw_phone, -10 ) : '';
+$friendly_name = '' !== $wp_name ? $wp_name : ( '' !== $bill_name ? $bill_name : $user->display_name );
+if ( 0 === strpos( $friendly_name, 'vv_' ) || '' === trim( $friendly_name ) ) {
+	$friendly_name = $mob10 ? ( '+91 ' . $mob10 ) : __( 'Valued Customer', 'vanaveda' );
+}
+$is_synth_email   = false !== strpos( (string) $user->user_email, '@phone.namoayurveda.local' );
+$friendly_contact = ( ! $is_synth_email && '' !== $user->user_email ) ? $user->user_email : ( $mob10 ? ( '+91 ' . $mob10 ) : '' );
 ?>
 <div class="flex flex-col gap-8">
 	<!-- Welcome Header -->
@@ -19,9 +30,11 @@ $wishlist_ids = vanaveda_get_wishlist_ids();
 		<div>
 			<span class="vv-min-eyebrow"><?php esc_html_e( 'Account', 'vanaveda' ); ?></span>
 			<h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface mt-1">
-				<?php echo esc_html( sprintf( __( 'Welcome, %s', 'vanaveda' ), $user->display_name ) ); ?>
+				<?php echo esc_html( sprintf( __( 'Welcome, %s', 'vanaveda' ), $friendly_name ) ); ?>
 			</h1>
-			<p class="font-body text-body-md text-on-surface-variant mt-1"><?php echo esc_html( $user->user_email ); ?></p>
+			<?php if ( '' !== $friendly_contact ) : ?>
+				<p class="font-body text-body-md text-on-surface-variant mt-1"><?php echo esc_html( $friendly_contact ); ?></p>
+			<?php endif; ?>
 		</div>
 		<a href="<?php echo esc_url( vanaveda_account_url( 'edit-account' ) ); ?>" class="vv-min-btn vv-min-btn-outline w-fit">
 			<span><?php esc_html_e( 'Edit Profile', 'vanaveda' ); ?></span>
