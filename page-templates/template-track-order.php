@@ -55,10 +55,15 @@ if ( $is_post ) {
 		$lookup_err = __( 'Too many tracking requests. Please wait a few minutes and try again.', 'vanaveda' );
 	} else {
 		$order_num = sanitize_text_field( wp_unslash( $_GET['order_id'] ) );
-		$clean_num = ltrim( $order_num, '#' );
+		$clean_num = ltrim( trim( $order_num ), '#' );
 		$candidate = wc_get_order( absint( $clean_num ) );
+		if ( ! $candidate && function_exists( 'wc_get_orders' ) ) {
+			$by_meta   = wc_get_orders( array( 'meta_key' => '_vv_order_number', 'meta_value' => $clean_num, 'limit' => 1 ) );
+			$candidate = ! empty( $by_meta ) ? $by_meta[0] : false;
+		}
 		if ( $candidate && (int) $candidate->get_customer_id() === get_current_user_id() ) {
-			$order = $candidate;
+			$order     = $candidate;
+			$order_num = $order->get_order_number();
 		} else {
 			$lookup_err = __( 'No matching order found for that Order ID and billing email.', 'vanaveda' );
 		}
