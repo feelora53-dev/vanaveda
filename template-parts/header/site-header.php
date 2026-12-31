@@ -181,9 +181,55 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 				<span id="cart-count" class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-terracotta text-white font-label text-[10px] font-semibold flex items-center justify-center tabular-nums"><?php echo esc_html( $cart_count ); ?></span>
 			</a>
 
-			<a href="<?php echo esc_url( $account_url ); ?>" <?php echo is_user_logged_in() ? '' : 'data-auth-open="login"'; ?> title="<?php echo is_user_logged_in() ? esc_attr__( 'My Account', 'vanaveda' ) : esc_attr__( 'Sign In', 'vanaveda' ); ?>" aria-label="<?php echo is_user_logged_in() ? esc_attr__( 'My Account', 'vanaveda' ) : esc_attr__( 'Sign In', 'vanaveda' ); ?>" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface hover:text-primary transition-colors duration-state-change">
-				<?php echo vanaveda_icon( 'person', 'text-[24px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-			</a>
+			<?php
+			$acct_logged_in = is_user_logged_in();
+			$acct_label     = '';
+			if ( $acct_logged_in ) {
+				$cu          = wp_get_current_user();
+				$cu_bill     = trim( get_user_meta( $cu->ID, 'billing_first_name', true ) . ' ' . get_user_meta( $cu->ID, 'billing_last_name', true ) );
+				$cu_wp       = trim( $cu->first_name . ' ' . $cu->last_name );
+				$cu_mob      = preg_replace( '/\D+/', '', (string) get_user_meta( $cu->ID, 'billing_phone', true ) );
+				$cu_mob10    = strlen( $cu_mob ) >= 10 ? substr( $cu_mob, -10 ) : '';
+				$acct_label  = '' !== $cu_wp ? $cu_wp : ( '' !== $cu_bill ? $cu_bill : $cu->display_name );
+				if ( 0 === strpos( (string) $acct_label, 'vv_' ) || '' === trim( (string) $acct_label ) ) {
+					$acct_label = $cu_mob10 ? ( '+91 ' . $cu_mob10 ) : __( 'My Account', 'vanaveda' );
+				}
+			}
+			?>
+			<div class="relative group/acct">
+				<a href="<?php echo esc_url( $account_url ); ?>" <?php echo $acct_logged_in ? '' : 'data-auth-open="login"'; ?> title="<?php echo $acct_logged_in ? esc_attr__( 'My Account', 'vanaveda' ) : esc_attr__( 'Login / Register', 'vanaveda' ); ?>" aria-label="<?php echo $acct_logged_in ? esc_attr__( 'My Account', 'vanaveda' ) : esc_attr__( 'Login / Register', 'vanaveda' ); ?>" class="relative w-10 h-10 rounded-full flex items-center justify-center text-on-surface hover:text-primary transition-colors duration-state-change">
+					<?php echo vanaveda_icon( 'person', 'text-[24px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					<?php if ( $acct_logged_in ) : ?>
+						<span aria-hidden="true" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-primary ring-2 ring-white"></span>
+					<?php endif; ?>
+				</a>
+				<div class="hidden group-hover/acct:block group-focus-within/acct:block absolute right-0 top-full pt-2 w-60 z-50">
+					<div class="rounded-2xl bg-white border border-outline-variant shadow-lg p-3 flex flex-col gap-1">
+						<?php if ( $acct_logged_in ) : ?>
+							<div class="px-2.5 py-2 border-b border-outline-variant mb-1">
+								<p class="font-title text-sm font-semibold text-on-surface truncate"><?php echo esc_html( $acct_label ); ?></p>
+								<p class="font-body text-xs text-primary"><?php esc_html_e( 'Signed in ✓', 'vanaveda' ); ?></p>
+							</div>
+							<a href="<?php echo esc_url( $account_url ); ?>" class="px-2.5 py-2 rounded-lg text-sm font-body text-on-surface hover:bg-surface-container hover:text-primary transition-colors"><?php esc_html_e( 'Dashboard', 'vanaveda' ); ?></a>
+							<a href="<?php echo esc_url( vanaveda_account_url( 'orders' ) ); ?>" class="px-2.5 py-2 rounded-lg text-sm font-body text-on-surface hover:bg-surface-container hover:text-primary transition-colors"><?php esc_html_e( 'My Orders', 'vanaveda' ); ?></a>
+							<a href="<?php echo esc_url( vanaveda_account_url( 'edit-address' ) ); ?>" class="px-2.5 py-2 rounded-lg text-sm font-body text-on-surface hover:bg-surface-container hover:text-primary transition-colors"><?php esc_html_e( 'Addresses', 'vanaveda' ); ?></a>
+							<a href="<?php echo esc_url( $wishlist_url ); ?>" class="px-2.5 py-2 rounded-lg text-sm font-body text-on-surface hover:bg-surface-container hover:text-primary transition-colors"><?php esc_html_e( 'Wishlist', 'vanaveda' ); ?></a>
+							<a href="<?php echo esc_url( $track_url ); ?>" class="px-2.5 py-2 rounded-lg text-sm font-body text-on-surface hover:bg-surface-container hover:text-primary transition-colors"><?php esc_html_e( 'Track Order', 'vanaveda' ); ?></a>
+							<a href="<?php echo esc_url( wp_logout_url( home_url( '/' ) ) ); ?>" class="mt-1 pt-2 border-t border-outline-variant px-2.5 py-1.5 rounded-lg text-sm font-body text-error hover:bg-surface-container transition-colors"><?php esc_html_e( 'Logout', 'vanaveda' ); ?></a>
+						<?php else : ?>
+							<div class="px-2.5 py-2 border-b border-outline-variant mb-1">
+								<p class="font-title text-sm font-semibold text-on-surface"><?php esc_html_e( 'Welcome!', 'vanaveda' ); ?></p>
+								<p class="font-body text-xs text-on-surface-variant"><?php esc_html_e( 'Login or register with Mobile OTP', 'vanaveda' ); ?></p>
+							</div>
+							<button type="button" data-auth-open="login" class="w-full my-1 py-2 px-3 rounded-lg bg-primary text-white text-sm font-semibold hover:opacity-95 transition-opacity">
+								<?php esc_html_e( 'Login / Register', 'vanaveda' ); ?>
+							</button>
+							<a href="<?php echo esc_url( $track_url ); ?>" class="px-2.5 py-2 rounded-lg text-sm font-body text-on-surface hover:bg-surface-container hover:text-primary transition-colors"><?php esc_html_e( 'Track Order', 'vanaveda' ); ?></a>
+							<a href="<?php echo esc_url( $wishlist_url ); ?>" class="px-2.5 py-2 rounded-lg text-sm font-body text-on-surface hover:bg-surface-container hover:text-primary transition-colors"><?php esc_html_e( 'Wishlist', 'vanaveda' ); ?></a>
+						<?php endif; ?>
+					</div>
+				</div>
+			</div>
 		</div>
 	</div>
 
@@ -292,6 +338,13 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 			<button id="mobile-search-toggle" type="button" aria-label="<?php esc_attr_e( 'Toggle search bar', 'vanaveda' ); ?>" aria-expanded="false" aria-controls="mobile-search-panel" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors" style="width:34px;height:34px;">
 				<?php echo vanaveda_icon( 'search', 'text-[21px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 			</button>
+
+			<a href="<?php echo esc_url( $account_url ); ?>" <?php echo $acct_logged_in ? '' : 'data-auth-open="login"'; ?> title="<?php echo $acct_logged_in ? esc_attr__( 'My Account', 'vanaveda' ) : esc_attr__( 'Login / Register', 'vanaveda' ); ?>" aria-label="<?php echo $acct_logged_in ? esc_attr__( 'My Account', 'vanaveda' ) : esc_attr__( 'Login / Register', 'vanaveda' ); ?>" class="relative w-9 h-9 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors" style="width:34px;height:34px;">
+				<?php echo vanaveda_icon( 'person', 'text-[21px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<?php if ( $acct_logged_in ) : ?>
+					<span aria-hidden="true" class="absolute top-1 right-1 w-2 h-2 rounded-full bg-primary ring-2 ring-white"></span>
+				<?php endif; ?>
+			</a>
 
 			<a href="<?php echo esc_url( $cart_url ); ?>" data-cart-open aria-haspopup="dialog" aria-controls="vv-cart-drawer" aria-label="<?php echo esc_attr( sprintf( __( 'Shopping cart (%d items)', 'vanaveda' ), $cart_count ) ); ?>" class="relative w-9 h-9 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container transition-colors" style="width:34px;height:34px;">
 				<?php echo vanaveda_icon( 'shopping_bag', 'text-[21px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
