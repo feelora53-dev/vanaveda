@@ -572,12 +572,13 @@ function vanaveda_fuzzy_product_search_query( $query ) {
 	}
 
 	// Fast object-cache lookup for repeated identical queries under high concurrency.
-	$cache_key_sq = 'vanaveda_sq_' . md5( $raw_q );
-	$cached_ids   = wp_cache_get( $cache_key_sq, 'vanaveda_search' );
-	if ( is_array( $cached_ids ) && ! empty( $cached_ids ) ) {
+	$cache_key_sq = 'vanaveda_sq_v2_' . md5( $raw_q );
+	$cached_sq    = wp_cache_get( $cache_key_sq, 'vanaveda_search' );
+	if ( is_array( $cached_sq ) && ! empty( $cached_sq['ids'] ) ) {
 		$GLOBALS['vanaveda_original_search_query'] = $raw_q;
+		$GLOBALS['vanaveda_search_is_fallback']     = ! empty( $cached_sq['fallback'] );
 		$query->set( 's', '' );
-		$query->set( 'post__in', $cached_ids );
+		$query->set( 'post__in', $cached_sq['ids'] );
 		if ( ! $query->get( 'orderby' ) ) {
 			$query->set( 'orderby', 'post__in' );
 		}
@@ -756,15 +757,44 @@ function vanaveda_fuzzy_product_search_query( $query ) {
 		}
 	}
 
+	$is_fallback = false;
+	if ( empty( $matched ) ) {
+		$is_fallback = true;
+		foreach ( $catalog as $item ) {
+			$pid = isset( $item['id'] ) ? (int) $item['id'] : 0;
+			if ( $pid <= 0 ) {
+				continue;
+			}
+			$p_num = isset( $item['price_num'] ) ? (float) $item['price_num'] : 0.0;
+			if ( null !== $max_price && ( $p_num <= 0 || $p_num > $max_price ) ) {
+				continue;
+			}
+			if ( null !== $min_price && $p_num < $min_price ) {
+				continue;
+			}
+			$matched[ $pid ] = 50 + ( ! empty( $item['featured'] ) ? 50 : 0 ) + min( 40, (int) ( $item['sales'] ?? 0 ) );
+		}
+		// If even price filter yielded nothing, show top popular products so "No Results" never appears.
+		if ( empty( $matched ) ) {
+			foreach ( $catalog as $item ) {
+				$pid = isset( $item['id'] ) ? (int) $item['id'] : 0;
+				if ( $pid > 0 ) {
+					$matched[ $pid ] = 50 + ( ! empty( $item['featured'] ) ? 50 : 0 ) + min( 40, (int) ( $item['sales'] ?? 0 ) );
+				}
+			}
+		}
+	}
+
 	if ( empty( $matched ) ) {
 		return;
 	}
 
 	arsort( $matched, SORT_NUMERIC );
-	$matched_ids = array_keys( $matched );
-	wp_cache_set( $cache_key_sq, $matched_ids, 'vanaveda_search', 900 );
+	$matched_ids = array_slice( array_keys( $matched ), 0, $is_fallback ? 8 : 48 );
+	wp_cache_set( $cache_key_sq, array( 'ids' => $matched_ids, 'fallback' => $is_fallback ), 'vanaveda_search', 900 );
 
 	$GLOBALS['vanaveda_original_search_query'] = $raw_q;
+	$GLOBALS['vanaveda_search_is_fallback']     = $is_fallback;
 	$query->set( 's', '' );
 	$query->set( 'post__in', $matched_ids );
 	if ( ! $query->get( 'orderby' ) ) {

@@ -600,12 +600,21 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 					entry.el.setAttribute('hidden', '');
 				}
 			});
+			var isFallback = false;
+			if (hasQuery && shown === 0 && searchItems.length) {
+				isFallback = true;
+				var fbLimit = Math.min(4, searchItems.length);
+				for (var fb = 0; fb < fbLimit; fb++) {
+					searchItems[fb].removeAttribute('hidden');
+					if (listParent) listParent.appendChild(searchItems[fb]);
+					shown++;
+				}
+			}
 			if (searchLabel) {
-				searchLabel.textContent = hasQuery ? 'Matching Products' : 'Popular Products';
+				searchLabel.textContent = !hasQuery ? 'Popular Products' : (isFallback ? 'Suggested Products for You' : 'Matching Products');
 			}
 			if (searchEmpty) {
-				if (shown === 0) searchEmpty.removeAttribute('hidden');
-				else searchEmpty.setAttribute('hidden', '');
+				searchEmpty.setAttribute('hidden', '');
 			}
 		}
 		function closeAll() {

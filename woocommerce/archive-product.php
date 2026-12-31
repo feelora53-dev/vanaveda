@@ -25,7 +25,13 @@ $cat_pills       = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' =
 					<?php woocommerce_page_title(); ?>
 				</h1>
 				<p class="font-body text-body-md text-on-surface-variant max-w-prose">
-					<?php esc_html_e( 'Classical tailams, herbal supplements, churnas, and botanical skincare crafted fresh for daily Ayurvedic wellness.', 'vanaveda' ); ?>
+					<?php
+					if ( is_search() && ! empty( $GLOBALS['vanaveda_search_is_fallback'] ) ) {
+						esc_html_e( 'No exact match found — showing our most popular Ayurvedic formulations related to your wellness needs.', 'vanaveda' );
+					} else {
+						esc_html_e( 'Classical tailams, herbal supplements, churnas, and botanical skincare crafted fresh for daily Ayurvedic wellness.', 'vanaveda' );
+					}
+					?>
 				</p>
 			</div>
 		</div>
