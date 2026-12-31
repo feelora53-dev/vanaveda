@@ -515,45 +515,49 @@ function vanaveda_fuzzy_product_search_query( $query ) {
 	if ( '' === $raw_q ) {
 		return;
 	}
-	$q_lower = strtolower( $raw_q );
+	$q_lower = function_exists( 'mb_strtolower' ) ? mb_strtolower( $raw_q, 'UTF-8' ) : strtolower( $raw_q );
+	// Normalize Devanagari digits (०-९) to ASCII 0-9.
+	$q_lower = strtr( $q_lower, array( '०' => '0', '१' => '1', '२' => '2', '३' => '3', '४' => '4', '५' => '5', '६' => '6', '७' => '7', '८' => '8', '९' => '9' ) );
 
-	// Parse Meesho-style price intents: "under 300", "below 200", "above 150", "100 to 300", "300 ke andar".
+	// Parse Meesho-style price intents: "under 300", "300 ke andar", "300 से कम", "300 के अंदर".
 	$min_price = null;
 	$max_price = null;
-	if ( preg_match( '/\b(?:between\s+)?(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\s*(?:to|-|and)\s*(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\b/', $q_lower, $pm ) ) {
+	if ( preg_match( '/\b(?:between\s+)?(\d+(?:\.\d+)?)\s*(?:rs|inr|₹|रुपये|रुपए|रु)?\s*(?:to|-|and|से)\s*(\d+(?:\.\d+)?)\s*(?:rs|inr|₹|रुपये|रुपए|रु)?/u', $q_lower, $pm ) ) {
 		$min_price = (float) $pm[1];
 		$max_price = (float) $pm[2];
 		$q_lower   = str_replace( $pm[0], ' ', $q_lower );
 	}
-	if ( preg_match( '/\b(?:under|below|less\s+than|upto|up\s+to|within|max)\s*(?:rs\.?|inr|₹)?\s*(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\b/', $q_lower, $pm ) ) {
+	if ( preg_match( '/\b(?:under|below|less\s+than|upto|up\s+to|within|max)\s*(?:rs\.?|inr|₹)?\s*(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\b/u', $q_lower, $pm ) ) {
 		$max_price = (float) $pm[1];
 		$q_lower   = str_replace( $pm[0], ' ', $q_lower );
-	} elseif ( preg_match( '/\b(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\s*(?:ke\s+andar|se\s+kam|tak|under|below)\b/', $q_lower, $pm ) ) {
+	} elseif ( preg_match( '/(\d+(?:\.\d+)?)\s*(?:rs|inr|₹|रुपये|रुपए|रु)?\s*(?:ke\s+andar|se\s+kam|tak|under|below|के\s*अंदर|से\s*कम|तक)/u', $q_lower, $pm ) ) {
 		$max_price = (float) $pm[1];
 		$q_lower   = str_replace( $pm[0], ' ', $q_lower );
 	}
-	if ( preg_match( '/\b(?:above|over|more\s+than|min|starting)\s*(?:rs\.?|inr|₹)?\s*(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\b/', $q_lower, $pm ) ) {
+	if ( preg_match( '/\b(?:above|over|more\s+than|min|starting)\s*(?:rs\.?|inr|₹)?\s*(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\b/u', $q_lower, $pm ) ) {
 		$min_price = (float) $pm[1];
 		$q_lower   = str_replace( $pm[0], ' ', $q_lower );
-	} elseif ( preg_match( '/\b(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\s*(?:se\s+(?:zyada|jyada|upar)|above|plus)\b/', $q_lower, $pm ) ) {
+	} elseif ( preg_match( '/(\d+(?:\.\d+)?)\s*(?:rs|inr|₹|रुपये|रुपए|रु)?\s*(?:se\s+(?:zyada|jyada|upar)|above|plus|से\s*(?:ज्यादा|ऊपर))/u', $q_lower, $pm ) ) {
 		$min_price = (float) $pm[1];
 		$q_lower   = str_replace( $pm[0], ' ', $q_lower );
 	}
 
-	// Parse bestseller / popularity intents: "best seller", "bestseller", "popular", "trending", "top selling".
+	// Parse bestseller / popularity intents in English, Hinglish & Hindi.
 	$bestseller_intent = false;
-	if ( preg_match( '/\b(?:best\s*sellers?|bestsellers?|top\s*selling|most\s*selling|popular|trending|famous|sabse\s*(?:zyada|jyada)\s*bikne)\b/', $q_lower, $bm ) ) {
+	if ( preg_match( '/(?:\b(?:best\s*sellers?|bestsellers?|top\s*selling|most\s*selling|popular|trending|famous|sabse\s*(?:zyada|jyada)\s*bikne)\b|बेस्ट\s*सेलर|सबसे\s*ज्यादा\s*बिकने|लोकप्रिय|प्रसिद्ध)/u', $q_lower, $bm ) ) {
 		$bestseller_intent = true;
 		$q_lower           = str_replace( $bm[0], ' ', $q_lower );
 	}
 
-	$norm_q = trim( (string) preg_replace( '/\s+/', ' ', preg_replace( '/[^a-z0-9\s]/', ' ', $q_lower ) ) );
+	$norm_q = trim( (string) preg_replace( '/\s+/u', ' ', preg_replace( '/[^\p{Devanagari}a-z0-9\s]/u', ' ', $q_lower ) ) );
 	$stop_words = array(
 		'for', 'in', 'the', 'a', 'an', 'of', 'with', 'and', 'ke', 'ka', 'ki', 'ko', 'me', 'mein', 'se', 'par', 'pe', 'bhi',
 		'liye', 'wala', 'wali', 'chahiye', 'chaiye', 'batao', 'dikhao', 'do', 'dena', 'lena', 'hai', 'h', 'sab', 'all',
 		'best', 'good', 'ache', 'achha', 'accha', 'badhiya', 'badiya', 'cheap', 'sasta', 'saste', 'price', 'rs', 'inr', 'rupees',
 		'products', 'product', 'item', 'items', 'medicine', 'ayurvedic', 'herbal', 'natural', 'organic', 'pure', 'shuddh', 'shudh',
 		'dawai', 'dawa', 'ausadhi', 'aushadhi', 'jadibuti', 'only', 'daily', 'use', 'liya', 'original', 'asli', 'recommended', 'top', 'new', 'latest', 'naya', 'nayaa',
+		'के', 'का', 'की', 'को', 'में', 'से', 'पर', 'भी', 'और', 'लिए', 'वाला', 'वाली', 'वाले', 'चाहिए', 'दिखाओ', 'बताओ', 'दो', 'देना', 'लेना', 'है', 'हैं', 'सब',
+		'दवा', 'दवाई', 'दवाइयां', 'औषधि', 'आयुर्वेदिक', 'जड़ी', 'बूटी', 'हर्बल', 'शुद्ध', 'अच्छा', 'अच्छी', 'बढ़िया', 'सस्ता', 'सस्ते', 'रुपये', 'रुपए', 'रु', 'सबसे', 'कीमत', 'दाम',
 	);
 	$raw_tokens = '' !== $norm_q ? explode( ' ', $norm_q ) : array();
 	$tokens     = array_values( array_diff( $raw_tokens, $stop_words ) );
@@ -623,6 +627,24 @@ function vanaveda_fuzzy_product_search_query( $query ) {
 		'value' => 'combo', 'saving' => 'combo', 'discount' => 'combo', 'sale' => 'combo', 'deal' => 'combo', 'deals' => 'combo', 'twin' => 'combo', 'double' => 'combo', 'duo' => 'combo', 'family' => 'combo',
 		'kapsule' => 'capsule', 'kapsul' => 'capsule', 'goli' => 'capsule', 'tablet' => 'capsule', 'tablets' => 'capsule',
 		'bottle' => 'oil capsule', 'jar' => 'churn', 'dibbi' => 'churn capsule',
+		// Hindi (Devanagari) Vocabulary
+		'दर्द' => 'pain', 'जोड़ों' => 'pain', 'जोड़' => 'pain', 'घुटने' => 'pain', 'घुटनों' => 'pain', 'कमर' => 'pain', 'पीठ' => 'pain',
+		'कंधे' => 'pain', 'गर्दन' => 'pain', 'हड्डी' => 'pain', 'हड्डियों' => 'pain', 'मांसपेशी' => 'pain', 'मांसपेशियों' => 'pain',
+		'गठिया' => 'pain', 'सूजन' => 'pain', 'अकड़न' => 'pain', 'मोच' => 'pain', 'नस' => 'pain', 'नसों' => 'pain', 'शरीर' => 'pain',
+		'मालिश' => 'pain oil', 'तेल' => 'oil', 'ऑयल' => 'oil', 'जीरो' => 'zero', 'पेन' => 'pain',
+		'कब्ज' => 'kabjkaatu digestive', 'कब्ज़' => 'kabjkaatu digestive', 'कबज' => 'kabjkaatu digestive', 'पेट' => 'digestive kabjkaatu',
+		'गैस' => 'digestive kabjkaatu', 'एसिडिटी' => 'digestive kabjkaatu', 'पाचन' => 'digestive kabjkaatu', 'अपच' => 'digestive kabjkaatu',
+		'बदहजमी' => 'digestive kabjkaatu', 'हाजमा' => 'digestive kabjkaatu', 'जलन' => 'digestive kabjkaatu', 'आंत' => 'digestive kabjkaatu',
+		'चूर्ण' => 'kabjkaatu', 'चूरन' => 'kabjkaatu', 'पाउडर' => 'kabjkaatu', 'त्रिफला' => 'kabjkaatu digestive', 'अजवाइन' => 'kabjkaatu digestive', 'सौंफ' => 'kabjkaatu digestive',
+		'महिला' => 'women she feel', 'महिलाओं' => 'women she feel', 'औरत' => 'women she feel', 'लड़की' => 'women she feel', 'लेडीज' => 'women she feel',
+		'पीरियड' => 'women she feel', 'माहवारी' => 'women she feel', 'सफेद' => 'women she feel', 'पानी' => 'women she feel', 'लिकोरिया' => 'women she feel',
+		'बच्चेदानी' => 'women she feel', 'हार्मोन' => 'women she feel', 'अनचाहे' => 'she feel', 'बाल' => 'she feel', 'चेहरा' => 'she feel',
+		'क्रीम' => 'ointment she feel', 'मलहम' => 'she feel', 'शी' => 'she', 'फील' => 'feel',
+		'ताकत' => 'balina awaji general wellness', 'कमजोरी' => 'balina awaji', 'स्टैमिना' => 'balina awaji', 'ऊर्जा' => 'balina awaji', 'शक्ति' => 'awaji balina',
+		'जोश' => 'awaji balina', 'मर्दाना' => 'awaji balina', 'पुरुष' => 'awaji balina', 'थकान' => 'balina awaji', 'सुस्ती' => 'balina',
+		'तनाव' => 'balina', 'नींद' => 'balina', 'इम्यूनिटी' => 'balina general wellness', 'रोग' => 'balina', 'सेहत' => 'wellness balina',
+		'शिलाजीत' => 'awaji balina', 'अश्वगंधा' => 'awaji balina', 'मूसली' => 'awaji balina', 'बलीना' => 'balina', 'अवाजी' => 'awaji',
+		'कैप्सूल' => 'capsule', 'गोली' => 'capsule', 'टैबलेट' => 'capsule', 'कॉम्बो' => 'combo', 'कोंबो' => 'combo', 'पैकेट' => 'combo', 'पैक' => 'combo', 'किट' => 'combo', 'ऑफर' => 'combo', 'छूट' => 'combo',
 	);
 
 	$catalog = vanaveda_get_search_catalog();
@@ -675,7 +697,7 @@ function vanaveda_fuzzy_product_search_query( $query ) {
 			if ( '' === $tk ) {
 				continue;
 			}
-			$tk       = substr( $tk, 0, 32 );
+			$tk       = function_exists( 'mb_substr' ) ? mb_substr( $tk, 0, 32, 'UTF-8' ) : substr( $tk, 0, 32 );
 			$tk_score = 0;
 			if ( false !== strpos( $hay_norm, $tk ) ) {
 				$tk_score = 100;

@@ -432,10 +432,31 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 			kombo: 'combo', conbo: 'combo', kambo: 'combo', cmbo: 'combo', combos: 'combo',
 			value: 'combo', saving: 'combo', discount: 'combo', sale: 'combo', deal: 'combo', deals: 'combo', twin: 'combo', double: 'combo', duo: 'combo', family: 'combo',
 			kapsule: 'capsule', kapsul: 'capsule', goli: 'capsule', tablet: 'capsule', tablets: 'capsule',
-			bottle: 'oil capsule', jar: 'churn', dibbi: 'churn capsule'
+			bottle: 'oil capsule', jar: 'churn', dibbi: 'churn capsule',
+			'दर्द': 'pain', 'जोड़ों': 'pain', 'जोड़': 'pain', 'घुटने': 'pain', 'घुटनों': 'pain', 'कमर': 'pain', 'पीठ': 'pain',
+			'कंधे': 'pain', 'गर्दन': 'pain', 'हड्डी': 'pain', 'हड्डियों': 'pain', 'मांसपेशी': 'pain', 'मांसपेशियों': 'pain',
+			'गठिया': 'pain', 'सूजन': 'pain', 'अकड़न': 'pain', 'मोच': 'pain', 'नस': 'pain', 'नसों': 'pain', 'शरीर': 'pain',
+			'मालिश': 'pain oil', 'तेल': 'oil', 'ऑयल': 'oil', 'जीरो': 'zero', 'पेन': 'pain',
+			'कब्ज': 'kabjkaatu digestive', 'कब्ज़': 'kabjkaatu digestive', 'कबज': 'kabjkaatu digestive', 'पेट': 'digestive kabjkaatu',
+			'गैस': 'digestive kabjkaatu', 'एसिडिटी': 'digestive kabjkaatu', 'पाचन': 'digestive kabjkaatu', 'अपच': 'digestive kabjkaatu',
+			'बदहजमी': 'digestive kabjkaatu', 'हाजमा': 'digestive kabjkaatu', 'जलन': 'digestive kabjkaatu', 'आंत': 'digestive kabjkaatu',
+			'चूर्ण': 'kabjkaatu', 'चूरन': 'kabjkaatu', 'पाउडर': 'kabjkaatu', 'त्रिफला': 'kabjkaatu digestive', 'अजवाइन': 'kabjkaatu digestive', 'सौंफ': 'kabjkaatu digestive',
+			'महिला': 'women she feel', 'महिलाओं': 'women she feel', 'औरत': 'women she feel', 'लड़की': 'women she feel', 'लेडीज': 'women she feel',
+			'पीरियड': 'women she feel', 'माहवारी': 'women she feel', 'सफेद': 'women she feel', 'पानी': 'women she feel', 'लिकोरिया': 'women she feel',
+			'बच्चेदानी': 'women she feel', 'हार्मोन': 'women she feel', 'अनचाहे': 'she feel', 'बाल': 'she feel', 'चेहरा': 'she feel',
+			'क्रीम': 'ointment she feel', 'मलहम': 'she feel', 'शी': 'she', 'फील': 'feel',
+			'ताकत': 'balina awaji general wellness', 'कमजोरी': 'balina awaji', 'स्टैमिना': 'balina awaji', 'ऊर्जा': 'balina awaji', 'शक्ति': 'awaji balina',
+			'जोश': 'awaji balina', 'मर्दाना': 'awaji balina', 'पुरुष': 'awaji balina', 'थकान': 'balina awaji', 'सुस्ती': 'balina',
+			'तनाव': 'balina', 'नींद': 'balina', 'इम्यूनिटी': 'balina general wellness', 'रोग': 'balina', 'सेहत': 'wellness balina',
+			'शिलाजीत': 'awaji balina', 'अश्वगंधा': 'awaji balina', 'मूसली': 'awaji balina', 'बलीना': 'balina', 'अवाजी': 'awaji',
+			'कैप्सूल': 'capsule', 'गोली': 'capsule', 'टैबलेट': 'capsule', 'कॉम्बो': 'combo', 'कोंबो': 'combo', 'पैकेट': 'combo', 'पैक': 'combo', 'किट': 'combo', 'ऑफर': 'combo', 'छूट': 'combo'
 		};
 		function normText(s) {
-			return (s || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+			return (s || '').toLowerCase()
+				.replace(/[०-९]/g, function (d) { return String.fromCharCode(d.charCodeAt(0) - 2358); })
+				.replace(/[^\u0900-\u097Fa-z0-9\s]/g, ' ')
+				.replace(/\s+/g, ' ')
+				.trim();
 		}
 		function phonetic(w) {
 			return w
@@ -493,26 +514,28 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 			'liye':1,'wala':1,'wali':1,'chahiye':1,'chaiye':1,'batao':1,'dikhao':1,'do':1,'dena':1,'lena':1,'hai':1,'h':1,'sab':1,'all':1,
 			'best':1,'good':1,'ache':1,'achha':1,'accha':1,'badhiya':1,'badiya':1,'cheap':1,'sasta':1,'saste':1,'price':1,'rs':1,'inr':1,'rupees':1,
 			'products':1,'product':1,'item':1,'items':1,'medicine':1,'ayurvedic':1,'herbal':1,'natural':1,'organic':1,'pure':1,'shuddh':1,'shudh':1,
-			'dawai':1,'dawa':1,'ausadhi':1,'aushadhi':1,'jadibuti':1,'only':1,'daily':1,'use':1,'liya':1,'original':1,'asli':1,'recommended':1,'top':1,'new':1,'latest':1,'naya':1,'nayaa':1
+			'dawai':1,'dawa':1,'ausadhi':1,'aushadhi':1,'jadibuti':1,'only':1,'daily':1,'use':1,'liya':1,'original':1,'asli':1,'recommended':1,'top':1,'new':1,'latest':1,'naya':1,'nayaa':1,
+			'के':1,'का':1,'की':1,'को':1,'में':1,'से':1,'पर':1,'भी':1,'और':1,'लिए':1,'वाला':1,'वाली':1,'वाले':1,'चाहिए':1,'दिखाओ':1,'बताओ':1,'दो':1,'देना':1,'लेना':1,'है':1,'हैं':1,'सब':1,
+			'दवा':1,'दवाई':1,'दवाइयां':1,'औषधि':1,'आयुर्वेदिक':1,'जड़ी':1,'बूटी':1,'हर्बल':1,'शुद्ध':1,'अच्छा':1,'अच्छी':1,'बढ़िया':1,'सस्ता':1,'सस्ते':1,'रुपये':1,'रुपए':1,'रु':1,'सबसे':1,'कीमत':1,'दाम':1
 		};
 		function parseQueryIntent(raw) {
-			var q = (raw || '').toLowerCase();
+			var q = (raw || '').toLowerCase().replace(/[०-९]/g, function (d) { return String.fromCharCode(d.charCodeAt(0) - 2358); });
 			var minP = null, maxP = null, bestsellerIntent = false;
-			var m = q.match(/\b(?:between\s+)?(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\s*(?:to|-|and)\s*(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\b/);
+			var m = q.match(/\b(?:between\s+)?(\d+(?:\.\d+)?)\s*(?:rs|inr|₹|रुपये|रुपए|रु)?\s*(?:to|-|and|से)\s*(\d+(?:\.\d+)?)\s*(?:rs|inr|₹|रुपये|रुपए|रु)?/);
 			if (m) { minP = parseFloat(m[1]); maxP = parseFloat(m[2]); q = q.replace(m[0], ' '); }
 			m = q.match(/\b(?:under|below|less\s+than|upto|up\s+to|within|max)\s*(?:rs\.?|inr|₹)?\s*(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\b/);
 			if (m) { maxP = parseFloat(m[1]); q = q.replace(m[0], ' '); }
 			else {
-				m = q.match(/\b(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\s*(?:ke\s+andar|se\s+kam|tak|under|below)\b/);
+				m = q.match(/(\d+(?:\.\d+)?)\s*(?:rs|inr|₹|रुपये|रुपए|रु)?\s*(?:ke\s+andar|se\s+kam|tak|under|below|के\s*अंदर|से\s*कम|तक)/);
 				if (m) { maxP = parseFloat(m[1]); q = q.replace(m[0], ' '); }
 			}
 			m = q.match(/\b(?:above|over|more\s+than|min|starting)\s*(?:rs\.?|inr|₹)?\s*(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\b/);
 			if (m) { minP = parseFloat(m[1]); q = q.replace(m[0], ' '); }
 			else {
-				m = q.match(/\b(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\s*(?:se\s+(?:zyada|jyada|upar)|above|plus)\b/);
+				m = q.match(/(\d+(?:\.\d+)?)\s*(?:rs|inr|₹|रुपये|रुपए|रु)?\s*(?:se\s+(?:zyada|jyada|upar)|above|plus|से\s*(?:ज्यादा|ऊपर))/);
 				if (m) { minP = parseFloat(m[1]); q = q.replace(m[0], ' '); }
 			}
-			var bm = q.match(/\b(?:best\s*sellers?|bestsellers?|top\s*selling|most\s*selling|popular|trending|famous|sabse\s*(?:zyada|jyada)\s*bikne)\b/);
+			var bm = q.match(/(?:\b(?:best\s*sellers?|bestsellers?|top\s*selling|most\s*selling|popular|trending|famous|sabse\s*(?:zyada|jyada)\s*bikne)\b|बेस्ट\s*सेलर|सबसे\s*ज्यादा\s*बिकने|लोकप्रिय|प्रसिद्ध)/);
 			if (bm) { bestsellerIntent = true; q = q.replace(bm[0], ' '); }
 			var cleaned = normText(q);
 			var tokens = cleaned ? cleaned.split(' ').filter(function (tk) { return tk && !STOP_WORDS[tk]; }) : [];
