@@ -653,7 +653,11 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 										<?php endif; ?>
 										<p class="vv-grev-quote">“<?php echo esc_html( $item['quote'] ); ?>”</p>
 										<?php if ( ! empty( $item['product'] ) ) : ?>
-											<p class="vv-grev-prod"><?php echo esc_html( $item['product'] ); ?></p>
+											<?php if ( ! empty( $item['product_url'] ) ) : ?>
+												<a href="<?php echo esc_url( $item['product_url'] ); ?>" class="vv-grev-prod inline-block hover:bg-[#DCEAD5] transition-colors"><?php echo esc_html( $item['product'] ); ?></a>
+											<?php else : ?>
+												<p class="vv-grev-prod"><?php echo esc_html( $item['product'] ); ?></p>
+											<?php endif; ?>
 										<?php endif; ?>
 									</article>
 								<?php endforeach; ?>

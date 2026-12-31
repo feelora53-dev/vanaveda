@@ -2173,7 +2173,7 @@ function vanaveda_get_homepage_testimonials() {
 		)
 	);
 
-	$cached = get_transient( 'vv_home_testimonials_v1' );
+	$cached = get_transient( 'vv_home_testimonials_v2' );
 	if (
 		is_array( $cached )
 		&& isset( $cached['sig'], $cached['items'], $cached['using_sample'] )
@@ -2248,11 +2248,12 @@ function vanaveda_get_homepage_testimonials() {
 				}
 				$author         = trim( (string) $rev->comment_author );
 				$review_items[] = array(
-					'quote'   => wp_trim_words( wp_strip_all_tags( $rev->comment_content ), 40 ),
-					'author'  => $author,
-					'initial' => function_exists( 'mb_substr' ) ? mb_strtoupper( mb_substr( $author, 0, 1 ) ) : strtoupper( substr( $author, 0, 1 ) ),
-					'product' => $r_prod->get_name(),
-					'rating'  => (int) get_comment_meta( $rev->comment_ID, 'rating', true ),
+					'quote'       => wp_trim_words( wp_strip_all_tags( $rev->comment_content ), 40 ),
+					'author'      => $author,
+					'initial'     => function_exists( 'mb_substr' ) ? mb_strtoupper( mb_substr( $author, 0, 1 ) ) : strtoupper( substr( $author, 0, 1 ) ),
+					'product'     => $r_prod->get_name(),
+					'product_url' => get_permalink( $r_prod->get_id() ) . '#reviews',
+					'rating'      => (int) get_comment_meta( $rev->comment_ID, 'rating', true ),
 				);
 			}
 			$review_items = array_slice( $review_items, 0, 5 );
@@ -2271,6 +2272,14 @@ function vanaveda_get_homepage_testimonials() {
 				array( 'Amit Kumar', 'Zero Pain Capsule', '5', 'Ordered Zero Pain Capsule for my father. He felt better within a few weeks. Support team also guided dosage on WhatsApp.', 'amit-kumar.webp' ),
 			);
 		}
+		$prod_url_map = array();
+		if ( function_exists( 'vanaveda_get_search_catalog' ) ) {
+			foreach ( vanaveda_get_search_catalog() as $sc_item ) {
+				if ( ! empty( $sc_item['title'] ) && ! empty( $sc_item['url'] ) ) {
+					$prod_url_map[ strtolower( trim( (string) $sc_item['title'] ) ) ] = $sc_item['url'] . '#reviews';
+				}
+			}
+		}
 		foreach ( array_slice( $sample_rows, 0, 5 ) as $srow ) {
 			$s_name  = trim( (string) ( $srow[0] ?? '' ) );
 			$s_prod  = trim( (string) ( $srow[1] ?? '' ) );
@@ -2285,14 +2294,19 @@ function vanaveda_get_homepage_testimonials() {
 				$base_uri    = defined( 'VANAVEDA_URI' ) ? VANAVEDA_URI : get_template_directory_uri();
 				$s_photo_url = preg_match( '#^https?://#i', $s_photo ) ? $s_photo : $base_uri . '/assets/images/testimonials/' . basename( $s_photo );
 			}
+			$s_prod_url = $prod_url_map[ strtolower( $s_prod ) ] ?? '';
+			if ( '' === $s_prod_url && '' !== $s_prod ) {
+				$s_prod_url = add_query_arg( array( 'post_type' => 'product', 's' => $s_prod ), home_url( '/' ) );
+			}
 			$review_items[] = array(
-				'quote'   => $s_quote,
-				'author'  => $s_name,
-				'initial' => function_exists( 'mb_substr' ) ? mb_strtoupper( mb_substr( $s_name, 0, 1 ) ) : strtoupper( substr( $s_name, 0, 1 ) ),
-				'product' => $s_prod,
-				'rating'  => $s_rate,
-				'photo'   => $s_photo_url,
-				'sample'  => true,
+				'quote'       => $s_quote,
+				'author'      => $s_name,
+				'initial'     => function_exists( 'mb_substr' ) ? mb_strtoupper( mb_substr( $s_name, 0, 1 ) ) : strtoupper( substr( $s_name, 0, 1 ) ),
+				'product'     => $s_prod,
+				'product_url' => $s_prod_url,
+				'rating'      => $s_rate,
+				'photo'       => $s_photo_url,
+				'sample'      => true,
 			);
 		}
 		$using_sample = ! empty( $review_items );
@@ -2304,7 +2318,7 @@ function vanaveda_get_homepage_testimonials() {
 	);
 	if ( ! $query_failed ) {
 		set_transient(
-			'vv_home_testimonials_v1',
+			'vv_home_testimonials_v2',
 			array(
 				'sig'          => $sig,
 				'items'        => $review_items,
