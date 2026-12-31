@@ -2423,6 +2423,7 @@ html {
 .home main#main-content > section.vv-curve-top::before {
   content: "";
   position: absolute;
+  pointer-events: none;
   left: 0;
   right: 0;
   top: calc(-1 * var(--vv-curve-h) + 1px);
@@ -3019,6 +3020,8 @@ html {
 
 /* Hero-style Capsule Pagination Dots */
 .vv-video-dots {
+  position: relative;
+  z-index: 5;
   display: flex;
   align-items: center;
   justify-content: center;

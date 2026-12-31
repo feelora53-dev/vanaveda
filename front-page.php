@@ -1266,6 +1266,7 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 					var idx = parseInt(dot.getAttribute('data-video-dot') || '0', 10);
 					var max = Math.max(0, rail.scrollWidth - rail.clientWidth);
 					var targetLeft = dots.length > 1 ? (idx / (dots.length - 1)) * max : 0;
+					setActiveDot(idx);
 					rail.scrollTo({ left: targetLeft, behavior: 'smooth' });
 				});
 			});
