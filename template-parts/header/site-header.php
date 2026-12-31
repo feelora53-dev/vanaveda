@@ -403,12 +403,12 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 			body: 'pain', sharir: 'pain', bone: 'pain', haddi: 'pain', sprain: 'pain', moch: 'pain', cramp: 'pain', nas: 'pain', nerve: 'pain',
 			arthritis: 'pain', gathiya: 'pain', gathia: 'pain', sciatica: 'pain', swelling: 'pain', sujan: 'pain', soojan: 'pain',
 			stiffness: 'pain', akdan: 'pain', jakdan: 'pain', muscle: 'pain', manspeshi: 'pain', massage: 'pain oil', malish: 'pain oil', maalish: 'pain oil',
-			ortho: 'pain', relief: 'pain', rahat: 'pain', zeropain: 'zero pain', oyl: 'oil', tel: 'oil', drop: 'oil', drops: 'oil',
-			pet: 'digestive kabjkaatu', gas: 'digestive kabjkaatu', acidity: 'digestive kabjkaatu', constipation: 'digestive kabjkaatu', constipat: 'digestive kabjkaatu',
+			ortho: 'pain', relief: 'pain', rahat: 'pain', zeropain: 'zero pain', drd: 'pain', sir: 'balina pain', sar: 'balina pain', oyl: 'oil', tel: 'oil', drop: 'oil', drops: 'oil',
+			pet: 'digestive kabjkaatu', pait: 'digestive kabjkaatu', gas: 'digestive kabjkaatu', gais: 'digestive kabjkaatu', acidity: 'digestive kabjkaatu', esidity: 'digestive kabjkaatu', constipation: 'digestive kabjkaatu', constipat: 'digestive kabjkaatu',
 			kabz: 'kabjkaatu digestive', kabj: 'kabjkaatu digestive', kabja: 'kabjkaatu digestive', kabjiyat: 'kabjkaatu digestive', kabziyat: 'kabjkaatu digestive',
 			pachan: 'digestive', bloating: 'digestive kabjkaatu', afara: 'digestive kabjkaatu', indigestion: 'digestive kabjkaatu', badhazmi: 'digestive kabjkaatu', hazma: 'digestive kabjkaatu',
 			heartburn: 'digestive kabjkaatu', jalan: 'digestive kabjkaatu', seene: 'digestive kabjkaatu', stomach: 'digestive kabjkaatu', aant: 'digestive kabjkaatu',
-			cleanse: 'digestive kabjkaatu', detox: 'digestive kabjkaatu', safai: 'digestive kabjkaatu', motion: 'digestive kabjkaatu', toilet: 'digestive kabjkaatu',
+			cleanse: 'digestive kabjkaatu', detox: 'digestive kabjkaatu', safai: 'digestive kabjkaatu', saaf: 'digestive kabjkaatu', saf: 'digestive kabjkaatu', motion: 'digestive kabjkaatu', toilet: 'digestive kabjkaatu',
 			latrine: 'digestive kabjkaatu', stool: 'digestive kabjkaatu', ulcer: 'digestive kabjkaatu', colic: 'digestive kabjkaatu', marod: 'digestive kabjkaatu', dast: 'digestive kabjkaatu',
 			churn: 'kabjkaatu', churan: 'kabjkaatu', churna: 'kabjkaatu', chooran: 'kabjkaatu', choorna: 'kabjkaatu', powder: 'kabjkaatu', phanki: 'kabjkaatu', faki: 'kabjkaatu',
 			kabjkattu: 'kabjkaatu', kabjkato: 'kabjkaatu', triphala: 'kabjkaatu digestive', hing: 'kabjkaatu digestive', ajwain: 'kabjkaatu digestive', saunf: 'kabjkaatu digestive',
@@ -424,10 +424,10 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 			awajix: 'awaji', awazix: 'awaji', awaaji: 'awaji',
 			stamina: 'balina awaji', strength: 'balina awaji', power: 'balina awaji', vitality: 'balina awaji', josh: 'awaji balina', shakti: 'awaji balina',
 			mardana: 'awaji balina', men: 'awaji balina', mens: 'awaji balina', male: 'awaji balina',
-			fatigue: 'balina awaji', thakan: 'balina awaji', thakawat: 'balina awaji', laziness: 'balina', susti: 'balina',
-			stress: 'balina general wellness', tanav: 'balina', tension: 'balina', sleep: 'balina', neend: 'balina', nind: 'balina', insomnia: 'balina',
+			fatigue: 'balina awaji', thakan: 'balina awaji', thakawat: 'balina awaji', thak: 'balina awaji', laziness: 'balina', susti: 'balina',
+			stress: 'balina general wellness', tanav: 'balina', tension: 'balina', sleep: 'balina', neend: 'balina', nind: 'balina', sone: 'balina', sona: 'balina', insomnia: 'balina',
 			rog: 'balina', health: 'wellness', sehat: 'wellness balina', bhookh: 'kabjkaatu balina', weight: 'balina', gain: 'balina', tonic: 'balina',
-			shilajit: 'awaji balina', ashwagandha: 'awaji balina', musli: 'awaji balina', kaunch: 'awaji balina',
+			shilajit: 'awaji balina', shilajeet: 'awaji balina', silajit: 'awaji balina', ashwagandha: 'awaji balina', aswagandha: 'awaji balina', musli: 'awaji balina', kaunch: 'awaji balina',
 			pack: 'combo', offer: 'combo', set: 'combo', bundle: 'combo', jodi: 'combo', kit: 'combo', kits: 'combo',
 			kombo: 'combo', conbo: 'combo', kambo: 'combo', cmbo: 'combo', combos: 'combo',
 			value: 'combo', saving: 'combo', discount: 'combo', sale: 'combo', deal: 'combo', deals: 'combo', twin: 'combo', double: 'combo', duo: 'combo', family: 'combo',
@@ -515,7 +515,12 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 			'best':1,'good':1,'ache':1,'achha':1,'accha':1,'badhiya':1,'badiya':1,'cheap':1,'sasta':1,'saste':1,'price':1,'rs':1,'inr':1,'rupees':1,
 			'products':1,'product':1,'item':1,'items':1,'medicine':1,'ayurvedic':1,'herbal':1,'natural':1,'organic':1,'pure':1,'shuddh':1,'shudh':1,
 			'dawai':1,'dawa':1,'ausadhi':1,'aushadhi':1,'jadibuti':1,'only':1,'daily':1,'use':1,'liya':1,'original':1,'asli':1,'recommended':1,'top':1,'new':1,'latest':1,'naya':1,'nayaa':1,
+			'nehin':1,'nahi':1,'nahin':1,'nhi':1,'aati':1,'aata':1,'aate':1,'hota':1,'hoti':1,'hote':1,'rehta':1,'rehti':1,'rehte':1,'lagta':1,'lagti':1,'raha':1,'rahi':1,'rahe':1,
+			'krta':1,'karti':1,'karte':1,'karta':1,'karna':1,'bahut':1,'bohot':1,'bahot':1,'bhot':1,'zyada':1,'jyada':1,'mujhe':1,'mujhko':1,'mere':1,'meri':1,'mera':1,'humko':1,
+			'problem':1,'dikkat':1,'pareshani':1,'samasya':1,'ilaj':1,'ilaaj':1,'upay':1,'nuskha':1,'raat':1,'subah':1,'din':1,'kya':1,'kaise':1,'kab':1,'kyu':1,'kyon':1,
+			'khana':1,'khane':1,'peena':1,'peene':1,'chalna':1,'chalne':1,'uthne':1,'baithne':1,'saath':1,'bina':1,'sirf':1,'bas':1,'ek':1,'to':1,'ye':1,'wo':1,'vo':1,'is':1,'us':1,'ya':1,
 			'के':1,'का':1,'की':1,'को':1,'में':1,'से':1,'पर':1,'भी':1,'और':1,'लिए':1,'वाला':1,'वाली':1,'वाले':1,'चाहिए':1,'दिखाओ':1,'बताओ':1,'दो':1,'देना':1,'लेना':1,'है':1,'हैं':1,'सब':1,
+			'नहीं':1,'आती':1,'आता':1,'होता':1,'होती':1,'रहता':1,'रहती':1,'बहुत':1,'ज्यादा':1,'मुझे':1,'मेरे':1,'मेरी':1,'दिक्कत':1,'परेशानी':1,'समस्या':1,'इलाज':1,'उपाय':1,'रात':1,'सुबह':1,'करता':1,'करती':1,
 			'दवा':1,'दवाई':1,'दवाइयां':1,'औषधि':1,'आयुर्वेदिक':1,'जड़ी':1,'बूटी':1,'हर्बल':1,'शुद्ध':1,'अच्छा':1,'अच्छी':1,'बढ़िया':1,'सस्ता':1,'सस्ते':1,'रुपये':1,'रुपए':1,'रु':1,'सबसे':1,'कीमत':1,'दाम':1
 		};
 		function parseQueryIntent(raw) {
@@ -569,13 +574,18 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 				var words = item._vvWords || (item._vvWords = rawTerms ? rawTerms.split(' ') : []);
 				var phonTerms = item._vvPhon || (item._vvPhon = words.map(phonetic).join(' '));
 				var totalScore = 0;
-				var ok = true;
+				var matchedCount = 0;
 				for (var t = 0; t < tokens.length; t++) {
 					var sc = tokenScore(tokens[t], words, rawTerms, phonTerms);
-					if (sc === 0) { ok = false; break; }
-					totalScore += sc;
+					if (sc > 0) {
+						matchedCount++;
+						totalScore += sc;
+					}
 				}
-				if (ok) scored.push({ el: item, score: totalScore, idx: idx });
+				if (matchedCount > 0) {
+					totalScore += (matchedCount * 200) + (matchedCount === tokens.length ? 300 : 0);
+					scored.push({ el: item, score: totalScore, idx: idx });
+				}
 				else item.setAttribute('hidden', '');
 			});
 			scored.sort(function (a, b) { return b.score - a.score || a.idx - b.idx; });

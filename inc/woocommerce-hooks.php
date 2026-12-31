@@ -556,7 +556,12 @@ function vanaveda_fuzzy_product_search_query( $query ) {
 		'best', 'good', 'ache', 'achha', 'accha', 'badhiya', 'badiya', 'cheap', 'sasta', 'saste', 'price', 'rs', 'inr', 'rupees',
 		'products', 'product', 'item', 'items', 'medicine', 'ayurvedic', 'herbal', 'natural', 'organic', 'pure', 'shuddh', 'shudh',
 		'dawai', 'dawa', 'ausadhi', 'aushadhi', 'jadibuti', 'only', 'daily', 'use', 'liya', 'original', 'asli', 'recommended', 'top', 'new', 'latest', 'naya', 'nayaa',
+		'nehin', 'nahi', 'nahin', 'nhi', 'aati', 'aata', 'aate', 'hota', 'hoti', 'hote', 'rehta', 'rehti', 'rehte', 'lagta', 'lagti', 'raha', 'rahi', 'rahe',
+		'krta', 'karti', 'karte', 'karta', 'karna', 'bahut', 'bohot', 'bahot', 'bhot', 'zyada', 'jyada', 'mujhe', 'mujhko', 'mere', 'meri', 'mera', 'humko',
+		'problem', 'dikkat', 'pareshani', 'samasya', 'ilaj', 'ilaaj', 'upay', 'nuskha', 'raat', 'subah', 'din', 'kya', 'kaise', 'kab', 'kyu', 'kyon',
+		'khana', 'khane', 'peena', 'peene', 'chalna', 'chalne', 'uthne', 'baithne', 'saath', 'bina', 'sirf', 'bas', 'ek', 'to', 'ye', 'wo', 'vo', 'is', 'us', 'ya',
 		'के', 'का', 'की', 'को', 'में', 'से', 'पर', 'भी', 'और', 'लिए', 'वाला', 'वाली', 'वाले', 'चाहिए', 'दिखाओ', 'बताओ', 'दो', 'देना', 'लेना', 'है', 'हैं', 'सब',
+		'नहीं', 'आती', 'आता', 'होता', 'होती', 'रहता', 'रहती', 'बहुत', 'ज्यादा', 'मुझे', 'मेरे', 'मेरी', 'दिक्कत', 'परेशानी', 'समस्या', 'इलाज', 'उपाय', 'रात', 'सुबह', 'करता', 'करती',
 		'दवा', 'दवाई', 'दवाइयां', 'औषधि', 'आयुर्वेदिक', 'जड़ी', 'बूटी', 'हर्बल', 'शुद्ध', 'अच्छा', 'अच्छी', 'बढ़िया', 'सस्ता', 'सस्ते', 'रुपये', 'रुपए', 'रु', 'सबसे', 'कीमत', 'दाम',
 	);
 	$raw_tokens = '' !== $norm_q ? explode( ' ', $norm_q ) : array();
@@ -593,13 +598,13 @@ function vanaveda_fuzzy_product_search_query( $query ) {
 		'body' => 'pain', 'sharir' => 'pain', 'bone' => 'pain', 'haddi' => 'pain', 'sprain' => 'pain', 'moch' => 'pain', 'cramp' => 'pain', 'nas' => 'pain', 'nerve' => 'pain',
 		'arthritis' => 'pain', 'gathiya' => 'pain', 'gathia' => 'pain', 'sciatica' => 'pain', 'swelling' => 'pain', 'sujan' => 'pain', 'soojan' => 'pain',
 		'stiffness' => 'pain', 'akdan' => 'pain', 'jakdan' => 'pain', 'muscle' => 'pain', 'manspeshi' => 'pain', 'massage' => 'pain oil', 'malish' => 'pain oil', 'maalish' => 'pain oil',
-		'ortho' => 'pain', 'relief' => 'pain', 'rahat' => 'pain', 'zeropain' => 'zero pain', 'oyl' => 'oil', 'tel' => 'oil', 'drop' => 'oil', 'drops' => 'oil',
+		'ortho' => 'pain', 'relief' => 'pain', 'rahat' => 'pain', 'zeropain' => 'zero pain', 'drd' => 'pain', 'sir' => 'balina pain', 'sar' => 'balina pain', 'oyl' => 'oil', 'tel' => 'oil', 'drop' => 'oil', 'drops' => 'oil',
 		// Digestive Wellness (Kabjkaatu Churn)
-		'pet' => 'digestive kabjkaatu', 'gas' => 'digestive kabjkaatu', 'acidity' => 'digestive kabjkaatu', 'constipation' => 'digestive kabjkaatu', 'constipat' => 'digestive kabjkaatu',
+		'pet' => 'digestive kabjkaatu', 'pait' => 'digestive kabjkaatu', 'gas' => 'digestive kabjkaatu', 'gais' => 'digestive kabjkaatu', 'acidity' => 'digestive kabjkaatu', 'esidity' => 'digestive kabjkaatu', 'constipation' => 'digestive kabjkaatu', 'constipat' => 'digestive kabjkaatu',
 		'kabz' => 'kabjkaatu digestive', 'kabj' => 'kabjkaatu digestive', 'kabja' => 'kabjkaatu digestive', 'kabjiyat' => 'kabjkaatu digestive', 'kabziyat' => 'kabjkaatu digestive',
 		'pachan' => 'digestive', 'bloating' => 'digestive kabjkaatu', 'afara' => 'digestive kabjkaatu', 'indigestion' => 'digestive kabjkaatu', 'badhazmi' => 'digestive kabjkaatu', 'hazma' => 'digestive kabjkaatu',
 		'heartburn' => 'digestive kabjkaatu', 'jalan' => 'digestive kabjkaatu', 'seene' => 'digestive kabjkaatu', 'stomach' => 'digestive kabjkaatu', 'aant' => 'digestive kabjkaatu',
-		'cleanse' => 'digestive kabjkaatu', 'detox' => 'digestive kabjkaatu', 'safai' => 'digestive kabjkaatu', 'motion' => 'digestive kabjkaatu', 'toilet' => 'digestive kabjkaatu',
+		'cleanse' => 'digestive kabjkaatu', 'detox' => 'digestive kabjkaatu', 'safai' => 'digestive kabjkaatu', 'saaf' => 'digestive kabjkaatu', 'saf' => 'digestive kabjkaatu', 'motion' => 'digestive kabjkaatu', 'toilet' => 'digestive kabjkaatu',
 		'latrine' => 'digestive kabjkaatu', 'stool' => 'digestive kabjkaatu', 'ulcer' => 'digestive kabjkaatu', 'colic' => 'digestive kabjkaatu', 'marod' => 'digestive kabjkaatu', 'dast' => 'digestive kabjkaatu',
 		'churn' => 'kabjkaatu', 'churan' => 'kabjkaatu', 'churna' => 'kabjkaatu', 'chooran' => 'kabjkaatu', 'choorna' => 'kabjkaatu', 'powder' => 'kabjkaatu', 'phanki' => 'kabjkaatu', 'faki' => 'kabjkaatu',
 		'kabjkattu' => 'kabjkaatu', 'kabjkato' => 'kabjkaatu', 'triphala' => 'kabjkaatu digestive', 'hing' => 'kabjkaatu digestive', 'ajwain' => 'kabjkaatu digestive', 'saunf' => 'kabjkaatu digestive',
@@ -617,10 +622,10 @@ function vanaveda_fuzzy_product_search_query( $query ) {
 		'awajix' => 'awaji', 'awazix' => 'awaji', 'awaaji' => 'awaji',
 		'stamina' => 'balina awaji', 'strength' => 'balina awaji', 'power' => 'balina awaji', 'vitality' => 'balina awaji', 'josh' => 'awaji balina', 'shakti' => 'awaji balina',
 		'mardana' => 'awaji balina', 'men' => 'awaji balina', 'mens' => 'awaji balina', 'male' => 'awaji balina',
-		'fatigue' => 'balina awaji', 'thakan' => 'balina awaji', 'thakawat' => 'balina awaji', 'laziness' => 'balina', 'susti' => 'balina',
-		'stress' => 'balina general wellness', 'tanav' => 'balina', 'tension' => 'balina', 'sleep' => 'balina', 'neend' => 'balina', 'nind' => 'balina', 'insomnia' => 'balina',
+		'fatigue' => 'balina awaji', 'thakan' => 'balina awaji', 'thakawat' => 'balina awaji', 'thak' => 'balina awaji', 'laziness' => 'balina', 'susti' => 'balina',
+		'stress' => 'balina general wellness', 'tanav' => 'balina', 'tension' => 'balina', 'sleep' => 'balina', 'neend' => 'balina', 'nind' => 'balina', 'sone' => 'balina', 'sona' => 'balina', 'insomnia' => 'balina',
 		'rog' => 'balina', 'health' => 'wellness', 'sehat' => 'wellness balina', 'bhookh' => 'kabjkaatu balina', 'weight' => 'balina', 'gain' => 'balina', 'tonic' => 'balina',
-		'shilajit' => 'awaji balina', 'ashwagandha' => 'awaji balina', 'musli' => 'awaji balina', 'kaunch' => 'awaji balina',
+		'shilajit' => 'awaji balina', 'shilajeet' => 'awaji balina', 'silajit' => 'awaji balina', 'ashwagandha' => 'awaji balina', 'aswagandha' => 'awaji balina', 'musli' => 'awaji balina', 'kaunch' => 'awaji balina',
 		// Forms, Combos & Offers
 		'pack' => 'combo', 'offer' => 'combo', 'set' => 'combo', 'bundle' => 'combo', 'jodi' => 'combo', 'kit' => 'combo', 'kits' => 'combo',
 		'kombo' => 'combo', 'conbo' => 'combo', 'kambo' => 'combo', 'cmbo' => 'combo', 'combos' => 'combo',
@@ -691,8 +696,9 @@ function vanaveda_fuzzy_product_search_query( $query ) {
 		$p_words = null;
 		$p_hay   = null;
 
-		$score = 0;
-		$ok    = true;
+		$score         = 0;
+		$matched_count = 0;
+		$token_total   = count( $tokens );
 		foreach ( $tokens as $tk ) {
 			if ( '' === $tk ) {
 				continue;
@@ -735,13 +741,13 @@ function vanaveda_fuzzy_product_search_query( $query ) {
 					}
 				}
 			}
-			if ( 0 === $tk_score ) {
-				$ok = false;
-				break;
+			if ( $tk_score > 0 ) {
+				$matched_count++;
+				$score += $tk_score;
 			}
-			$score += $tk_score;
 		}
-		if ( $ok ) {
+		if ( $matched_count > 0 ) {
+			$score += ( $matched_count * 200 ) + ( $matched_count === $token_total ? 300 : 0 );
 			if ( $bestseller_intent ) {
 				$score += ! empty( $item['featured'] ) ? 50 : 0;
 				$score += min( 40, (int) ( $item['sales'] ?? 0 ) );
