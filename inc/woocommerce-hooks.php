@@ -539,13 +539,16 @@ function vanaveda_fuzzy_product_search_query( $query ) {
 
 	foreach ( $catalog as $item ) {
 		$pid = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		if ( $pid <= 0 && ! empty( $item['url'] ) && function_exists( 'url_to_postid' ) ) {
+			$pid = (int) url_to_postid( $item['url'] );
+		}
 		if ( $pid <= 0 ) {
 			continue;
 		}
 		$haystack = strtolower(
 			trim(
 				( $item['title'] ?? '' ) . ' ' .
-				( $item['category'] ?? '' ) . ' ' .
+				( $item['cat'] ?? '' ) . ' ' .
 				( $item['terms'] ?? '' )
 			)
 		);

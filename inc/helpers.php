@@ -1740,7 +1740,7 @@ function vanaveda_get_search_catalog() {
 	if ( ! function_exists( 'wc_get_products' ) ) {
 		return array();
 	}
-	$cache_key = 'vanaveda_search_catalog_v1';
+	$cache_key = 'vanaveda_search_catalog_v2';
 	$cached    = get_transient( $cache_key );
 	if ( is_array( $cached ) ) {
 		return $cached;
@@ -1760,6 +1760,7 @@ function vanaveda_get_search_catalog() {
 		$hp_raw   = $hp->get_price();
 		$hp_price = ( '' !== $hp_raw && is_numeric( $hp_raw ) && (float) $hp_raw > 0 ) ? vanaveda_format_inr( $hp_raw ) : __( 'Price on request', 'vanaveda' );
 		$catalog[] = array(
+			'id'    => $hp->get_id(),
 			'title' => $hp->get_name(),
 			'url'   => get_permalink( $hp->get_id() ),
 			'thumb' => vanaveda_product_image_url( $hp, 'woocommerce_thumbnail' ),
@@ -1776,7 +1777,7 @@ function vanaveda_get_search_catalog() {
  * Flush cached header search catalog when products or categories change.
  */
 function vanaveda_flush_search_catalog_cache() {
-	delete_transient( 'vanaveda_search_catalog_v1' );
+	delete_transient( 'vanaveda_search_catalog_v2' );
 }
 add_action( 'save_post_product', 'vanaveda_flush_search_catalog_cache' );
 add_action( 'woocommerce_update_product', 'vanaveda_flush_search_catalog_cache' );
