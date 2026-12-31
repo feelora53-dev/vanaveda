@@ -56,7 +56,7 @@ function vanaveda_get_seo_context() {
 	}
 
 	$brand_name = function_exists( 'vanaveda_brand_name' ) ? vanaveda_brand_name() : get_bloginfo( 'name' );
-	$title      = wp_get_document_title();
+	$title      = '';
 	$desc       = '';
 	$canonical  = '';
 	$og_type    = 'website';
@@ -181,8 +181,9 @@ function vanaveda_output_seo_head() {
 		return;
 	}
 
-	$ctx       = vanaveda_get_seo_context();
-	$is_public = (bool) get_option( 'blog_public' );
+	$ctx        = vanaveda_get_seo_context();
+	$og_title   = ! empty( $ctx['title'] ) ? $ctx['title'] : wp_get_document_title();
+	$is_public  = (bool) get_option( 'blog_public' );
 	$is_utility = is_search()
 		|| is_404()
 		|| ( function_exists( 'is_cart' ) && is_cart() )
@@ -202,7 +203,7 @@ function vanaveda_output_seo_head() {
 	if ( ! $is_utility ) {
 		echo '<meta property="og:locale" content="en_IN">' . "\n";
 		echo '<meta property="og:type" content="' . esc_attr( $ctx['og_type'] ) . '">' . "\n";
-		echo '<meta property="og:title" content="' . esc_attr( $ctx['title'] ) . '">' . "\n";
+		echo '<meta property="og:title" content="' . esc_attr( $og_title ) . '">' . "\n";
 		if ( ! empty( $ctx['desc'] ) ) {
 			echo '<meta property="og:description" content="' . esc_attr( $ctx['desc'] ) . '">' . "\n";
 		}
@@ -214,7 +215,7 @@ function vanaveda_output_seo_head() {
 			echo '<meta property="og:image" content="' . esc_url( $ctx['og_image'] ) . '">' . "\n";
 		}
 		echo '<meta name="twitter:card" content="summary_large_image">' . "\n";
-		echo '<meta name="twitter:title" content="' . esc_attr( $ctx['title'] ) . '">' . "\n";
+		echo '<meta name="twitter:title" content="' . esc_attr( $og_title ) . '">' . "\n";
 		if ( ! empty( $ctx['desc'] ) ) {
 			echo '<meta name="twitter:description" content="' . esc_attr( $ctx['desc'] ) . '">' . "\n";
 		}
