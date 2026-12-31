@@ -809,3 +809,47 @@ function vanaveda_fuzzy_product_search_query( $query ) {
 }
 add_action( 'pre_get_posts', 'vanaveda_fuzzy_product_search_query', 20 );
 
+/**
+ * Generate a professional, unique 8-digit eCommerce order number for every WooCommerce order.
+ * Stored in `_vv_order_number` meta so Track Order and emails stay consistent.
+ *
+ * @param int $order_id Internal WC_Order ID.
+ * @return string 8-digit order number.
+ */
+function vanaveda_compute_order_number( $order_id ) {
+	$oid   = absint( $order_id );
+	$front = ( ( $oid * 7919 + 104729 ) % 899999 ) + 100000;
+	$tail  = str_pad( (string) ( $oid % 100 ), 2, '0', STR_PAD_LEFT );
+	return (string) $front . $tail;
+}
+
+add_filter( 'woocommerce_order_number', 'vanaveda_format_order_number', 10, 2 );
+function vanaveda_format_order_number( $order_number, $order ) {
+	if ( ! is_object( $order ) || ! method_exists( $order, 'get_id' ) ) {
+		return $order_number;
+	}
+	$oid = $order->get_id();
+	if ( $oid <= 0 ) {
+		return $order_number;
+	}
+	$stored = $order->get_meta( '_vv_order_number' );
+	if ( '' !== (string) $stored ) {
+		return (string) $stored;
+	}
+	$generated = vanaveda_compute_order_number( $oid );
+	$order->update_meta_data( '_vv_order_number', $generated );
+	$order->save_meta_data();
+	return $generated;
+}
+
+add_action( 'woocommerce_new_order', 'vanaveda_assign_order_number_on_create', 10, 2 );
+function vanaveda_assign_order_number_on_create( $order_id, $order = null ) {
+	if ( ! $order && function_exists( 'wc_get_order' ) ) {
+		$order = wc_get_order( $order_id );
+	}
+	if ( is_object( $order ) && '' === (string) $order->get_meta( '_vv_order_number' ) ) {
+		$order->update_meta_data( '_vv_order_number', vanaveda_compute_order_number( $order_id ) );
+		$order->save_meta_data();
+	}
+}
+

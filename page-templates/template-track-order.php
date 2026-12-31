@@ -32,8 +32,12 @@ if ( $is_post ) {
 		status_header( 429 );
 		$lookup_err = __( 'Too many tracking requests. Please wait a few minutes and try again.', 'vanaveda' );
 	} elseif ( $order_num && is_email( $email_val ) && function_exists( 'wc_get_order' ) ) {
-		$clean_num = ltrim( $order_num, '#' );
+		$clean_num = ltrim( trim( $order_num ), '#' );
 		$candidate = wc_get_order( absint( $clean_num ) );
+		if ( ! $candidate && function_exists( 'wc_get_orders' ) ) {
+			$by_meta   = wc_get_orders( array( 'meta_key' => '_vv_order_number', 'meta_value' => $clean_num, 'limit' => 1 ) );
+			$candidate = ! empty( $by_meta ) ? $by_meta[0] : false;
+		}
 		if ( $candidate && 0 === strcasecmp( $candidate->get_billing_email(), $email_val ) ) {
 			$order = $candidate;
 		} else {
@@ -76,7 +80,7 @@ get_header();
 
 			<form method="post" action="<?php echo esc_url( get_permalink() ); ?>" class="grid grid-cols-1 sm:grid-cols-12 gap-3 max-w-3xl">
 				<?php wp_nonce_field( 'vanaveda_track_order', 'vv_track_nonce' ); ?>
-				<input type="text" name="order_id" required value="<?php echo esc_attr( $order_num ); ?>" placeholder="<?php esc_attr_e( 'Order ID (e.g. 1042)', 'vanaveda' ); ?>" class="vv-min-input sm:col-span-4 h-11">
+				<input type="text" name="order_id" required value="<?php echo esc_attr( $order_num ); ?>" placeholder="<?php esc_attr_e( 'Order ID (e.g. 58429117)', 'vanaveda' ); ?>" class="vv-min-input sm:col-span-4 h-11">
 				<input type="email" name="email" required value="<?php echo esc_attr( $email_val ); ?>" placeholder="<?php esc_attr_e( 'Billing email address', 'vanaveda' ); ?>" class="vv-min-input sm:col-span-5 h-11">
 				<button type="submit" class="vv-min-btn vv-min-btn-primary sm:col-span-3 justify-center"><?php esc_html_e( 'Track Order', 'vanaveda' ); ?></button>
 			</form>
