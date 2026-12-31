@@ -226,10 +226,14 @@ function vanaveda_import_theme_image_attachment( $rel_path, $parent_id = 0, $alt
 		return 0;
 	}
 
-	require_once ABSPATH . 'wp-admin/includes/image.php';
-	$attach_data = wp_generate_attachment_metadata( $attach_id, $upload['file'] );
-	if ( is_array( $attach_data ) ) {
-		wp_update_attachment_metadata( $attach_id, $attach_data );
+	try {
+		require_once ABSPATH . 'wp-admin/includes/image.php';
+		$attach_data = wp_generate_attachment_metadata( $attach_id, $upload['file'] );
+		if ( is_array( $attach_data ) ) {
+			wp_update_attachment_metadata( $attach_id, $attach_data );
+		}
+	} catch ( Throwable $e ) {
+		// Keep attachment usable even if thumbnail generation fails on server GD/Imagick.
 	}
 	update_post_meta( $attach_id, '_vv_source_rel', $rel_path );
 	if ( '' !== $alt_text ) {
@@ -238,96 +242,163 @@ function vanaveda_import_theme_image_attachment( $rel_path, $parent_id = 0, $alt
 	return (int) $attach_id;
 }
 
+/**
+ * Shared studio image map (SKU -> theme relative WebP paths) and slug aliases.
+ *
+ * @return array{map: array<string, string[]>, aliases: array<string, string>}
+ */
+function vanaveda_get_studio_image_sync_map() {
+	return array(
+		'map'     => array(
+			'VV-01'       => array( '/assets/images/products/she-feel-combo.webp', '/assets/images/hover/she-feel-combo-ointment-oil.webp', '/assets/images/gallery/she-feel-combo-ointment-oil-benefits.webp', '/assets/images/gallery/herbs-women.webp' ),
+			'VV-02'       => array( '/assets/images/products/zero-pain-oil.webp', '/assets/images/hover/zero-pain-oil.webp', '/assets/images/gallery/zero-pain-oil-benefits.webp', '/assets/images/gallery/usage-oil.webp', '/assets/images/gallery/herbs-pain.webp' ),
+			'VV-03'       => array( '/assets/images/products/she-feel-capsule.webp', '/assets/images/hover/she-feel-capsule.webp', '/assets/images/gallery/she-feel-capsule-benefits.webp', '/assets/images/gallery/usage-capsule.webp', '/assets/images/gallery/herbs-women.webp' ),
+			'VV-04'       => array( '/assets/images/products/kabjkaatu-churn.webp', '/assets/images/hover/kabjkaatu-churn.webp', '/assets/images/gallery/kabjkaatu-churn-benefits.webp', '/assets/images/gallery/usage-churn.webp', '/assets/images/gallery/herbs-digestive.webp' ),
+			'VV-05'       => array( '/assets/images/products/ayurvedic-pain-oil.webp', '/assets/images/hover/ayurvedic-pain-oil.webp', '/assets/images/gallery/ayurvedic-pain-oil-benefits.webp', '/assets/images/gallery/usage-oil.webp', '/assets/images/gallery/herbs-pain.webp' ),
+			'VV-06'       => array( '/assets/images/products/awaji-x-capsule.webp', '/assets/images/hover/awaji-x-capsule.webp', '/assets/images/gallery/awaji-x-capsule-benefits.webp', '/assets/images/gallery/usage-capsule.webp', '/assets/images/gallery/herbs-vitality.webp' ),
+			'VV-07'       => array( '/assets/images/products/balina-capsule.webp', '/assets/images/hover/balina-capsule.webp', '/assets/images/gallery/balina-capsule-benefits.webp', '/assets/images/gallery/usage-capsule.webp', '/assets/images/gallery/herbs-vitality.webp' ),
+			'VV-08'       => array( '/assets/images/products/zero-pain-capsule.webp', '/assets/images/hover/zero-pain-capsule.webp', '/assets/images/gallery/zero-pain-capsule-benefits.webp', '/assets/images/gallery/zero-pain-capsule-why.webp', '/assets/images/gallery/zero-pain-capsule-who.webp' ),
+			'VV-COMBO-01' => array( '/assets/images/combos/combo-zero-pain-complete-care.webp', '/assets/images/hover/combo-zero-pain-complete-care.webp', '/assets/images/gallery/combo-zero-pain-complete-care-benefits.webp', '/assets/images/gallery/herbs-combo.webp' ),
+			'VV-COMBO-02' => array( '/assets/images/combos/combo-she-feel-hair-free.webp', '/assets/images/hover/combo-she-feel-hair-free.webp', '/assets/images/gallery/combo-she-feel-hair-free-benefits.webp', '/assets/images/gallery/herbs-women.webp' ),
+			'VV-COMBO-03' => array( '/assets/images/combos/combo-zero-pain-twin-pack.webp', '/assets/images/hover/combo-zero-pain-twin-pack.webp', '/assets/images/gallery/combo-zero-pain-twin-pack-benefits.webp', '/assets/images/gallery/herbs-pain.webp' ),
+			'VV-COMBO-04' => array( '/assets/images/combos/combo-pain-relief-power.webp', '/assets/images/hover/combo-pain-relief-power.webp', '/assets/images/gallery/combo-pain-relief-power-benefits.webp', '/assets/images/gallery/herbs-pain.webp' ),
+			'VV-COMBO-05' => array( '/assets/images/combos/combo-digestive-wellness.webp', '/assets/images/hover/combo-digestive-wellness.webp', '/assets/images/gallery/combo-digestive-wellness-benefits.webp', '/assets/images/gallery/herbs-digestive.webp' ),
+		),
+		'aliases' => array(
+			'she-feel-combo'                    => 'VV-01',
+			'she-feel-combo-ointment-oil'       => 'VV-01',
+			'zero-pain-oil'                     => 'VV-02',
+			'she-feel-capsule'                  => 'VV-03',
+			'kabjkaatu-churn'                   => 'VV-04',
+			'ayurvedic-pain-oil'                => 'VV-05',
+			'awaji-x-capsule'                   => 'VV-06',
+			'balina-capsule'                    => 'VV-07',
+			'zero-pain-capsule'                 => 'VV-08',
+			'combo-zero-pain-complete-care'     => 'VV-COMBO-01',
+			'zero-pain-complete-care-combo'     => 'VV-COMBO-01',
+			'combo-she-feel-hair-free'          => 'VV-COMBO-02',
+			'she-feel-hair-free-complete-combo' => 'VV-COMBO-02',
+			'combo-zero-pain-twin-pack'         => 'VV-COMBO-03',
+			'zero-pain-oil-twin-pack'           => 'VV-COMBO-03',
+			'combo-pain-relief-power'           => 'VV-COMBO-04',
+			'pain-relief-power-combo'           => 'VV-COMBO-04',
+			'combo-digestive-wellness'          => 'VV-COMBO-05',
+			'digestive-wellness-combo'          => 'VV-COMBO-05',
+		),
+	);
+}
+
+add_action( 'wp_ajax_vv_sync_single_product_images', 'vanaveda_ajax_sync_single_product_images' );
+function vanaveda_ajax_sync_single_product_images() {
+	if ( ! current_user_can( 'manage_options' ) ) {
+		wp_send_json_error( array( 'message' => 'Unauthorized' ), 403 );
+	}
+	check_ajax_referer( 'vv_sync_images_ajax', 'nonce' );
+	if ( function_exists( 'set_time_limit' ) ) {
+		@set_time_limit( 60 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+	}
+	$pid = isset( $_POST['product_id'] ) ? absint( $_POST['product_id'] ) : 0;
+	if ( $pid <= 0 || ! function_exists( 'wc_get_product' ) ) {
+		wp_send_json_error( array( 'message' => 'Invalid product' ) );
+	}
+	$prod = wc_get_product( $pid );
+	if ( ! $prod ) {
+		wp_send_json_error( array( 'message' => 'Product not found' ) );
+	}
+	$cfg  = vanaveda_get_studio_image_sync_map();
+	$sku  = strtoupper( trim( (string) $prod->get_sku() ) );
+	$slug = strtolower( trim( (string) $prod->get_slug() ) );
+	$key  = isset( $cfg['map'][ $sku ] ) ? $sku : ( $cfg['aliases'][ $slug ] ?? '' );
+	if ( '' === $key || empty( $cfg['map'][ $key ] ) ) {
+		wp_send_json_success( array( 'message' => $prod->get_name() . ' — skipped (no matching asset key)' ) );
+	}
+	$ids = array();
+	foreach ( $cfg['map'][ $key ] as $rel ) {
+		$att_id = vanaveda_import_theme_image_attachment( $rel, $pid, $prod->get_name() );
+		if ( $att_id > 0 ) {
+			$ids[] = $att_id;
+		}
+	}
+	if ( ! empty( $ids ) ) {
+		$prod->set_image_id( $ids[0] );
+		$prod->set_gallery_image_ids( array_slice( $ids, 1 ) );
+		$prod->save();
+	}
+	if ( ! empty( $_POST['is_last'] ) && function_exists( 'vanaveda_flush_search_catalog_cache' ) ) {
+		vanaveda_flush_search_catalog_cache();
+	}
+	wp_send_json_success( array( 'message' => sprintf( '%s (%s) — %d images synced', $prod->get_name(), $key, count( $ids ) ) ) );
+}
+
 function vanaveda_render_sync_product_images_page() {
 	if ( ! current_user_can( 'manage_options' ) ) {
 		return;
 	}
-
-	$results = array();
-	if ( isset( $_POST['vv_sync_images_nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['vv_sync_images_nonce'] ) ), 'vv_sync_images_action' ) ) {
-		if ( function_exists( 'wc_get_products' ) ) {
-			$catalog_map = array(
-				'VV-01'       => array( '/assets/images/products/she-feel-combo.webp', '/assets/images/hover/she-feel-combo-ointment-oil.webp', '/assets/images/gallery/she-feel-combo-ointment-oil-benefits.webp', '/assets/images/gallery/herbs-women.webp' ),
-				'VV-02'       => array( '/assets/images/products/zero-pain-oil.webp', '/assets/images/hover/zero-pain-oil.webp', '/assets/images/gallery/zero-pain-oil-benefits.webp', '/assets/images/gallery/usage-oil.webp', '/assets/images/gallery/herbs-pain.webp' ),
-				'VV-03'       => array( '/assets/images/products/she-feel-capsule.webp', '/assets/images/hover/she-feel-capsule.webp', '/assets/images/gallery/she-feel-capsule-benefits.webp', '/assets/images/gallery/usage-capsule.webp', '/assets/images/gallery/herbs-women.webp' ),
-				'VV-04'       => array( '/assets/images/products/kabjkaatu-churn.webp', '/assets/images/hover/kabjkaatu-churn.webp', '/assets/images/gallery/kabjkaatu-churn-benefits.webp', '/assets/images/gallery/usage-churn.webp', '/assets/images/gallery/herbs-digestive.webp' ),
-				'VV-05'       => array( '/assets/images/products/ayurvedic-pain-oil.webp', '/assets/images/hover/ayurvedic-pain-oil.webp', '/assets/images/gallery/ayurvedic-pain-oil-benefits.webp', '/assets/images/gallery/usage-oil.webp', '/assets/images/gallery/herbs-pain.webp' ),
-				'VV-06'       => array( '/assets/images/products/awaji-x-capsule.webp', '/assets/images/hover/awaji-x-capsule.webp', '/assets/images/gallery/awaji-x-capsule-benefits.webp', '/assets/images/gallery/usage-capsule.webp', '/assets/images/gallery/herbs-vitality.webp' ),
-				'VV-07'       => array( '/assets/images/products/balina-capsule.webp', '/assets/images/hover/balina-capsule.webp', '/assets/images/gallery/balina-capsule-benefits.webp', '/assets/images/gallery/usage-capsule.webp', '/assets/images/gallery/herbs-vitality.webp' ),
-				'VV-08'       => array( '/assets/images/products/zero-pain-capsule.webp', '/assets/images/hover/zero-pain-capsule.webp', '/assets/images/gallery/zero-pain-capsule-benefits.webp', '/assets/images/gallery/zero-pain-capsule-why.webp', '/assets/images/gallery/zero-pain-capsule-who.webp' ),
-				'VV-COMBO-01' => array( '/assets/images/combos/combo-zero-pain-complete-care.webp', '/assets/images/hover/combo-zero-pain-complete-care.webp', '/assets/images/gallery/combo-zero-pain-complete-care-benefits.webp', '/assets/images/gallery/herbs-combo.webp' ),
-				'VV-COMBO-02' => array( '/assets/images/combos/combo-she-feel-hair-free.webp', '/assets/images/hover/combo-she-feel-hair-free.webp', '/assets/images/gallery/combo-she-feel-hair-free-benefits.webp', '/assets/images/gallery/herbs-women.webp' ),
-				'VV-COMBO-03' => array( '/assets/images/combos/combo-zero-pain-twin-pack.webp', '/assets/images/hover/combo-zero-pain-twin-pack.webp', '/assets/images/gallery/combo-zero-pain-twin-pack-benefits.webp', '/assets/images/gallery/herbs-pain.webp' ),
-				'VV-COMBO-04' => array( '/assets/images/combos/combo-pain-relief-power.webp', '/assets/images/hover/combo-pain-relief-power.webp', '/assets/images/gallery/combo-pain-relief-power-benefits.webp', '/assets/images/gallery/herbs-pain.webp' ),
-				'VV-COMBO-05' => array( '/assets/images/combos/combo-digestive-wellness.webp', '/assets/images/hover/combo-digestive-wellness.webp', '/assets/images/gallery/combo-digestive-wellness-benefits.webp', '/assets/images/gallery/herbs-digestive.webp' ),
-			);
-			$slug_to_sku = array(
-				'she-feel-combo'                    => 'VV-01',
-				'she-feel-combo-ointment-oil'       => 'VV-01',
-				'zero-pain-oil'                     => 'VV-02',
-				'she-feel-capsule'                  => 'VV-03',
-				'kabjkaatu-churn'                   => 'VV-04',
-				'ayurvedic-pain-oil'                => 'VV-05',
-				'awaji-x-capsule'                   => 'VV-06',
-				'balina-capsule'                    => 'VV-07',
-				'zero-pain-capsule'                 => 'VV-08',
-				'combo-zero-pain-complete-care'     => 'VV-COMBO-01',
-				'zero-pain-complete-care-combo'     => 'VV-COMBO-01',
-				'combo-she-feel-hair-free'          => 'VV-COMBO-02',
-				'she-feel-hair-free-complete-combo' => 'VV-COMBO-02',
-				'combo-zero-pain-twin-pack'         => 'VV-COMBO-03',
-				'zero-pain-oil-twin-pack'           => 'VV-COMBO-03',
-				'combo-pain-relief-power'           => 'VV-COMBO-04',
-				'pain-relief-power-combo'           => 'VV-COMBO-04',
-				'combo-digestive-wellness'          => 'VV-COMBO-05',
-				'digestive-wellness-combo'          => 'VV-COMBO-05',
-			);
-
-			$products = wc_get_products( array( 'limit' => -1, 'status' => 'any' ) );
-			foreach ( $products as $prod ) {
-				$sku  = strtoupper( trim( (string) $prod->get_sku() ) );
-				$slug = strtolower( trim( (string) $prod->get_slug() ) );
-				$key  = isset( $catalog_map[ $sku ] ) ? $sku : ( $slug_to_sku[ $slug ] ?? '' );
-				if ( '' === $key || empty( $catalog_map[ $key ] ) ) {
-					continue;
-				}
-				$ids = array();
-				foreach ( $catalog_map[ $key ] as $rel ) {
-					$att_id = vanaveda_import_theme_image_attachment( $rel, $prod->get_id(), $prod->get_name() );
-					if ( $att_id > 0 ) {
-						$ids[] = $att_id;
-					}
-				}
-				if ( ! empty( $ids ) ) {
-					$prod->set_image_id( $ids[0] );
-					$prod->set_gallery_image_ids( array_slice( $ids, 1 ) );
-					$prod->save();
-					$results[] = sprintf( '%s (%s) — %d images synced', $prod->get_name(), $key, count( $ids ) );
-				}
-			}
-			if ( function_exists( 'vanaveda_flush_search_catalog_cache' ) ) {
-				vanaveda_flush_search_catalog_cache();
+	$product_list = array();
+	if ( function_exists( 'wc_get_products' ) ) {
+		$cfg      = vanaveda_get_studio_image_sync_map();
+		$products = wc_get_products( array( 'limit' => -1, 'status' => 'any' ) );
+		foreach ( $products as $prod ) {
+			$sku  = strtoupper( trim( (string) $prod->get_sku() ) );
+			$slug = strtolower( trim( (string) $prod->get_slug() ) );
+			$key  = isset( $cfg['map'][ $sku ] ) ? $sku : ( $cfg['aliases'][ $slug ] ?? '' );
+			if ( '' !== $key ) {
+				$product_list[] = array(
+					'id'   => $prod->get_id(),
+					'name' => $prod->get_name(),
+				);
 			}
 		}
 	}
+	$ajax_nonce = wp_create_nonce( 'vv_sync_images_ajax' );
 	?>
 	<div class="wrap">
 		<h1><?php esc_html_e( 'Sync Studio Product Images to Media Library', 'vanaveda' ); ?></h1>
-		<p><?php esc_html_e( 'Click the button below to import all new studio WebP product, hover, and gallery images directly into the WordPress Media Library and attach them to your WooCommerce products.', 'vanaveda' ); ?></p>
-		<?php if ( ! empty( $results ) ) : ?>
-			<div class="notice notice-success">
-				<p><strong><?php esc_html_e( 'Updated products:', 'vanaveda' ); ?></strong></p>
-				<ul style="list-style:disc;padding-left:20px;">
-					<?php foreach ( $results as $line ) : ?>
-						<li><?php echo esc_html( $line ); ?></li>
-					<?php endforeach; ?>
-				</ul>
-			</div>
-		<?php endif; ?>
-		<form method="post">
-			<?php wp_nonce_field( 'vv_sync_images_action', 'vv_sync_images_nonce' ); ?>
-			<button type="submit" class="button button-primary button-large"><?php esc_html_e( 'Sync New WebP Images Now', 'vanaveda' ); ?></button>
-		</form>
+		<p><?php esc_html_e( 'Imports all new studio WebP product, hover, and gallery images into the WordPress Media Library one product at a time (safe against server timeouts).', 'vanaveda' ); ?></p>
+		<p>
+			<button type="button" id="vv-sync-start-btn" class="button button-primary button-large" <?php echo empty( $product_list ) ? 'disabled' : ''; ?>>
+				<?php esc_html_e( 'Sync New WebP Images Now', 'vanaveda' ); ?>
+			</button>
+			<span id="vv-sync-status" style="margin-left:12px;font-weight:600;"></span>
+		</p>
+		<ul id="vv-sync-log" style="list-style:disc;padding-left:20px;margin-top:14px;"></ul>
 	</div>
+	<script>
+	(function(){
+		var btn = document.getElementById('vv-sync-start-btn');
+		var statusEl = document.getElementById('vv-sync-status');
+		var logEl = document.getElementById('vv-sync-log');
+		var queue = <?php echo wp_json_encode( $product_list ); ?>;
+		var nonce = <?php echo wp_json_encode( $ajax_nonce ); ?>;
+		if (!btn || !queue.length) return;
+		btn.addEventListener('click', async function(){
+			btn.disabled = true;
+			logEl.innerHTML = '';
+			for (var i = 0; i < queue.length; i++) {
+				var item = queue[i];
+				statusEl.textContent = 'Syncing ' + (i + 1) + ' / ' + queue.length + ': ' + item.name + '...';
+				var fd = new FormData();
+				fd.append('action', 'vv_sync_single_product_images');
+				fd.append('nonce', nonce);
+				fd.append('product_id', item.id);
+				if (i === queue.length - 1) fd.append('is_last', '1');
+				try {
+					var res = await fetch(ajaxurl, { method: 'POST', credentials: 'same-origin', body: fd });
+					var json = await res.json();
+					var li = document.createElement('li');
+					li.textContent = (json && json.data && json.data.message) ? json.data.message : (item.name + ' — done');
+					logEl.appendChild(li);
+				} catch (err) {
+					var liErr = document.createElement('li');
+					liErr.style.color = '#b91c1c';
+					liErr.textContent = item.name + ' — error: ' + err.message;
+					logEl.appendChild(liErr);
+				}
+			}
+			statusEl.textContent = 'Done! All ' + queue.length + ' products updated in Media Library.';
+			btn.disabled = false;
+		});
+	})();
+	</script>
 	<?php
 }
