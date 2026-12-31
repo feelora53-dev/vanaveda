@@ -515,8 +515,37 @@ function vanaveda_fuzzy_product_search_query( $query ) {
 	if ( '' === $raw_q ) {
 		return;
 	}
-	$norm_q = trim( (string) preg_replace( '/\s+/', ' ', preg_replace( '/[^a-z0-9\s]/', ' ', strtolower( $raw_q ) ) ) );
-	if ( '' === $norm_q ) {
+	$q_lower = strtolower( $raw_q );
+
+	// Parse Meesho-style price intents: "under 300", "below 200", "above 150", "100 to 300", "300 ke andar".
+	$min_price = null;
+	$max_price = null;
+	if ( preg_match( '/\b(?:between\s+)?(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\s*(?:to|-|and)\s*(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\b/', $q_lower, $pm ) ) {
+		$min_price = (float) $pm[1];
+		$max_price = (float) $pm[2];
+		$q_lower   = str_replace( $pm[0], ' ', $q_lower );
+	}
+	if ( preg_match( '/\b(?:under|below|less\s+than|upto|up\s+to|within|max)\s*(?:rs\.?|inr|₹)?\s*(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\b/', $q_lower, $pm ) ) {
+		$max_price = (float) $pm[1];
+		$q_lower   = str_replace( $pm[0], ' ', $q_lower );
+	} elseif ( preg_match( '/\b(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\s*(?:ke\s+andar|se\s+kam|tak|under|below)\b/', $q_lower, $pm ) ) {
+		$max_price = (float) $pm[1];
+		$q_lower   = str_replace( $pm[0], ' ', $q_lower );
+	}
+	if ( preg_match( '/\b(?:above|over|more\s+than|min|starting)\s*(?:rs\.?|inr|₹)?\s*(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\b/', $q_lower, $pm ) ) {
+		$min_price = (float) $pm[1];
+		$q_lower   = str_replace( $pm[0], ' ', $q_lower );
+	} elseif ( preg_match( '/\b(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\s*(?:se\s+(?:zyada|jyada|upar)|above|plus)\b/', $q_lower, $pm ) ) {
+		$min_price = (float) $pm[1];
+		$q_lower   = str_replace( $pm[0], ' ', $q_lower );
+	}
+
+	$norm_q = trim( (string) preg_replace( '/\s+/', ' ', preg_replace( '/[^a-z0-9\s]/', ' ', $q_lower ) ) );
+	$stop_words = array( 'for', 'in', 'the', 'a', 'an', 'of', 'with', 'and', 'ke', 'ka', 'ki', 'me', 'mein', 'liye', 'wala', 'wali', 'best', 'good', 'cheap', 'sasta', 'price', 'rs', 'inr', 'rupees', 'products', 'product', 'item', 'items', 'medicine', 'ayurvedic', 'only' );
+	$raw_tokens = '' !== $norm_q ? explode( ' ', $norm_q ) : array();
+	$tokens     = array_values( array_diff( $raw_tokens, $stop_words ) );
+
+	if ( empty( $tokens ) && null === $min_price && null === $max_price ) {
 		return;
 	}
 
@@ -534,7 +563,6 @@ function vanaveda_fuzzy_product_search_query( $query ) {
 		return;
 	}
 
-	$tokens  = explode( ' ', $norm_q );
 	$matched = array();
 
 	foreach ( $catalog as $item ) {
@@ -543,6 +571,17 @@ function vanaveda_fuzzy_product_search_query( $query ) {
 			$pid = (int) url_to_postid( $item['url'] );
 		}
 		if ( $pid <= 0 ) {
+			continue;
+		}
+		$p_num = isset( $item['price_num'] ) ? (float) $item['price_num'] : (float) preg_replace( '/[^0-9.]/', '', (string) ( $item['price'] ?? '0' ) );
+		if ( null !== $max_price && ( $p_num <= 0 || $p_num > $max_price ) ) {
+			continue;
+		}
+		if ( null !== $min_price && $p_num < $min_price ) {
+			continue;
+		}
+		if ( empty( $tokens ) ) {
+			$matched[ $pid ] = 100;
 			continue;
 		}
 		$haystack = strtolower(

@@ -458,15 +458,50 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 			}
 			return 0;
 		}
+		var STOP_WORDS = { 'for':1,'in':1,'the':1,'a':1,'an':1,'of':1,'with':1,'and':1,'ke':1,'ka':1,'ki':1,'me':1,'mein':1,'liye':1,'wala':1,'wali':1,'best':1,'good':1,'cheap':1,'sasta':1,'price':1,'rs':1,'inr':1,'rupees':1,'products':1,'product':1,'item':1,'items':1,'medicine':1,'ayurvedic':1,'only':1 };
+		function parseQueryIntent(raw) {
+			var q = (raw || '').toLowerCase();
+			var minP = null, maxP = null;
+			var m = q.match(/\b(?:between\s+)?(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\s*(?:to|-|and)\s*(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\b/);
+			if (m) { minP = parseFloat(m[1]); maxP = parseFloat(m[2]); q = q.replace(m[0], ' '); }
+			m = q.match(/\b(?:under|below|less\s+than|upto|up\s+to|within|max)\s*(?:rs\.?|inr|₹)?\s*(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\b/);
+			if (m) { maxP = parseFloat(m[1]); q = q.replace(m[0], ' '); }
+			else {
+				m = q.match(/\b(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\s*(?:ke\s+andar|se\s+kam|tak|under|below)\b/);
+				if (m) { maxP = parseFloat(m[1]); q = q.replace(m[0], ' '); }
+			}
+			m = q.match(/\b(?:above|over|more\s+than|min|starting)\s*(?:rs\.?|inr|₹)?\s*(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\b/);
+			if (m) { minP = parseFloat(m[1]); q = q.replace(m[0], ' '); }
+			else {
+				m = q.match(/\b(\d+(?:\.\d+)?)\s*(?:rs|inr|₹)?\s*(?:se\s+(?:zyada|jyada|upar)|above|plus)\b/);
+				if (m) { minP = parseFloat(m[1]); q = q.replace(m[0], ' '); }
+			}
+			var cleaned = normText(q);
+			var tokens = cleaned ? cleaned.split(' ').filter(function (tk) { return tk && !STOP_WORDS[tk]; }) : [];
+			return { raw: normText(raw), tokens: tokens, minP: minP, maxP: maxP };
+		}
 		function filterSearchResults() {
 			if (!searchInput || !searchItems.length) return;
-			var q = normText(searchInput.value);
-			var tokens = q ? q.split(' ') : [];
+			var intent = parseQueryIntent(searchInput.value);
+			var hasQuery = intent.raw.length > 0;
+			var tokens = intent.tokens;
 			var scored = [];
 			searchItems.forEach(function (item, idx) {
-				if (!tokens.length) {
+				if (!hasQuery) {
 					if (idx < 4) scored.push({ el: item, score: 100, idx: idx });
 					else item.setAttribute('hidden', '');
+					return;
+				}
+				var priceNum = item._vvPrice;
+				if (priceNum === undefined) {
+					var pText = (item.textContent || '').replace(/,/g, '');
+					var pm = pText.match(/₹\s*(\d+(?:\.\d+)?)/);
+					priceNum = item._vvPrice = pm ? parseFloat(pm[1]) : 0;
+				}
+				if (intent.maxP !== null && (priceNum <= 0 || priceNum > intent.maxP)) { item.setAttribute('hidden', ''); return; }
+				if (intent.minP !== null && priceNum < intent.minP) { item.setAttribute('hidden', ''); return; }
+				if (!tokens.length) {
+					scored.push({ el: item, score: 100, idx: idx });
 					return;
 				}
 				var rawTerms = item._vvRaw || (item._vvRaw = normText(item.getAttribute('data-search-terms') || ''));
@@ -486,16 +521,16 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 			var shown = 0;
 			var listParent = searchItems[0] ? searchItems[0].parentNode : null;
 			scored.forEach(function (entry) {
-				if (!q || shown < 8) {
+				if (!hasQuery || shown < 8) {
 					entry.el.removeAttribute('hidden');
-					if (q && listParent) listParent.appendChild(entry.el);
+					if (hasQuery && listParent) listParent.appendChild(entry.el);
 					shown++;
 				} else {
 					entry.el.setAttribute('hidden', '');
 				}
 			});
 			if (searchLabel) {
-				searchLabel.textContent = q ? 'Matching Products' : 'Popular Products';
+				searchLabel.textContent = hasQuery ? 'Matching Products' : 'Popular Products';
 			}
 			if (searchEmpty) {
 				if (shown === 0) searchEmpty.removeAttribute('hidden');
