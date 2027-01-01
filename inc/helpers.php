@@ -594,6 +594,10 @@ function vanaveda_product_hover_url( $product ) {
 		if ( ! empty( $gallery ) ) {
 			$url = wp_get_attachment_image_url( (int) $gallery[0], 'medium_large' );
 			if ( $url ) {
+				$att_file = get_attached_file( (int) $gallery[0] );
+				if ( $att_file && file_exists( $att_file ) ) {
+					return add_query_arg( 'v', (string) filemtime( $att_file ), $url );
+				}
 				return $url;
 			}
 		}
