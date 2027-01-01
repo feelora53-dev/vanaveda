@@ -68,19 +68,20 @@ foreach ( $mega_cats as $idx => $term ) {
 $offers_url  = vanaveda_get_page_url( 'page-templates/template-offers.php', 'offers' );
 $total_products = post_type_exists( 'product' ) ? (int) wp_count_posts( 'product' )->publish : 0;
 $drawer_links = array(
-	array( __( 'All Products', 'vanaveda' ), $shop_url ),
-	array( __( 'Consult Ayurvedic Expert', 'vanaveda' ), $consult_url ),
+	array( __( 'All Products', 'vanaveda' ), $shop_url, '', 'storefront' ),
+	array( __( 'Consult Ayurvedic Expert', 'vanaveda' ), $consult_url, '', 'medical_services' ),
 );
 foreach ( $mega_items as $mi ) {
-	$drawer_links[] = array( $mi['label'], $mi['url'] );
+	$drawer_links[] = array( $mi['label'], $mi['url'], $mi['image'] ?? '', $mi['icon'] ?? 'eco' );
 }
 if ( '' !== $combo_slug ) {
-	$drawer_links[] = array( __( 'Combo Deals', 'vanaveda' ), vanaveda_cat_url( $combo_slug ) );
+	$combo_img      = function_exists( 'vanaveda_get_category_asset_image_url' ) ? vanaveda_get_category_asset_image_url( $combo_slug ) : '';
+	$drawer_links[] = array( __( 'Combo Deals', 'vanaveda' ), vanaveda_cat_url( $combo_slug ), $combo_img, 'local_offer' );
 }
 foreach ( array( 'about-us' => __( 'About Us', 'vanaveda' ), 'contact-us' => __( 'Contact Us', 'vanaveda' ), 'faq' => __( 'FAQs', 'vanaveda' ) ) as $slug => $label ) {
 	$page_link = vanaveda_get_page_link_if_exists( $slug );
 	if ( $page_link ) {
-		$drawer_links[] = array( $label, $page_link );
+		$drawer_links[] = array( $label, $page_link, '', 'info' );
 	}
 }
 $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_get_search_catalog() : array();
@@ -830,13 +831,20 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 		<div class="flex flex-col gap-1">
 			<?php foreach ( $drawer_links as $dl ) : ?>
 				<?php
-				$href = is_wp_error( $dl[1] ) ? $shop_url : $dl[1];
-				printf(
-					'<a href="%s" class="py-2.5 px-3 rounded-xl hover:bg-surface-container text-on-surface font-body text-body-md transition-colors">%s</a>',
-					esc_url( $href ),
-					esc_html( $dl[0] )
-				);
+				$href   = is_wp_error( $dl[1] ) ? $shop_url : $dl[1];
+				$dl_img = ! empty( $dl[2] ) ? $dl[2] : '';
+				$dl_ico = ! empty( $dl[3] ) ? $dl[3] : 'eco';
 				?>
+				<a href="<?php echo esc_url( $href ); ?>" class="py-2 px-3 rounded-xl hover:bg-surface-container text-on-surface font-body text-body-md transition-colors flex items-center gap-3">
+					<?php if ( '' !== $dl_img ) : ?>
+						<img src="<?php echo esc_url( $dl_img ); ?>" alt="" width="36" height="36" loading="lazy" class="w-9 h-9 rounded-lg object-cover shrink-0 border border-outline-variant/60 bg-white">
+					<?php else : ?>
+						<span class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style="background-color: #ECF3E9; color: #305724;">
+							<?php echo vanaveda_icon( $dl_ico, 'text-[19px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+						</span>
+					<?php endif; ?>
+					<span><?php echo esc_html( $dl[0] ); ?></span>
+				</a>
 			<?php endforeach; ?>
 		</div>
 
