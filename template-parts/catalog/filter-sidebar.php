@@ -7,7 +7,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
-$action_url     = $args['action_url'] ?? vanaveda_shop_url();
+$action_url       = $args['action_url'] ?? vanaveda_shop_url();
+$is_mobile_drawer = ! empty( $args['is_mobile_drawer'] );
 $hide_brand     = true; // Single-brand storefront filters by category, concern, form, and price.
 $selected_cats  = isset( $_GET['vv_cat'] ) ? array_map( 'sanitize_title', (array) wp_unslash( $_GET['vv_cat'] ) ) : array();
 $selected_brand = isset( $_GET['vv_brand'] ) ? array_map( 'sanitize_title', (array) wp_unslash( $_GET['vv_brand'] ) ) : array();
@@ -25,8 +26,10 @@ $brand_terms = taxonomy_exists( 'product_brand' ) ? get_terms( array( 'taxonomy'
 		<input type="hidden" name="post_type" value="product">
 	<?php endif; ?>
 
-	<div class="sticky top-0 z-10 bg-surface flex items-center justify-between border-b border-outline-variant pt-1 pb-3 -mt-1">
-		<h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface"><?php esc_html_e( 'Filters', 'vanaveda' ); ?></h2>
+	<div class="sticky top-0 z-10 bg-surface flex items-center <?php echo $is_mobile_drawer ? 'justify-end' : 'justify-between border-b border-outline-variant pt-1 pb-3 -mt-1'; ?>">
+		<?php if ( ! $is_mobile_drawer ) : ?>
+			<h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface"><?php esc_html_e( 'Filters', 'vanaveda' ); ?></h2>
+		<?php endif; ?>
 		<a href="<?php echo esc_url( $action_url ); ?>" data-vv-filter-clear data-design-text-token="label-sm" class="font-label text-label-sm text-primary hover:underline"><?php esc_html_e( 'Clear All', 'vanaveda' ); ?></a>
 	</div>
 

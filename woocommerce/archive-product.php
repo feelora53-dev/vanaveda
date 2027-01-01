@@ -155,7 +155,7 @@ $cat_pills       = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' =
 				<?php echo vanaveda_icon( 'close', 'text-[21px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 			</button>
 		</div>
-		<?php get_template_part( 'template-parts/catalog/filter-sidebar', null, array( 'action_url' => $shop_url ) ); ?>
+		<?php get_template_part( 'template-parts/catalog/filter-sidebar', null, array( 'action_url' => $shop_url, 'is_mobile_drawer' => true ) ); ?>
 	</div>
 </div>
 <?php get_footer();

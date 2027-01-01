@@ -202,7 +202,7 @@ endif;
 			<span class="font-title text-title-md text-primary"><?php esc_html_e( 'Filters', 'vanaveda' ); ?></span>
 			<button id="vv-mobile-filter-close" type="button" aria-label="<?php esc_attr_e( 'Close filters', 'vanaveda' ); ?>" class="w-10 h-10 rounded flex items-center justify-center hover:bg-surface-container"><?php echo vanaveda_icon( 'close', 'text-[21px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></button>
 		</div>
-		<?php get_template_part( 'template-parts/catalog/filter-sidebar', null, array( 'action_url' => $term_url ) ); ?>
+		<?php get_template_part( 'template-parts/catalog/filter-sidebar', null, array( 'action_url' => $term_url, 'is_mobile_drawer' => true ) ); ?>
 	</div>
 </div>
 <?php get_footer();
