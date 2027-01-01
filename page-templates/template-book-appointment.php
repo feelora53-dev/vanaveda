@@ -57,23 +57,24 @@ $time_slots  = array( '10:00 AM', '11:30 AM', '01:00 PM', '03:00 PM', '04:30 PM'
 	?>
 	<style>
 		.vv-consult-banner { position: relative; width: 100%; overflow: hidden; background-color: #252D27; touch-action: pan-y; }
-		.vv-consult-slide { position: relative; min-height: 360px; width: 100%; }
-		.vv-consult-slide > img { object-position: center top; }
-		.vv-consult-content { position: relative; z-index: 10; min-height: 360px; display: flex; align-items: center; padding: 4.25rem 0 3.75rem; }
-		.vv-consult-overlay { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20, 32, 22, 0.72) 0%, rgba(20, 32, 22, 0.82) 100%); }
+		.vv-consult-slide { position: relative; width: 100%; display: flex; flex-direction: column; }
+		.vv-consult-img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: center top; display: block; }
+		.vv-consult-overlay { display: none; }
+		.vv-consult-content { position: relative; z-index: 10; display: flex; align-items: center; padding: 1.5rem 0 3.25rem; }
 		.vv-consult-arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 20; width: 40px; height: 40px; border-radius: 9999px; background: rgba(255, 255, 255, 0.9); color: #252D27; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16); transition: background 0.2s ease; }
 		.vv-consult-arrow:hover { background: #FFFFFF; }
 		@media (max-width: 767px) {
 			.vv-consult-arrow { display: none; }
+			.vv-consult-slide:not([hidden]) { display: flex; }
 		}
 		@media (min-width: 768px) {
-			.vv-consult-slide, .vv-consult-content { min-height: 420px; }
-			.vv-consult-content { padding: 3.5rem 2.75rem 4.25rem; }
-			.vv-consult-overlay { background: linear-gradient(90deg, rgba(20, 32, 22, 0.84) 0%, rgba(20, 32, 22, 0.54) 55%, rgba(20, 32, 22, 0.22) 100%); }
+			.vv-consult-slide { display: block; min-height: 440px; }
+			.vv-consult-img { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; object-position: 72% center; }
+			.vv-consult-overlay { display: block; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(20, 32, 22, 0.84) 0%, rgba(20, 32, 22, 0.54) 55%, rgba(20, 32, 22, 0.22) 100%); }
+			.vv-consult-content { min-height: 440px; padding: 3.5rem 2.75rem 4.25rem; }
 		}
 		@media (min-width: 1024px) {
 			.vv-consult-slide, .vv-consult-content { min-height: 480px; }
-			.vv-consult-slide > img { object-position: 72% center; }
 			.vv-consult-overlay { background: linear-gradient(90deg, rgba(25, 34, 28, 0.72) 0%, rgba(25, 34, 28, 0.34) 55%, rgba(25, 34, 28, 0.08) 100%); }
 			.vv-consult-content { padding: 4rem 3.5rem 4.75rem; }
 			.vv-consult-arrow { width: 44px; height: 44px; }
@@ -91,7 +92,7 @@ $time_slots  = array( '10:00 AM', '11:30 AM', '01:00 PM', '03:00 PM', '04:30 PM'
 					<img
 						src="<?php echo esc_url( $slide['image'] ); ?>"
 						alt="<?php echo esc_attr( $slide['title'] ); ?>"
-						class="absolute inset-0 w-full h-full object-cover"
+						class="vv-consult-img"
 					/>
 					<div class="vv-consult-overlay" aria-hidden="true"></div>
 
