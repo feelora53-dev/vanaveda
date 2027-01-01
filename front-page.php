@@ -362,13 +362,40 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 
 			<script>
 			(function(){
+				var grid = document.getElementById('vv-concern-grid');
 				var tabs = document.querySelectorAll('#vv-concern-tabs [data-concern-filter]');
-				var items = document.querySelectorAll('#vv-concern-grid .vv-concern-item');
+				var items = grid ? Array.prototype.slice.call(grid.querySelectorAll('.vv-concern-item')) : [];
 				var viewAll = document.getElementById('vv-concern-viewall');
-				if (!tabs.length || !items.length) return;
-				var LIMIT = 4;
-				function apply(btn) {
-					var target = btn.getAttribute('data-concern-filter');
+				if (!tabs.length || !items.length || !grid) return;
+				var LIMIT = Math.min(4, items.length);
+				var STORE_KEY = 'vv_cat_interest';
+
+				function getScores() {
+					try { return JSON.parse(window.localStorage.getItem(STORE_KEY) || '{}') || {}; } catch (e) { return {}; }
+				}
+				function bumpInterest(catSlug, pts) {
+					if (!catSlug || catSlug === 'all') return;
+					try {
+						var scores = getScores();
+						catSlug.split(',').forEach(function(c){
+							c = c.trim().toLowerCase();
+							if (!c) return;
+							scores[c] = (scores[c] || 0) + (pts || 1);
+						});
+						window.localStorage.setItem(STORE_KEY, JSON.stringify(scores));
+					} catch (e) {}
+				}
+				function itemInterestScore(wrap, scores) {
+					var card = wrap.querySelector('[data-vv-cat]');
+					var cats = card ? (card.getAttribute('data-vv-cat') || '').toLowerCase().split(',') : [];
+					var best = 0;
+					cats.forEach(function(c){ if (scores[c] && scores[c] > best) best = scores[c]; });
+					return best;
+				}
+
+				function apply(btn, savePref) {
+					var target = (btn.getAttribute('data-concern-filter') || 'all').toLowerCase();
+					if (savePref && target !== 'all') bumpInterest(target, 3);
 					tabs.forEach(function(t){
 						var on = t === btn;
 						t.classList.toggle('is-active', on);
@@ -378,17 +405,40 @@ $contact_url    = vanaveda_get_page_url( 'page-templates/template-contact.php', 
 						var url = btn.getAttribute('data-viewall-url') || viewAll.getAttribute('data-shop-url');
 						if (url) viewAll.setAttribute('href', url);
 					}
-					var shown = 0;
-					items.forEach(function(wrap){
+					var scores = getScores();
+					var primary = [];
+					var others = [];
+					items.forEach(function(wrap, idx){
 						var card = wrap.querySelector('[data-vv-cat]');
 						var cats = card ? (card.getAttribute('data-vv-cat') || '').toLowerCase().split(',') : [];
-						var match = (target === 'all') || cats.indexOf(target) !== -1;
-						if (match && shown < LIMIT) { wrap.removeAttribute('hidden'); shown++; } else { wrap.setAttribute('hidden', ''); }
+						if (target === 'all') {
+							primary.push({ el: wrap, score: itemInterestScore(wrap, scores), idx: idx });
+						} else if (cats.indexOf(target) !== -1) {
+							primary.push({ el: wrap, score: 1000 + itemInterestScore(wrap, scores), idx: idx });
+						} else {
+							others.push({ el: wrap, score: itemInterestScore(wrap, scores), idx: idx });
+						}
+					});
+					primary.sort(function(a, b){ return b.score - a.score || a.idx - b.idx; });
+					others.sort(function(a, b){ return b.score - a.score || a.idx - b.idx; });
+					var ordered = primary.concat(others);
+					ordered.forEach(function(entry, pos){
+						grid.appendChild(entry.el);
+						if (pos < LIMIT) entry.el.removeAttribute('hidden');
+						else entry.el.setAttribute('hidden', '');
 					});
 				}
-				tabs.forEach(function(btn){
-					btn.addEventListener('click', function(){ apply(btn); });
+
+				// Track clicks on product cards so the user's favourite category moves to #1 automatically.
+				document.addEventListener('click', function(e){
+					var card = e.target.closest('[data-vv-cat]');
+					if (card) bumpInterest(card.getAttribute('data-vv-cat'), 2);
 				});
+
+				tabs.forEach(function(btn){
+					btn.addEventListener('click', function(){ apply(btn, true); });
+				});
+				if (tabs[0]) apply(tabs[0], false);
 			})();
 			</script>
 		</section>
