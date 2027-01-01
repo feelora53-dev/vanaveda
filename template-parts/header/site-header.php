@@ -813,7 +813,10 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 <div id="mobile-drawer" hidden class="fixed inset-0 z-50 bg-on-surface/50 flex lg:hidden" style="z-index: 80;" role="dialog" aria-modal="true" aria-label="<?php esc_attr_e( 'Mobile navigation', 'vanaveda' ); ?>">
 	<nav aria-label="<?php esc_attr_e( 'Mobile menu', 'vanaveda' ); ?>" class="w-80 max-w-[85vw] min-h-screen bg-white p-6 flex flex-col gap-6 overflow-y-auto">
 		<div class="flex items-center justify-between border-b border-outline-variant pb-4">
-			<span class="font-headline font-semibold text-title-md text-primary tracking-tight"><?php echo esc_html( $brand_name ); ?></span>
+			<a href="<?php echo esc_url( home_url( '/' ) ); ?>" aria-label="<?php echo esc_attr( $brand_name ); ?>" class="inline-flex items-center gap-2 min-w-0">
+				<?php echo vanaveda_brand_mark( 'w-9 h-9 shrink-0' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<span class="font-headline font-semibold text-title-md text-primary tracking-tight truncate"><?php echo esc_html( $brand_name ); ?></span>
+			</a>
 			<button id="mobile-menu-close" type="button" aria-label="<?php esc_attr_e( 'Close navigation menu', 'vanaveda' ); ?>" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container">
 				<?php echo vanaveda_icon( 'close', 'text-[21px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 			</button>
