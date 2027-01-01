@@ -904,7 +904,14 @@ function vanaveda_product_packshot_url( $product, $size = 'woocommerce_thumbnail
 			$url = wp_get_attachment_image_url( $img_id, $size );
 			if ( $url ) {
 				$studio = vanaveda_studio_packshot_url( $product, $url );
-				return '' !== $studio ? $studio : $url;
+				if ( '' !== $studio ) {
+					return $studio;
+				}
+				$att_file = get_attached_file( $img_id );
+				if ( $att_file && file_exists( $att_file ) ) {
+					return add_query_arg( 'v', (string) filemtime( $att_file ), $url );
+				}
+				return $url;
 			}
 		}
 	}
