@@ -3267,4 +3267,26 @@ main#main-content {
   .vv-ai-hint {
     display: none !important;
   }
+  .vv-video-shop-thumb {
+    display: none !important;
+  }
+  .vv-video-shop-bar {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    height: auto;
+    min-height: 46px;
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  .vv-video-buy-btn {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+}
+select.vv-min-input,
+select.appearance-none {
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
 }
