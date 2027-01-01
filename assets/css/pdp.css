@@ -211,6 +211,9 @@
 .vv-lb-nav:hover { background: rgba(255, 255, 255, 0.26); }
 .vv-lb-prev { left: 16px; }
 .vv-lb-next { right: 16px; }
+@media (max-width: 767px) {
+  .vv-lb-nav { display: none; }
+}
 .vv-lb-footer {
   display: flex;
   flex-direction: column;
