@@ -57,20 +57,19 @@ $time_slots  = array( '10:00 AM', '11:30 AM', '01:00 PM', '03:00 PM', '04:30 PM'
 	?>
 	<style>
 		.vv-consult-banner { position: relative; width: 100%; overflow: hidden; background-color: #252D27; touch-action: pan-y; }
-		.vv-consult-slide { position: relative; width: 100%; display: flex; flex-direction: column; }
-		.vv-consult-img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: center top; display: block; }
-		.vv-consult-overlay { display: none; }
-		.vv-consult-content { position: relative; z-index: 10; display: flex; align-items: center; padding: 1.5rem 0 3.25rem; }
+		.vv-consult-slide { position: relative; width: 100%; display: block; min-height: 360px; }
+		.vv-consult-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 78% top; display: block; }
+		.vv-consult-overlay { display: block; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(20, 32, 22, 0.88) 0%, rgba(20, 32, 22, 0.62) 55%, rgba(20, 32, 22, 0.22) 100%); }
+		.vv-consult-content { position: relative; z-index: 10; min-height: 360px; display: flex; align-items: center; padding: 3.75rem 0 3.25rem; }
 		.vv-consult-arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 20; width: 40px; height: 40px; border-radius: 9999px; background: rgba(255, 255, 255, 0.9); color: #252D27; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16); transition: background 0.2s ease; }
 		.vv-consult-arrow:hover { background: #FFFFFF; }
 		@media (max-width: 767px) {
 			.vv-consult-arrow { display: none; }
-			.vv-consult-slide:not([hidden]) { display: flex; }
 		}
 		@media (min-width: 768px) {
-			.vv-consult-slide { display: block; min-height: 440px; }
-			.vv-consult-img { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; object-position: 72% center; }
-			.vv-consult-overlay { display: block; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(20, 32, 22, 0.84) 0%, rgba(20, 32, 22, 0.54) 55%, rgba(20, 32, 22, 0.22) 100%); }
+			.vv-consult-slide { min-height: 440px; }
+			.vv-consult-img { object-position: 72% center; }
+			.vv-consult-overlay { background: linear-gradient(90deg, rgba(20, 32, 22, 0.84) 0%, rgba(20, 32, 22, 0.54) 55%, rgba(20, 32, 22, 0.22) 100%); }
 			.vv-consult-content { min-height: 440px; padding: 3.5rem 2.75rem 4.25rem; }
 		}
 		@media (min-width: 1024px) {
