@@ -85,7 +85,7 @@ foreach ( $faq_rows as $row ) {
 
 					<div class="lg:col-span-9 flex flex-col">
 						<?php foreach ( $faqs as $idx => $faq ) : ?>
-							<details data-faq-item data-cat="<?php echo esc_attr( $faq['cat'] ); ?>" class="group border-b border-outline-variant py-5" <?php echo 0 === $idx ? 'open' : ''; ?>>
+							<details name="vv-faq" data-faq-item data-cat="<?php echo esc_attr( $faq['cat'] ); ?>" class="group border-b border-outline-variant py-5" <?php echo 0 === $idx ? 'open' : ''; ?>>
 								<summary class="cursor-pointer list-none flex items-center justify-between gap-4 font-title text-title-md text-on-surface">
 									<span><?php echo esc_html( $faq['q'] ); ?></span>
 									<?php echo vanaveda_icon( 'expand_more', 'text-[22px] text-primary transition-transform group-open:rotate-180 shrink-0' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
@@ -134,5 +134,20 @@ foreach ( $faq_rows as $row ) {
 			</div>
 		</div>
 	</section>
+	<script>
+	(function () {
+		var items = document.querySelectorAll('[data-faq-item]');
+		items.forEach(function (el) {
+			el.addEventListener('toggle', function () {
+				if (!el.open) return;
+				items.forEach(function (other) {
+					if (other !== el && other.open) {
+						other.removeAttribute('open');
+					}
+				});
+			});
+		});
+	})();
+	</script>
 </main>
 <?php get_footer(); ?>
