@@ -56,13 +56,21 @@ $time_slots  = array( '10:00 AM', '11:30 AM', '01:00 PM', '03:00 PM', '04:30 PM'
 	);
 	?>
 	<style>
-		.vv-consult-banner { position: relative; width: 100%; overflow: hidden; background-color: #252D27; }
-		.vv-consult-slide { position: relative; min-height: 380px; width: 100%; }
+		.vv-consult-banner { position: relative; width: 100%; overflow: hidden; background-color: #252D27; touch-action: pan-y; }
+		.vv-consult-slide { position: relative; min-height: 360px; width: 100%; }
 		.vv-consult-slide > img { object-position: center top; }
-		.vv-consult-content { position: relative; z-index: 10; min-height: 380px; display: flex; align-items: center; padding: 3rem 3.25rem 4.25rem; }
-		.vv-consult-overlay { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(20, 32, 22, 0.84) 0%, rgba(20, 32, 22, 0.56) 55%, rgba(20, 32, 22, 0.28) 100%); }
-		.vv-consult-arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 20; width: 34px; height: 34px; border-radius: 9999px; background: rgba(255, 255, 255, 0.9); color: #252D27; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16); transition: background 0.2s ease; }
+		.vv-consult-content { position: relative; z-index: 10; min-height: 360px; display: flex; align-items: center; padding: 4.25rem 0 3.75rem; }
+		.vv-consult-overlay { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20, 32, 22, 0.72) 0%, rgba(20, 32, 22, 0.82) 100%); }
+		.vv-consult-arrow { position: absolute; top: 50%; transform: translateY(-50%); z-index: 20; width: 40px; height: 40px; border-radius: 9999px; background: rgba(255, 255, 255, 0.9); color: #252D27; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.16); transition: background 0.2s ease; }
 		.vv-consult-arrow:hover { background: #FFFFFF; }
+		@media (max-width: 767px) {
+			.vv-consult-arrow { display: none; }
+		}
+		@media (min-width: 768px) {
+			.vv-consult-slide, .vv-consult-content { min-height: 420px; }
+			.vv-consult-content { padding: 3.5rem 2.75rem 4.25rem; }
+			.vv-consult-overlay { background: linear-gradient(90deg, rgba(20, 32, 22, 0.84) 0%, rgba(20, 32, 22, 0.54) 55%, rgba(20, 32, 22, 0.22) 100%); }
+		}
 		@media (min-width: 1024px) {
 			.vv-consult-slide, .vv-consult-content { min-height: 480px; }
 			.vv-consult-slide > img { object-position: 72% center; }
@@ -94,18 +102,18 @@ $time_slots  = array( '10:00 AM', '11:30 AM', '01:00 PM', '03:00 PM', '04:30 PM'
 									<?php echo esc_html( $slide['eyebrow'] ); ?>
 								</span>
 								<?php if ( 0 === $sidx ) : ?>
-									<h1 class="font-headline text-white" style="font-size: clamp(2rem, 3.8vw, 3rem); line-height: 1.12; font-weight: 700; margin: 0;">
+									<h1 class="font-headline text-white" style="font-size: clamp(1.65rem, 5.2vw, 3rem); line-height: 1.15; font-weight: 700; margin: 0;">
 										<?php echo esc_html( $slide['title'] ); ?>
 									</h1>
 								<?php else : ?>
-									<h2 class="font-headline text-white" style="font-size: clamp(1.75rem, 2.6vw, 2rem); line-height: 1.2; font-weight: 600; margin: 0;">
+									<h2 class="font-headline text-white" style="font-size: clamp(1.5rem, 4.5vw, 2.25rem); line-height: 1.2; font-weight: 600; margin: 0;">
 										<?php echo esc_html( $slide['title'] ); ?>
 									</h2>
 								<?php endif; ?>
-								<p class="font-body text-body-md" style="color: rgba(248, 245, 236, 0.9); font-size: 1.05rem; margin: 0;">
+								<p class="font-body text-body-md" style="color: rgba(248, 245, 236, 0.92); font-size: clamp(0.92rem, 3.3vw, 1.05rem); margin: 0;">
 									<?php echo esc_html( $slide['desc'] ); ?>
 								</p>
-								<div class="flex flex-wrap items-center gap-5" style="padding-top: 0.5rem;">
+								<div class="flex flex-wrap items-center gap-4 sm:gap-5" style="padding-top: 0.5rem;">
 									<a href="#vv-appt-modal" data-appt-open class="vv-min-btn" style="background: #F8F5EC; color: #252D27; border: 1px solid #F8F5EC; font-weight: 500;">
 										<span><?php echo esc_html( $slide['cta_text'] ); ?></span>
 										<?php echo vanaveda_icon( 'arrow_forward', 'text-[17px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
@@ -165,6 +173,20 @@ $time_slots  = array( '10:00 AM', '11:30 AM', '01:00 PM', '03:00 PM', '04:30 PM'
 			dots.forEach(function(d, idx){ d.addEventListener('click', function(){ go(idx); start(); }); });
 			root.addEventListener('mouseenter', stop);
 			root.addEventListener('mouseleave', start);
+			var sx = 0, sy = 0;
+			root.addEventListener('touchstart', function(e){
+				if (!e.touches || !e.touches.length) return;
+				sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+			}, { passive: true });
+			root.addEventListener('touchend', function(e){
+				if (!e.changedTouches || !e.changedTouches.length) return;
+				var dx = e.changedTouches[0].clientX - sx;
+				var dy = e.changedTouches[0].clientY - sy;
+				if (Math.abs(dx) >= 35 && Math.abs(dx) > Math.abs(dy)) {
+					go(dx < 0 ? current + 1 : current - 1);
+					start();
+				}
+			}, { passive: true });
 			start();
 		})();
 		</script>
