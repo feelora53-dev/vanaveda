@@ -144,17 +144,18 @@ $cat_pills       = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' =
 		</section>
 	<?php endif; ?>
 
-	<!-- Mobile Slide-Over Filter Drawer -->
-	<div id="mobile-filter-drawer" hidden class="fixed inset-0 z-50 bg-on-surface/50 flex justify-end lg:hidden" role="dialog" aria-modal="true" aria-label="<?php esc_attr_e( 'Filter products', 'vanaveda' ); ?>">
-		<div class="w-80 max-w-[85vw] h-full bg-surface p-6 overflow-y-auto flex flex-col gap-5">
-			<div class="flex items-center justify-between border-b border-outline-variant pb-4">
-				<span class="font-title text-title-md text-primary"><?php esc_html_e( 'Filters', 'vanaveda' ); ?></span>
-				<button id="vv-mobile-filter-close" type="button" aria-label="<?php esc_attr_e( 'Close filters', 'vanaveda' ); ?>" class="w-10 h-10 rounded flex items-center justify-center hover:bg-surface-container">
-					<?php echo vanaveda_icon( 'close', 'text-[21px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-				</button>
-			</div>
-			<?php get_template_part( 'template-parts/catalog/filter-sidebar', null, array( 'action_url' => $shop_url ) ); ?>
-		</div>
-	</div>
 </main>
+
+<!-- Mobile Slide-Over Filter Drawer -->
+<div id="mobile-filter-drawer" hidden class="fixed inset-0 z-50 bg-on-surface/50 flex justify-end lg:hidden" style="z-index: 80;" role="dialog" aria-modal="true" aria-label="<?php esc_attr_e( 'Filter products', 'vanaveda' ); ?>">
+	<div class="w-80 max-w-[85vw] h-full bg-surface p-6 overflow-y-auto flex flex-col gap-5">
+		<div class="flex items-center justify-between border-b border-outline-variant pb-4">
+			<span class="font-title text-title-md text-primary"><?php esc_html_e( 'Filters', 'vanaveda' ); ?></span>
+			<button id="vv-mobile-filter-close" type="button" aria-label="<?php esc_attr_e( 'Close filters', 'vanaveda' ); ?>" class="w-10 h-10 rounded flex items-center justify-center hover:bg-surface-container">
+				<?php echo vanaveda_icon( 'close', 'text-[21px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			</button>
+		</div>
+		<?php get_template_part( 'template-parts/catalog/filter-sidebar', null, array( 'action_url' => $shop_url ) ); ?>
+	</div>
+</div>
 <?php get_footer();
