@@ -70,10 +70,31 @@
     }
   }
 
+  function bindSwipe(el, onNext, onPrev) {
+    if (!el) return;
+    var sx = 0, sy = 0;
+    el.style.touchAction = 'pan-y';
+    el.addEventListener('touchstart', function (e) {
+      if (!e.touches || !e.touches.length) return;
+      sx = e.touches[0].clientX;
+      sy = e.touches[0].clientY;
+    }, { passive: true });
+    el.addEventListener('touchend', function (e) {
+      if (!e.changedTouches || !e.changedTouches.length) return;
+      var dx = e.changedTouches[0].clientX - sx;
+      var dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) >= 35 && Math.abs(dx) > Math.abs(dy)) {
+        if (dx < 0) onNext();
+        else onPrev();
+      }
+    }, { passive: true });
+  }
+
   // Clean Click-to-Open Gallery Lightbox Modal (replaces aggressive hover magnifier)
   if (stageEl && slides.length) {
     hideAmazonZoom();
     stageEl.style.cursor = 'zoom-in';
+    bindSwipe(stageEl, function () { goToSlide(activeIdx + 1); }, function () { goToSlide(activeIdx - 1); });
 
     var lbEl = null;
     var lbImgEl = null;
@@ -128,6 +149,7 @@
       lbThumbs.forEach(function (tb, i) {
         tb.addEventListener('click', function () { showLightboxSlide(i); });
       });
+      bindSwipe(lbEl.querySelector('.vv-lb-stage'), function () { showLightboxSlide(lbIdx + 1); }, function () { showLightboxSlide(lbIdx - 1); });
     }
 
     function showLightboxSlide(idx) {
