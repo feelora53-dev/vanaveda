@@ -878,12 +878,25 @@ function vanaveda_get_product_gallery_slides( $product ) {
 		}
 	}
 
-	// Extra custom WC gallery attachments if uploaded in WP admin
+	// Extra custom WC gallery attachments if uploaded in WP admin (deduplicated against studio slides).
 	if ( method_exists( $product, 'get_gallery_image_ids' ) ) {
+		$seen_stems = array();
+		foreach ( $slides as $sl ) {
+			if ( ! empty( $sl['url'] ) ) {
+				$st = strtolower( (string) preg_replace( '/(?:-\d+x\d+|-scaled)*\.[a-z0-9]+$/i', '', wp_basename( (string) strtok( $sl['url'], '?' ) ) ) );
+				if ( '' !== $st ) {
+					$seen_stems[ $st ] = true;
+				}
+			}
+		}
 		foreach ( (array) $product->get_gallery_image_ids() as $gid ) {
 			$g_full  = wp_get_attachment_image_url( (int) $gid, 'vanaveda-hero' );
 			$g_thumb = wp_get_attachment_image_url( (int) $gid, 'vanaveda-thumb' );
-			if ( $g_full && $g_full !== $hover_url ) {
+			$g_stem  = $g_full ? strtolower( (string) preg_replace( '/(?:-\d+x\d+|-scaled)*\.[a-z0-9]+$/i', '', wp_basename( (string) strtok( $g_full, '?' ) ) ) ) : '';
+			if ( $g_full && $g_full !== $hover_url && ( '' === $g_stem || empty( $seen_stems[ $g_stem ] ) ) ) {
+				if ( '' !== $g_stem ) {
+					$seen_stems[ $g_stem ] = true;
+				}
 				$slides[] = array(
 					'type'      => 'image',
 					'fit'       => 'contain',

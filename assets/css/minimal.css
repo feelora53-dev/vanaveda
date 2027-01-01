@@ -3252,3 +3252,26 @@ main img:not(.is-loaded),
 .vv-video-author {
   color: #526052 !important;
 }
+
+/* Desktop Account Hover Dropdown + Sticky Header Isolation + Clean Mobile Floating Hint */
+.vv-acct-menu {
+  display: none;
+}
+.vv-acct-wrap:hover .vv-acct-menu,
+.vv-acct-wrap:focus-within .vv-acct-menu {
+  display: block;
+}
+#vv-site-header {
+  position: sticky;
+  top: 0;
+  z-index: 70 !important;
+}
+main#main-content {
+  position: relative;
+  z-index: 1;
+}
+@media (max-width: 639px) {
+  .vv-ai-hint {
+    display: none !important;
+  }
+}
