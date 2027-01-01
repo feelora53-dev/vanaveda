@@ -186,6 +186,7 @@ function vanaveda_import_theme_image_attachment( $rel_path, $parent_id = 0, $alt
 		return 0;
 	}
 
+	$src_md5  = (string) @md5_file( $abs_path ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
 	$existing = get_posts(
 		array(
 			'post_type'      => 'attachment',
@@ -197,7 +198,26 @@ function vanaveda_import_theme_image_attachment( $rel_path, $parent_id = 0, $alt
 		)
 	);
 	if ( ! empty( $existing ) ) {
-		return (int) $existing[0];
+		$ex_id  = (int) $existing[0];
+		$ex_md5 = (string) get_post_meta( $ex_id, '_vv_source_md5', true );
+		if ( '' !== $src_md5 && $ex_md5 === $src_md5 ) {
+			return $ex_id;
+		}
+		$attached_file = get_attached_file( $ex_id );
+		if ( $attached_file && file_exists( dirname( $attached_file ) ) && @copy( $abs_path, $attached_file ) ) { // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+			try {
+				require_once ABSPATH . 'wp-admin/includes/image.php';
+				$attach_data = wp_generate_attachment_metadata( $ex_id, $attached_file );
+				if ( is_array( $attach_data ) ) {
+					wp_update_attachment_metadata( $ex_id, $attach_data );
+				}
+			} catch ( Throwable $e ) {}
+			if ( '' !== $src_md5 ) {
+				update_post_meta( $ex_id, '_vv_source_md5', $src_md5 );
+			}
+			return $ex_id;
+		}
+		return $ex_id;
 	}
 
 	$bits = file_get_contents( $abs_path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
@@ -236,6 +256,9 @@ function vanaveda_import_theme_image_attachment( $rel_path, $parent_id = 0, $alt
 		// Keep attachment usable even if thumbnail generation fails on server GD/Imagick.
 	}
 	update_post_meta( $attach_id, '_vv_source_rel', $rel_path );
+	if ( '' !== $src_md5 ) {
+		update_post_meta( $attach_id, '_vv_source_md5', $src_md5 );
+	}
 	if ( '' !== $alt_text ) {
 		update_post_meta( $attach_id, '_wp_attachment_image_alt', sanitize_text_field( $alt_text ) );
 	}
