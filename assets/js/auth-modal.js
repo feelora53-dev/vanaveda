@@ -315,19 +315,4 @@
       }
     });
   }
-
-  // Auto-open on each visit/session until the user logs in (skipped on checkout/cart/account).
-  try {
-    var path = window.location.pathname || '';
-    var skipAuto = /\/(checkout|cart|my-account|wp-login)/i.test(path);
-    if (!skipAuto && !window.sessionStorage.getItem('vv_login_prompted')) {
-      window.setTimeout(function () {
-        if (!modal.hasAttribute('hidden')) return;
-        var drawerOpen = document.querySelector('#vv-cart-drawer:not([hidden]), #vv-ai-panel:not([hidden])');
-        if (drawerOpen) return;
-        window.sessionStorage.setItem('vv_login_prompted', '1');
-        openModal();
-      }, 5500);
-    }
-  } catch (e) {}
 })();
