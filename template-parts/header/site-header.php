@@ -68,22 +68,13 @@ foreach ( $mega_cats as $idx => $term ) {
 $offers_url  = vanaveda_get_page_url( 'page-templates/template-offers.php', 'offers' );
 $total_products = post_type_exists( 'product' ) ? (int) wp_count_posts( 'product' )->publish : 0;
 $drawer_links = array(
-	array( __( 'All Products', 'vanaveda' ), $shop_url, '', 'storefront' ),
-	array( __( 'Consult Ayurvedic Expert', 'vanaveda' ), $consult_url, '', 'medical_services' ),
+	array( __( 'All Products', 'vanaveda' ), $shop_url, '', 'shop' ),
 );
 foreach ( $mega_items as $mi ) {
-	$drawer_links[] = array( $mi['label'], $mi['url'], $mi['image'] ?? '', $mi['icon'] ?? 'eco' );
+	$drawer_links[] = array( $mi['label'], $mi['url'], $mi['image'] ?? '', 'cat' );
 }
-if ( '' !== $combo_slug ) {
-	$combo_img      = function_exists( 'vanaveda_get_category_asset_image_url' ) ? vanaveda_get_category_asset_image_url( $combo_slug ) : '';
-	$drawer_links[] = array( __( 'Combo Deals', 'vanaveda' ), vanaveda_cat_url( $combo_slug ), $combo_img, 'local_offer' );
-}
-foreach ( array( 'about-us' => __( 'About Us', 'vanaveda' ), 'contact-us' => __( 'Contact Us', 'vanaveda' ), 'faq' => __( 'FAQs', 'vanaveda' ) ) as $slug => $label ) {
-	$page_link = vanaveda_get_page_link_if_exists( $slug );
-	if ( $page_link ) {
-		$drawer_links[] = array( $label, $page_link, '', 'info' );
-	}
-}
+$drawer_links[] = array( __( 'Consult Expert', 'vanaveda' ), $consult_url, '', 'consult' );
+$drawer_links[] = array( __( 'Contact Us', 'vanaveda' ), $contact_url, '', 'contact' );
 $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_get_search_catalog() : array();
 ?>
 <!-- Top Announcement Bar -->
@@ -833,14 +824,20 @@ $search_catalog = function_exists( 'vanaveda_get_search_catalog' ) ? vanaveda_ge
 				<?php
 				$href   = is_wp_error( $dl[1] ) ? $shop_url : $dl[1];
 				$dl_img = ! empty( $dl[2] ) ? $dl[2] : '';
-				$dl_ico = ! empty( $dl[3] ) ? $dl[3] : 'eco';
+				$dl_ico = ! empty( $dl[3] ) ? $dl[3] : 'shop';
 				?>
 				<a href="<?php echo esc_url( $href ); ?>" class="py-2 px-3 rounded-xl hover:bg-surface-container text-on-surface font-body text-body-md transition-colors flex items-center gap-3">
 					<?php if ( '' !== $dl_img ) : ?>
 						<img src="<?php echo esc_url( $dl_img ); ?>" alt="" width="36" height="36" loading="lazy" class="w-9 h-9 rounded-lg object-cover shrink-0 border border-outline-variant/60 bg-white">
 					<?php else : ?>
 						<span class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0" style="background-color: #ECF3E9; color: #305724;">
-							<?php echo vanaveda_icon( $dl_ico, 'text-[19px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+							<?php if ( 'consult' === $dl_ico ) : ?>
+								<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg>
+							<?php elseif ( 'contact' === $dl_ico ) : ?>
+								<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+							<?php else : ?>
+								<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+							<?php endif; ?>
 						</span>
 					<?php endif; ?>
 					<span><?php echo esc_html( $dl[0] ); ?></span>
