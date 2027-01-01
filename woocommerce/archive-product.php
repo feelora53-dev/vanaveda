@@ -131,7 +131,7 @@ $cat_pills       = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' =
 			<div class="vv-min-container">
 				<span class="vv-min-eyebrow"><?php esc_html_e( 'History', 'vanaveda' ); ?></span>
 				<h2 id="recently-viewed-heading" class="font-headline text-headline-sm text-on-surface mt-1 mb-6"><?php esc_html_e( 'Recently Viewed', 'vanaveda' ); ?></h2>
-				<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+				<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-8 items-stretch">
 					<?php foreach ( $recent_ids as $rid ) :
 						$rprod = wc_get_product( $rid );
 						if ( ! $rprod ) {
