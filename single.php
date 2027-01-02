@@ -36,11 +36,21 @@ get_header();
 				<h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile lg:text-headline-lg text-on-surface text-balance">
 					<?php the_title(); ?>
 				</h1>
+				<?php
+				$raw_author     = trim( (string) get_the_author() );
+				$author_label   = ( '' === $raw_author || in_array( strtolower( $raw_author ), array( 'admin', 'administrator' ), true ) )
+					? sprintf( __( '%s Vaidya Desk', 'vanaveda' ), vanaveda_get_brand_name() )
+					: $raw_author;
+				$word_count     = str_word_count( wp_strip_all_tags( (string) get_the_content() ) );
+				$read_minutes   = max( 1, (int) ceil( $word_count / 200 ) );
+				?>
 				<div class="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-outline-variant">
-					<div class="flex items-center gap-3 text-on-surface-variant font-body text-label-sm">
-						<span><?php echo esc_html( get_the_author() ?: vanaveda_get_brand_name() ); ?></span>
+					<div class="flex flex-wrap items-center gap-2.5 text-on-surface-variant font-body text-label-sm">
+						<span class="font-medium text-on-surface"><?php echo esc_html( $author_label ); ?></span>
 						<span aria-hidden="true">·</span>
 						<time datetime="<?php echo esc_attr( get_the_date( 'c' ) ); ?>"><?php echo esc_html( get_the_date() ); ?></time>
+						<span aria-hidden="true">·</span>
+						<span><?php echo esc_html( sprintf( _n( '%d min read', '%d min read', $read_minutes, 'vanaveda' ), $read_minutes ) ); ?></span>
 					</div>
 					<button type="button" data-copy-link="<?php echo esc_url( get_permalink() ); ?>" class="vv-copy-link vv-min-link inline-flex items-center gap-1.5">
 						<?php echo vanaveda_icon( 'link', 'text-[16px]' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
