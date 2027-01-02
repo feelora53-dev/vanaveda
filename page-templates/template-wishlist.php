@@ -68,7 +68,12 @@ $count = count( $products );
 							<h2 class="font-title text-title-md text-on-surface group-hover:text-primary transition-colors"><a href="<?php echo esc_url( get_permalink( $pid ) ); ?>"><?php echo esc_html( $prod->get_name() ); ?></a></h2>
 							<span class="font-body text-title-md text-on-surface tabular-nums mt-auto"><?php echo esc_html( vanaveda_format_inr( $prod->get_price() ) ); ?></span>
 						</div>
-						<button type="button" data-product-id="<?php echo esc_attr( $pid ); ?>" class="move-to-cart-btn vv-min-btn vv-min-btn-outline w-full justify-center">
+						<button type="button" data-product-id="<?php echo esc_attr( $pid ); ?>" class="move-to-cart-btn vv-card-cta vv-card-btn-pill">
+							<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+								<path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+								<line x1="3" y1="6" x2="21" y2="6"></line>
+								<path d="M16 10a4 4 0 0 1-8 0"></path>
+							</svg>
 							<span><?php esc_html_e( 'Move to Cart', 'vanaveda' ); ?></span>
 						</button>
 					</article>
