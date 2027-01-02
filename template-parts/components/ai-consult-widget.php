@@ -64,10 +64,20 @@ $cur_user  = wp_get_current_user();
 $wa_num    = preg_replace( '/[^0-9]/', '', (string) ( function_exists( 'vanaveda_setting' ) ? vanaveda_setting( 'whatsapp_number', '' ) : '' ) );
 $page_ctx  = array( 'type' => 'general' );
 if ( function_exists( 'is_product' ) && is_product() ) {
+	$ctx_prod_id  = get_the_ID();
+	$ctx_prod_obj = function_exists( 'wc_get_product' ) ? wc_get_product( $ctx_prod_id ) : null;
+	$ctx_prod_img = '';
+	if ( $ctx_prod_obj && function_exists( 'vanaveda_product_image_url' ) ) {
+		$ctx_prod_img = (string) vanaveda_product_image_url( $ctx_prod_obj, 'medium_large' );
+	}
+	if ( '' === $ctx_prod_img ) {
+		$ctx_prod_img = (string) get_the_post_thumbnail_url( $ctx_prod_id, 'medium_large' );
+	}
 	$page_ctx = array(
 		'type'         => 'product',
-		'productId'    => get_the_ID(),
+		'productId'    => $ctx_prod_id,
 		'productTitle' => wp_strip_all_tags( get_the_title() ),
+		'productImg'   => $ctx_prod_img,
 	);
 } elseif ( ( function_exists( 'is_cart' ) && is_cart() ) || ( function_exists( 'is_checkout' ) && is_checkout() ) ) {
 	$page_ctx = array(
@@ -194,6 +204,9 @@ $ai_config = array(
 			<div id="vv-ai-chips" class="vv-ai-chips">
 				<?php if ( 'product' === $page_ctx['type'] && ! empty( $page_ctx['productTitle'] ) ) : ?>
 					<button type="button" class="vv-ai-chip" data-ai-prompt="<?php echo esc_attr( 'Dosage, ingredients & benefits of ' . $page_ctx['productTitle'] ); ?>">
+						<?php if ( ! empty( $page_ctx['productImg'] ) ) : ?>
+							<img src="<?php echo esc_url( $page_ctx['productImg'] ); ?>" alt="" class="vv-ai-chip-img" width="22" height="22">
+						<?php endif; ?>
 						<span><?php echo esc_html( sprintf( __( 'About %s', 'vanaveda' ), $page_ctx['productTitle'] ) ); ?></span>
 					</button>
 				<?php endif; ?>
